@@ -450,6 +450,9 @@ export class UIController {
     if (actorEl) {
       actorEl.classList.remove('walk-in', 'walk-out-right', 'walk-out-left', 'walk-out-detain');
     }
+    document.getElementById('booth-guard-left')?.classList.remove('active');
+    document.getElementById('booth-guard-right')?.classList.remove('active');
+    document.getElementById('booth-shutter')?.classList.remove('detain-visor');
 
     if (!traveler) {
       if (wantedLed) wantedLed.style.display = 'none';
@@ -531,6 +534,9 @@ export class UIController {
     const canvas = document.getElementById('booth-canvas');
     const actorEl = document.getElementById('booth-actor');
     const wrapEl = document.getElementById('booth-portrait-wrap');
+    const shutterEl = document.getElementById('booth-shutter');
+    const gLeft = document.getElementById('booth-guard-left');
+    const gRight = document.getElementById('booth-guard-right');
     const emptyEl = document.getElementById('booth-empty');
     const storyTagEl = document.getElementById('story-tag-badge');
     const wantedLed = document.getElementById('wanted-led-banner');
@@ -540,6 +546,9 @@ export class UIController {
     const bribeBar = document.getElementById('bribe-bar');
 
     if (wrapEl) wrapEl.classList.remove('detain-alarm');
+    if (shutterEl) shutterEl.classList.remove('detain-visor');
+    if (gLeft) gLeft.classList.remove('active');
+    if (gRight) gRight.classList.remove('active');
     if (actorEl) actorEl.classList.remove('walk-in', 'walk-out-right', 'walk-out-left', 'walk-out-detain');
     if (canvas) canvas.style.display = 'none';
     if (emptyEl) emptyEl.style.display = 'flex';
@@ -570,6 +579,67 @@ export class UIController {
     if (!this.showXray) {
       const canvas = document.getElementById('booth-canvas');
       renderPortrait(canvas, traveler.trueFace, { mode: 'booth', mood, blink: this.isBlinking });
+    }
+  }
+
+  _getEscortGuardSvg(side = 'left') {
+    const flip = side === 'right' ? ' transform="translate(44,0) scale(-1,1)"' : '';
+    return `<svg viewBox="0 0 44 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <g${flip}>
+        <!-- Rifle barrel & sling behind shoulder -->
+        <rect x="6" y="8" width="3" height="26" fill="#131617"/>
+        <rect x="7" y="5" width="1.5" height="4" fill="#3a4245"/>
+        <!-- Peaked Valgravian Security Officer Cap -->
+        <rect x="10" y="7" width="22" height="5" fill="#182c2e"/>
+        <rect x="8" y="10" width="26" height="3" fill="#1f383b"/>
+        <rect x="10" y="13" width="22" height="2.5" fill="#c9362c"/>
+        <rect x="11" y="15.5" width="21" height="2.5" fill="#0e1414"/>
+        <!-- Gold star emblem on cap -->
+        <rect x="20" y="9.5" width="3" height="3" fill="#f5ce62"/>
+        <!-- Head, shaded eyes under visor & stern jaw -->
+        <rect x="12" y="18" width="18" height="12" fill="#d9a882"/>
+        <rect x="12" y="18" width="18" height="3" fill="#9c6e4c"/>
+        <rect x="15" y="20" width="4" height="2" fill="#181412"/>
+        <rect x="23" y="20" width="4" height="2" fill="#181412"/>
+        <rect x="18" y="26" width="7" height="1.6" fill="#7a4c38"/>
+        <!-- Collar & Slate-Teal Security Greatcoat -->
+        <rect x="14" y="30" width="14" height="3" fill="#142426"/>
+        <rect x="7" y="33" width="28" height="31" fill="#1f3a3d"/>
+        <rect x="19" y="33" width="3" height="31" fill="#16292b"/>
+        <!-- Crimson Security Epaulets & Armband -->
+        <rect x="6" y="32" width="8" height="3" fill="#d93b30"/>
+        <rect x="28" y="32" width="8" height="3" fill="#d93b30"/>
+        <rect x="7" y="41" width="6" height="5" fill="#d93b30"/>
+        <rect x="9" y="42.5" width="2" height="2" fill="#f5ce62"/>
+        <!-- Sam Browne belt & brass buckle -->
+        <rect x="7" y="50" width="28" height="3.5" fill="#171412"/>
+        <rect x="19" y="49.5" width="5" height="4.5" fill="#d4aa57"/>
+        <!-- Inward-reaching gloved arm gripping the detained prisoner! -->
+        <rect x="31" y="36" width="11" height="8" fill="#1f3a3d"/>
+        <rect x="38" y="37" width="6" height="6" fill="#17191a"/>
+      </g>
+    </svg>`;
+  }
+
+  showDetainEscortInBooth() {
+    this.resetXrayOverlay();
+    const wrapEl = document.getElementById('booth-portrait-wrap');
+    const shutterEl = document.getElementById('booth-shutter');
+    const gLeft = document.getElementById('booth-guard-left');
+    const gRight = document.getElementById('booth-guard-right');
+    if (wrapEl) wrapEl.classList.add('detain-alarm');
+    if (shutterEl) shutterEl.classList.add('detain-visor');
+    if (gLeft) {
+      if (!gLeft.innerHTML) gLeft.innerHTML = this._getEscortGuardSvg('left');
+      gLeft.classList.remove('active');
+      void gLeft.offsetWidth;
+      gLeft.classList.add('active');
+    }
+    if (gRight) {
+      if (!gRight.innerHTML) gRight.innerHTML = this._getEscortGuardSvg('right');
+      gRight.classList.remove('active');
+      void gRight.offsetWidth;
+      gRight.classList.add('active');
     }
   }
 

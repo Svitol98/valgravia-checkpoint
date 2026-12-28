@@ -1356,14 +1356,10 @@ function resolveTraveler(decision) {
   document.getElementById('btn-detain').disabled = true;
   ui.renderHUD(state);
 
-  // When detained, guards haul the citizen away immediately behind the closed steel shutter!
+  // When detained, two armed Security Guards step in beside the citizen (visible through the shutter's armored bulletproof visor slit!)
+  // and hold them during the verbal confrontation before marching them out together!
   if (decision === 'DETAIN') {
-    const clearDelay = state.upgrades?.motorShutter ? 160 : 380;
-    setTimeout(() => {
-      if (state && !state.currentTraveler) {
-        ui.clearBoothActor();
-      }
-    }, clearDelay);
+    ui.showDetainEscortInBooth();
   }
 
   // Beat 1: Citizen/Supervisor responds naturally right after Inspector finishes speaking
@@ -1407,13 +1403,19 @@ function resolveTraveler(decision) {
       };
 
       if (decision === 'DETAIN') {
-        // Wait for the final line of dialogue to finish while guards hold the suspect at Booth #4,
-        // THEN march the prisoner away to the DETAIN cell and unlock the booth!
+        // Wait for the final line of dialogue to finish while both guards hold the suspect at Booth #4,
+        // THEN march all 3 (Guard + Citizen + Guard) off together in the booth visor AND courtyard minimap!
         setTimeout(() => {
           if (!state || state.gameOver) return;
           overview.releaseDetainedToCell();
-          ui.setShutterLocked(false);
-          setTimeout(finishTransition, 1250);
+          ui.playExitAnimation('DETAIN');
+          setTimeout(() => {
+            if (state && !state.currentTraveler) {
+              ui.clearBoothActor();
+            }
+            ui.setShutterLocked(false);
+            finishTransition();
+          }, 1350);
         }, Math.max(storyConv ? 650 : 380, d3 > 0 ? d3 + 180 : 0));
       } else {
         const baseWalkWait = storyConv ? 1150 : (inspClosing ? 720 : 0);

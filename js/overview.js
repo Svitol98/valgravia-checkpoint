@@ -191,9 +191,10 @@ export class CheckpointOverview {
   }
 
   _startDetainRestraint(p, holdUntilDialogueEnds = true) {
-    this.sirenTimer = 360;
+    this.sirenTimer = 380;
+    this.barrierTarget = 1; // Open gate so both security guards rush cleanly to Booth #4!
     p.waypoints = [{ x: 314, y: 76 }, { x: 366, y: 36 }];
-    p.speed = 0.88;
+    p.speed = 0.84;
     p.mode = 'detained';
     p.waitingForGuards = true;
     p.heldAtBooth = !!holdUntilDialogueEnds;
@@ -204,8 +205,9 @@ export class CheckpointOverview {
     this.guards.forEach((g, idx) => {
       g.state = 'approach';
       g.escortTarget = p;
-      g.escortOffsetX = idx === 0 ? -9 : 9;
-      g.escortOffsetY = idx === 0 ? -2 : 2;
+      g.flankSide = idx === 0 ? -1 : 1; // -1 = left shoulder, +1 = right shoulder
+      g.escortOffsetX = idx === 0 ? -8.5 : 8.5;
+      g.escortOffsetY = 1.5;
     });
   }
 
@@ -377,11 +379,32 @@ export class CheckpointOverview {
         if (!prisoner || prisoner.arrivedDetain) {
           g.escortTarget = null;
           g.state = 'return';
+          this.barrierTarget = 0;
           return;
         }
-        const tx = prisoner.x + g.escortOffsetX;
-        const ty = prisoner.y + g.escortOffsetY;
-        this._moveTowards(g, tx, ty, Math.max(prisoner.speed + 0.15, 1.1));
+        // Close checkpoint barrier behind the escort once past the gate
+        if (prisoner.x > 304 && !prisoner.closedGateBehind) {
+          prisoner.closedGateBehind = true;
+          this.barrierTarget = 0;
+        }
+        // Keep the 2 security guards flanking SIDE-BY-SIDE (perpendicular to prisoner's walk vector!)
+        const wp = prisoner.waypoints && prisoner.waypoints[0];
+        let ux = 1;
+        let uy = 0;
+        if (wp) {
+          const dx = wp.x - prisoner.x;
+          const dy = wp.y - prisoner.y;
+          const len = Math.hypot(dx, dy);
+          if (len > 0.5) {
+            ux = dx / len;
+            uy = dy / len;
+          }
+        }
+        const side = g.flankSide || -1;
+        const flankDist = 8.2;
+        const tx = prisoner.x + (-uy * flankDist * side) - ux * 0.8;
+        const ty = prisoner.y + (ux * flankDist * side) - uy * 0.8;
+        this._moveTowards(g, tx, ty, Math.max(prisoner.speed + 0.45, 1.35));
         g.walking = prisoner.walking;
       } else if (g.state === 'return') {
         const back = this._moveTowards(g, g.homeX, g.homeY, 0.82);
@@ -434,17 +457,36 @@ export class CheckpointOverview {
     ctx.fillRect(x - 2.1, y + 2.3, 1.8, 3.8 + step);
     ctx.fillRect(x + 0.5, y + 2.3, 1.8, 3.8 - step);
 
-    // Shaped winter coat
-    ctx.fillStyle = isGuard ? '#2d3b29' : (isInspector ? '#213042' : p.coat);
+    // Shaped winter coat (distinct high-contrast slate-teal tunic for armed Security Guards!)
+    ctx.fillStyle = isGuard ? '#1f3a3d' : (isInspector ? '#213042' : p.coat);
     ctx.beginPath();
-    ctx.roundRect(x - 3.5, y - 3.2 + bob, 7.4, 6.5, 2);
+    ctx.roundRect(x - 3.6, y - 3.2 + bob, 7.6, 6.6, 2);
     ctx.fill();
 
     if (isGuard) {
-      ctx.fillStyle = '#8c2a24';
-      ctx.fillRect(x - 3.1, y - 1 + bob, 2.2, 1.8);
-      ctx.fillStyle = '#151715';
-      ctx.fillRect(x + 3.7, y - 4.2 + bob, 1.1, 7.0);
+      // Bright crimson Security shoulder epaulets + armband + Sam Browne belt + diagonal carbine rifle
+      ctx.fillStyle = '#d93b30';
+      ctx.fillRect(x - 3.4, y - 2.9 + bob, 2.0, 1.2);
+      ctx.fillRect(x + 1.6, y - 2.9 + bob, 2.0, 1.2);
+      ctx.fillRect(x - 3.5, y - 0.8 + bob, 2.0, 1.8);
+      ctx.fillStyle = '#d4aa57';
+      ctx.fillRect(x - 0.6, y + 0.7 + bob, 1.4, 1.2);
+      // Wood stock + steel rifle barrel
+      ctx.fillStyle = '#6e4423';
+      ctx.fillRect(x + 3.4, y - 0.4 + bob, 1.5, 3.4);
+      ctx.fillStyle = '#111414';
+      ctx.fillRect(x + 3.6, y - 5.0 + bob, 1.2, 5.2);
+
+      // Visible escort grip / handcuff link onto prisoner's arm while restraining or marching!
+      if ((p.state === 'hold' || p.state === 'march') && p.escortTarget) {
+        const pr = p.escortTarget;
+        ctx.strokeStyle = 'rgba(215, 226, 232, 0.85)';
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.moveTo(x + 0.2, y + 0.4 + bob);
+        ctx.lineTo(pr.x + 0.2, pr.y + 0.6);
+        ctx.stroke();
+      }
     } else if (isInspector) {
       // Brass shoulder lapel + brown leather briefcase
       ctx.fillStyle = '#d4aa57';
@@ -464,13 +506,15 @@ export class CheckpointOverview {
 
     // Hat / hair crown
     if (isGuard) {
-      ctx.fillStyle = '#202b1d';
+      ctx.fillStyle = '#16292b';
       ctx.beginPath();
-      ctx.roundRect(x - 3.1, y - 8.5 + bob, 6.6, 2.3, 1);
+      ctx.roundRect(x - 3.3, y - 8.7 + bob, 7.0, 2.5, 1);
       ctx.fill();
-      ctx.fillStyle = '#e0b960';
+      ctx.fillStyle = '#d93b30';
+      ctx.fillRect(x - 3.0, y - 6.8 + bob, 6.4, 0.9);
+      ctx.fillStyle = '#f5ce62';
       ctx.beginPath();
-      ctx.arc(x + 0.2, y - 7.5 + bob, 0.8, 0, Math.PI * 2);
+      ctx.arc(x + 0.2, y - 7.6 + bob, 0.95, 0, Math.PI * 2);
       ctx.fill();
     } else if (isInspector) {
       ctx.fillStyle = '#182230';

@@ -126,7 +126,9 @@
             <div id="booth-wall-backdrop" class="booth-wall-backdrop" aria-hidden="true"></div>
             <div class="booth-bars" aria-hidden="true"></div>
             <div id="booth-actor" class="booth-actor">
+              <div id="booth-guard-left" class="booth-escort-guard left" aria-hidden="true"></div>
               <canvas id="booth-canvas" width="72" height="80"></canvas>
+              <div id="booth-guard-right" class="booth-escort-guard right" aria-hidden="true"></div>
             </div>
             <!-- Bottom-to-Top Progressive Backscatter X-Ray Scanner Overlay -->
             <div id="booth-scan-overlay" class="booth-scan-overlay" aria-hidden="true">
@@ -137,10 +139,13 @@
             <div id="booth-empty" class="booth-empty-state">
               <span data-i18n="waitingForNext">Sportello aperto — premi AVANTI!</span>
             </div>
-            <!-- Physical Interactive Roll-Up Steel Shutter -->
+            <!-- Physical Interactive Roll-Up Steel Shutter (with armored bulletproof visor slit on arrest!) -->
             <div id="booth-shutter" class="booth-shutter closed" title="Trascina o clicca per aprire/chiudere la serranda">
               <div class="shutter-slats">
                 <span class="shutter-badge">BOOTH #4</span>
+                <div class="shutter-visor-window" aria-hidden="true">
+                  <span class="shutter-visor-tag">🛡 SECURITY LOCKDOWN</span>
+                </div>
               </div>
               <div id="shutter-handle" class="shutter-handle">
                 <span class="shutter-grip">═══</span>
