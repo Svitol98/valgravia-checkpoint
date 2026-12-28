@@ -1216,17 +1216,18 @@ export function maybeCreateStoryTraveler(day, processedInShift, rules, story) {
       }
     };
 
+    const curPosting = getPostingForDay(day);
     const dailyOpenersIt = [
-      `Buongiorno ispettore. Inizia il Giorno ${day}: aggiorniamo subito il registro delle direttive.`,
-      `Attenzione ispettore: ecco le disposizioni fresche dal Ministero per il Giorno ${day}.`,
-      `Gloria a Valgravia, ispettore. Prima di aprire la coda, prenda nota delle regole di oggi.`,
-      `Turno ${day} allo Sportello 4. Tenga gli occhi aperti e verifichi il bollettino nel libro.`
+      `Buongiorno, Ispettore Novak. Inizia il Giorno ${day}: aggiorniamo subito il registro delle direttive.`,
+      `Attenzione, Novak: ecco le disposizioni fresche per il Giorno ${day} a ${curPosting.shortIt}.`,
+      `Gloria a Valgravia, Ispettore Novak. Prima di aprire la coda, prenda nota delle regole di oggi.`,
+      `Turno ${day} presso ${curPosting.shortIt}, Novak. Tenga gli occhi aperti e verifichi il bollettino nel libro.`
     ];
     const dailyOpenersEn = [
-      `Good morning inspector. Day ${day} begins—let\'s review today\'s Ministry directives.`,
-      `Attention inspector: here are the fresh border orders from the Ministry for Day ${day}.`,
-      `Glory to Valgravia, inspector. Before calling the queue, note today\'s active rules.`,
-      `Shift ${day} at Booth 4. Keep sharp and verify every detail against your rulebook.`
+      `Good morning, Inspector Novak. Day ${day} begins—let\'s review today\'s directives.`,
+      `Attention, Novak: here are today\'s fresh border orders for Day ${day} at ${curPosting.shortEn}.`,
+      `Glory to Valgravia, Inspector Novak. Before calling the queue, note today\'s active rules.`,
+      `Shift ${day} at ${curPosting.shortEn}, Novak. Keep sharp and verify every detail against your rulebook.`
     ];
 
     const isWarBrief = !!warReports[day] && day >= 11;
@@ -1264,8 +1265,6 @@ export function maybeCreateStoryTraveler(day, processedInShift, rules, story) {
     };
     return supervisor;
   }
-
-  if (day > STORY_TOTAL_DAYS) return null;
 
   // ==================== ACT I (DAYS 1–10) ====================
   if (day === 1 && processedInShift === 1 && once('tomas1')) {

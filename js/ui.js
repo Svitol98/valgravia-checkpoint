@@ -976,6 +976,7 @@ export class UIController {
       const statsWrap = document.createElement('div');
       statsWrap.className = 'rb-story-wrap';
       statsWrap.innerHTML = `
+        <div class="dossier-inspector-card">${t('inspectorBadge')}</div>
         <div class="dossier-act-banner">${progressText}</div>
         <div class="dossier-stats">
           <div class="dossier-stat"><span>🦅 ${t('storyLoyalty')}</span><strong>${loy}</strong></div>

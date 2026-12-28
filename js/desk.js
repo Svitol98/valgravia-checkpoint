@@ -603,6 +603,51 @@ export class DeskController {
     let startY = 0;
     let origLeft = 0;
     let origTop = 0;
+    let grabOffsetX = 0;
+    let grabOffsetY = 0;
+    let overBooth = false;
+
+    const boothPanel = document.querySelector('.booth-panel');
+    const portraitWrap = document.getElementById('booth-portrait-wrap');
+
+    const isOverBoothDrop = (cx, cy) => {
+      if (doc.type !== 'passport') return false;
+      const tr = this.cb.getTraveler ? this.cb.getTraveler() : null;
+      if (!tr) return false;
+      if (portraitWrap) {
+        const pr = portraitWrap.getBoundingClientRect();
+        if (cx >= pr.left - 24 && cx <= pr.right + 28 && cy >= pr.top - 24 && cy <= pr.bottom + 28) {
+          return true;
+        }
+      }
+      if (boothPanel) {
+        const br = boothPanel.getBoundingClientRect();
+        if (cx >= br.left && cx <= br.right + 14 && cy >= br.top && cy <= br.bottom) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const setBoothDropState = (active) => {
+      overBooth = active;
+      if (!portraitWrap) return;
+      portraitWrap.classList.toggle('booth-return-target', active);
+      portraitWrap.classList.toggle('needs-stamp', active && !doc.stamp);
+      if (active) {
+        portraitWrap.dataset.dropLabel = doc.stamp ? t('boothDropReturn') : t('boothDropNeedStamp');
+      } else {
+        delete portraitWrap.dataset.dropLabel;
+      }
+    };
+
+    const resetFloatingMode = () => {
+      if (el.classList.contains('handing-over')) {
+        el.classList.remove('handing-over');
+        el.style.position = '';
+        el.style.width = '';
+      }
+    };
 
     el.addEventListener('pointerdown', (e) => {
       if (this.inspectMode) return;
@@ -617,10 +662,14 @@ export class DeskController {
       el.style.zIndex = String(++this.topZ);
       dragging = true;
       moved = false;
+      overBooth = false;
       startX = e.clientX;
       startY = e.clientY;
       origLeft = parseFloat(el.style.left) || 0;
       origTop = parseFloat(el.style.top) || 0;
+      const rect = el.getBoundingClientRect();
+      grabOffsetX = e.clientX - rect.left;
+      grabOffsetY = e.clientY - rect.top;
       el.classList.add('dragging');
       try {
         el.setPointerCapture(e.pointerId);
@@ -636,6 +685,23 @@ export class DeskController {
       if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
       if (!moved) return;
 
+      // Allow dragging the Passport smoothly out of the desk and straight over the citizen window to hand it back!
+      const over = isOverBoothDrop(e.clientX, e.clientY);
+      if (over) {
+        setBoothDropState(true);
+        if (!el.classList.contains('handing-over')) {
+          el.style.width = `${el.offsetWidth}px`;
+          el.style.position = 'fixed';
+          el.classList.add('handing-over');
+        }
+        el.style.left = `${Math.round(e.clientX - grabOffsetX)}px`;
+        el.style.top = `${Math.round(e.clientY - grabOffsetY)}px`;
+        return;
+      }
+
+      if (overBooth) setBoothDropState(false);
+      resetFloatingMode();
+
       const { w, h } = this.getUsableSurfaceSize();
       const maxX = Math.max(0, w - el.offsetWidth);
       const maxY = Math.max(0, h - el.offsetHeight);
@@ -645,20 +711,34 @@ export class DeskController {
       el.style.top = `${nextY}px`;
     });
 
-    const endDrag = (e) => {
+    const endDrag = (e, cancelled = false) => {
       if (!dragging) return;
       dragging = false;
+      const droppedOnCitizen = !cancelled && overBooth && doc.type === 'passport';
+      setBoothDropState(false);
+      resetFloatingMode();
       el.classList.remove('dragging');
-      if (moved) audio.paperRustle();
       try {
         el.releasePointerCapture(e.pointerId);
       } catch {
         // ignore
       }
+
+      if (droppedOnCitizen) {
+        // Restore a neat desk position in case return is rejected (e.g. unstamped)
+        el.style.left = `${Math.max(8, origLeft)}px`;
+        el.style.top = `${Math.max(8, origTop)}px`;
+        if (this.cb.onReturnByDrag) {
+          this.cb.onReturnByDrag();
+        }
+        return;
+      }
+
+      if (moved) audio.paperRustle();
     };
 
-    el.addEventListener('pointerup', endDrag);
-    el.addEventListener('pointercancel', endDrag);
+    el.addEventListener('pointerup', (e) => endDrag(e, false));
+    el.addEventListener('pointercancel', (e) => endDrag(e, true));
   }
 
   _buildPassport(doc) {

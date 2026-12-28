@@ -500,7 +500,11 @@ const STRINGS = {
       ]
     ],
     interrogateDefaultValid: 'Ma è tutto perfettamente regolare, ispettore! Controlli meglio.',
-    speakerInspector: 'ISPETTORE',
+    speakerInspector: 'ISP. NOVAK',
+    inspectorFullName: 'Jan Novak',
+    inspectorBadge: '🪪 ISP. JAN NOVAK • MATRICOLA #04-82',
+    boothDropReturn: '↩ RILASCIA PER RESTITUIRE',
+    boothDropNeedStamp: '⚠ TIMBRA PRIMA IL PASSAPORTO!',
     speakerCitizen: 'CITTADINO',
     speakerSupervisor: 'SUPERVISORE',
     boothBriefingHint: 'Apri la serranda per ricevere il Briefing Mattutino del Supervisore (il cronometro partirà al termine).',
@@ -554,8 +558,8 @@ const STRINGS = {
       {
         icon: '✉',
         date: '22 NOVEMBRE 1982 — LOTTERIA DEL LAVORO DI STATO',
-        title: 'LA TUA LETTERA DI NOMINA',
-        body: 'Questa mattina una busta sigillata con l\'aquila di Valgravia è scivolata sotto la tua porta. Il tuo nome è stato estratto alla Lotteria del Lavoro: da domani sei ufficialmente l\'Ispettore di Frontiera dello Sportello #4. Alla tua famiglia — coniuge, figlio/a e madre anziana — è stato assegnato un umile seminterrato di Classe 8 vicino al muro. Lo Stato non concede prestiti: affitto, cibo e carbone dipendono soltanto dai Koroni che guadagnerai ogni giorno.',
+        title: 'LA TUA LETTERA DI NOMINA — JAN NOVAK',
+        body: 'Questa mattina una busta sigillata con l\'aquila di Valgravia è scivolata sotto la tua porta, indirizzata a te: Jan Novak. Il tuo nome è stato estratto alla Lotteria del Lavoro: da domani sei ufficialmente l\'Ispettore di Frontiera dello Sportello #4. Alla tua famiglia — tua moglie Aneta, vostro figlio Lukas e tua madre Berta — è stato assegnato un umile seminterrato di Classe 8 vicino al muro. Lo Stato non concede prestiti: affitto, cibo e carbone dipendono soltanto dai Koroni che guadagnerai ogni giorno.',
         quote: '«Rifiutare l\'incarico equivale a tradimento. Fallire significa vedere la propria famiglia spegnersi nel gelo dell\'inverno.»'
       },
       {
@@ -801,9 +805,9 @@ const STRINGS = {
     famCold: 'INFREDDOLITA',
     famSick: 'MALATA',
     famDead: 'PERDUTA',
-    famMember1: 'Coniuge',
-    famMember2: 'Figlio/a',
-    famMember3: 'Madre',
+    famMember1: 'Aneta (Moglie)',
+    famMember2: 'Lukas (Figlio)',
+    famMember3: 'Berta (Madre)',
     upgradesTitle: 'POTENZIAMENTI SPORTELLO',
     upgQuickTab: 'Indice Rapido Regolamento (mostra badge errori)',
     upgAutoScale: 'Bilancia Digitale (evidenzia peso anomalo)',
@@ -1459,7 +1463,11 @@ const STRINGS = {
       ]
     ],
     interrogateDefaultValid: 'Everything is completely in order, inspector! Look closer.',
-    speakerInspector: 'INSPECTOR',
+    speakerInspector: 'INSP. NOVAK',
+    inspectorFullName: 'Jan Novak',
+    inspectorBadge: '🪪 INSP. JAN NOVAK • BADGE #04-82',
+    boothDropReturn: '↩ DROP TO RETURN PAPERS',
+    boothDropNeedStamp: '⚠ STAMP PASSPORT FIRST!',
     speakerCitizen: 'TRAVELER',
     speakerSupervisor: 'SUPERVISOR',
     boothBriefingHint: 'Open the shutter to receive the Supervisor\'s Morning Briefing (shift clock starts afterward).',
@@ -1513,8 +1521,8 @@ const STRINGS = {
       {
         icon: '✉',
         date: 'NOVEMBER 22, 1982 — STATE LABOR LOTTERY',
-        title: 'YOUR APPOINTMENT LETTER',
-        body: 'This morning an envelope stamped with the Valgravian eagle slid beneath your door. Your name was drawn in the State Labor Lottery: starting tomorrow, you are the Border Inspector of Booth #4. Your family—spouse, child, and elderly mother—has been moved into a cramped Class-8 basement near the wall. The State offers no charity: rent, food, and coal depend solely on the Koroni you earn each shift.',
+        title: 'YOUR APPOINTMENT LETTER — JAN NOVAK',
+        body: 'This morning an envelope stamped with the Valgravian eagle slid beneath your door, addressed to you: Jan Novak. Your name was drawn in the State Labor Lottery: starting tomorrow, you are the Border Inspector of Booth #4. Your family—your wife Aneta, your young son Lukas, and your elderly mother Berta—has been moved into a cramped Class-8 basement near the wall. The State offers no charity: rent, food, and coal depend solely on the Koroni you earn each shift.',
         quote: '«Refusal is treason. Failure means watching your family freeze through the Valgravian winter.»'
       },
       {
@@ -1759,9 +1767,9 @@ const STRINGS = {
     famCold: 'COLD',
     famSick: 'SICK',
     famDead: 'LOST',
-    famMember1: 'Spouse',
-    famMember2: 'Child',
-    famMember3: 'Mother',
+    famMember1: 'Aneta (Wife)',
+    famMember2: 'Lukas (Son)',
+    famMember3: 'Berta (Mother)',
     upgradesTitle: 'BOOTH UPGRADES',
     upgQuickTab: 'Quick-Tab Rulebook (highlights active rules)',
     upgAutoScale: 'Digital Scale (flags weight anomalies)',

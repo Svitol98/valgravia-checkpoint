@@ -73,6 +73,9 @@ export class CheckpointOverview {
     this.queue = this.queueSlots.map((slot) => this._makePerson(slot.x, slot.y));
     this.activePerson = null;
     this.departing = [];
+    this.inspector = null;
+    this.boothLit = false;
+    this.onInspectorArrived = null;
 
     // 2 armed border guards stationed by the Valgravia gate
     this.guards = [
@@ -190,6 +193,36 @@ export class CheckpointOverview {
     this.activePerson = null;
     this.barrierTarget = 0;
     this.sirenTimer = 0;
+    this.inspector = null;
+    this.boothLit = false;
+  }
+
+  /**
+   * Animates Inspector Jan Novak walking in from the Valgravia side each morning,
+   * passing the guards, stepping into the booth, and turning on the warm booth lamp!
+   */
+  playInspectorArrival(onArrived = null) {
+    if (!this.canvas) {
+      if (onArrived) onArrived();
+      return;
+    }
+    this.boothLit = false;
+    this.onInspectorArrived = onArrived;
+    this.inspector = {
+      x: this.W + 10,
+      y: 76,
+      coat: '#222e3e',
+      skin: '#f0c7a2',
+      hat: '#1a2330',
+      phase: 0,
+      speed: 1.05,
+      walking: true,
+      waypoints: [
+        { x: 316, y: 76 },
+        { x: 269, y: 76 },
+        { x: 269, y: 56 }
+      ]
+    };
   }
 
   _moveTowards(obj, tx, ty, spd) {
@@ -215,6 +248,22 @@ export class CheckpointOverview {
       const arrived = this._moveTowards(p, p.targetX, p.targetY, 0.56);
       p.walking = !arrived;
     });
+
+    if (this.inspector) {
+      const wp = this.inspector.waypoints[0];
+      if (wp) {
+        const hit = this._moveTowards(this.inspector, wp.x, wp.y, this.inspector.speed);
+        this.inspector.walking = true;
+        if (hit) this.inspector.waypoints.shift();
+      }
+      if (!this.inspector.waypoints.length) {
+        this.inspector = null;
+        this.boothLit = true;
+        const cb = this.onInspectorArrived;
+        this.onInspectorArrived = null;
+        if (cb) cb();
+      }
+    }
 
     if (this.activePerson) {
       const arrived = this._moveTowards(
@@ -295,7 +344,7 @@ export class CheckpointOverview {
     });
   }
 
-  _drawPerson(ctx, p, isGuard = false) {
+  _drawPerson(ctx, p, isGuard = false, isInspector = false) {
     const x = p.x;
     const y = p.y;
     const bob = p.walking ? Math.sin(this.time * 4 + (p.phase || 0)) * 0.9 : 0;
@@ -313,7 +362,7 @@ export class CheckpointOverview {
     ctx.fillRect(x + 0.5, y + 2.3, 1.8, 3.8 - step);
 
     // Shaped winter coat
-    ctx.fillStyle = isGuard ? '#2d3b29' : p.coat;
+    ctx.fillStyle = isGuard ? '#2d3b29' : (isInspector ? '#213042' : p.coat);
     ctx.beginPath();
     ctx.roundRect(x - 3.5, y - 3.2 + bob, 7.4, 6.5, 2);
     ctx.fill();
@@ -323,6 +372,15 @@ export class CheckpointOverview {
       ctx.fillRect(x - 3.1, y - 1 + bob, 2.2, 1.8);
       ctx.fillStyle = '#151715';
       ctx.fillRect(x + 3.7, y - 4.2 + bob, 1.1, 7.0);
+    } else if (isInspector) {
+      // Brass shoulder lapel + brown leather briefcase
+      ctx.fillStyle = '#d4aa57';
+      ctx.fillRect(x - 2.4, y - 2.4 + bob, 1.6, 1.2);
+      ctx.fillRect(x + 1.0, y - 2.4 + bob, 1.6, 1.2);
+      ctx.fillStyle = '#6e4523';
+      ctx.fillRect(x - 6.0, y + 0.5 + bob, 3.2, 3.4);
+      ctx.fillStyle = '#d4aa57';
+      ctx.fillRect(x - 4.9, y + 0.2 + bob, 1.0, 0.8);
     }
 
     // Rounded human head
@@ -341,6 +399,21 @@ export class CheckpointOverview {
       ctx.beginPath();
       ctx.arc(x + 0.2, y - 7.5 + bob, 0.8, 0, Math.PI * 2);
       ctx.fill();
+    } else if (isInspector) {
+      ctx.fillStyle = '#182230';
+      ctx.beginPath();
+      ctx.roundRect(x - 3.4, y - 8.8 + bob, 7.2, 2.6, 1);
+      ctx.fill();
+      ctx.fillStyle = '#f2c95c';
+      ctx.beginPath();
+      ctx.arc(x + 0.2, y - 7.6 + bob, 1.0, 0, Math.PI * 2);
+      ctx.fill();
+      // Subtle floating nametag while Jan Novak walks into his booth
+      ctx.fillStyle = 'rgba(15, 18, 14, 0.82)';
+      ctx.fillRect(x - 16, y - 18.5 + bob, 33, 8);
+      ctx.fillStyle = '#f2d380';
+      ctx.font = 'bold 6px monospace';
+      ctx.fillText('NOVAK', x - 11.5, y - 12.6 + bob);
     } else if (p.hat) {
       ctx.fillStyle = p.hat;
       ctx.beginPath();
@@ -494,16 +567,18 @@ export class CheckpointOverview {
     ctx.fillStyle = this.posting.flagAccent;
     ctx.fillRect(446, 111 + wave, 4, 4);
 
-    // Inspection Booth building (tucked against border wall)
+    // Inspection Booth building (tucked against border wall — lamp turns ON when Jan Novak arrives!)
     ctx.fillStyle = '#363c31';
     ctx.fillRect(254, 34, 30, 26);
-    ctx.fillStyle = '#4b5344';
+    ctx.fillStyle = this.boothLit ? '#4b5344' : '#32372e';
     ctx.fillRect(256, 36, 26, 16);
-    ctx.fillStyle = '#d4aa57'; // warm booth window
+    ctx.fillStyle = this.boothLit ? '#d4aa57' : '#262b23'; // booth window light
     ctx.fillRect(261, 57, 16, 3);
-    ctx.fillStyle = 'rgba(235, 195, 100, 0.16)';
-    ctx.fillRect(256, 60, 26, 18); // light spilling on concrete
-    ctx.fillStyle = '#ebe4cc';
+    if (this.boothLit) {
+      ctx.fillStyle = 'rgba(235, 195, 100, 0.18)';
+      ctx.fillRect(256, 60, 26, 18); // warm light spilling on concrete
+    }
+    ctx.fillStyle = this.boothLit ? '#ebe4cc' : '#858a7b';
     ctx.font = 'bold 8px monospace';
     ctx.fillText(this.posting.boothCode, 263, 47);
 
@@ -531,13 +606,14 @@ export class CheckpointOverview {
 
     // 4. Draw all little pixel people sorted by Y for crisp depth
     const allPeople = [
-      ...this.queue.map((p) => ({ p, guard: false })),
-      ...(this.activePerson ? [{ p: this.activePerson, guard: false }] : []),
-      ...this.departing.map((p) => ({ p, guard: false })),
-      ...this.guards.map((g) => ({ p: g, guard: true }))
+      ...this.queue.map((p) => ({ p, guard: false, insp: false })),
+      ...(this.activePerson ? [{ p: this.activePerson, guard: false, insp: false }] : []),
+      ...(this.inspector ? [{ p: this.inspector, guard: false, insp: true }] : []),
+      ...this.departing.map((p) => ({ p, guard: false, insp: false })),
+      ...this.guards.map((g) => ({ p: g, guard: true, insp: false }))
     ].sort((a, b) => a.p.y - b.p.y);
 
-    allPeople.forEach(({ p, guard }) => this._drawPerson(ctx, p, guard));
+    allPeople.forEach(({ p, guard, insp }) => this._drawPerson(ctx, p, guard, insp));
 
     // 5. Red-White Mechanical Barrier Gate across road (x=289, y=60..94)
     ctx.save();

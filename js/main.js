@@ -92,6 +92,7 @@ function advanceTutorial(targetStep) {
 const desk = new DeskController({
   getTraveler: () => state?.currentTraveler || null,
   getRules: () => state?.rules || null,
+  onReturnByDrag: () => returnDocuments(),
   onStamp: (stampType) => {
     // Give subtle visual feedback when passport is stamped
     if (!state?.currentTraveler) return;
@@ -660,12 +661,17 @@ function startDay() {
       currentTraveler: null
     });
     ui.showNewspaper(paper, () => {
+      // Animate Inspector Jan Novak walking into the booth and switching on the desk lamp!
+      overview.playInspectorArrival(() => {
+        audio.buttonClick();
+      });
       // Shift clock stays paused until the player opens the shutter & completes the Supervisor's Morning Briefing!
       ui.renderHUD(state);
       ui.setSpeech(t('boothBriefingHint'), 0, 'system');
     }, state);
   } else {
     overview.setMood(['normal', 'dawn', 'crowd', 'tank'][(state.day - 1) % 4]);
+    overview.playInspectorArrival();
   }
 }
 
