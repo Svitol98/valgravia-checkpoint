@@ -1,0 +1,1196 @@
+// Production Audio Engine v2 — Analog & Physical Foley + Booth Ambience + Slavic Folk Theme (Web Audio API)
+// Zero external audio files; works 100% offline on PC, macOS, Android, and iPhone.
+
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.reverbNode = null;
+    this.reverbSend = null;
+    this.muted = false;
+    this.volume = 0.85;
+    this.reverbEnabled = true;
+
+    this.ambienceOn = false;
+    this.ambienceNodes = null;
+
+    this.musicOn = false;
+    this.musicTimer = null;
+    this.musicStep = 0;
+
+    this.suspended = false;
+
+    this._bindIOSUnlock();
+  }
+
+  _bindIOSUnlock() {
+    const unlock = () => {
+      if (this.muted) return;
+      const ctx = this._ensureCtx();
+      if (ctx) {
+        try {
+          const buf = ctx.createBuffer(1, 1, 22050);
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          src.start(0);
+        } catch {
+          // ignore
+        }
+        if (!this.suspended) {
+          if (this.ambienceOn && !this.ambienceNodes) this._startAmbienceNodes();
+          if (this.musicOn && !this.musicTimer) this._startMusicLoop();
+        }
+      }
+      window.removeEventListener('touchstart', unlock);
+      window.removeEventListener('pointerdown', unlock);
+    };
+    window.addEventListener('touchstart', unlock, { passive: true });
+    window.addEventListener('pointerdown', unlock, { passive: true });
+  }
+
+  setMuted(m) {
+    this.muted = !!m;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
+    }
+    if (this.muted) {
+      this._stopAmbienceNodes();
+      this._stopMusicLoop();
+    } else if (!this.suspended) {
+      if (this.ambienceOn) this._startAmbienceNodes();
+      if (this.musicOn) this._startMusicLoop();
+    }
+  }
+
+  setSuspended(paused) {
+    this.suspended = !!paused;
+    if (this.suspended) {
+      this._stopAmbienceNodes();
+      this._stopMusicLoop();
+    } else if (!this.muted) {
+      if (this.ambienceOn) this._startAmbienceNodes();
+      if (this.musicOn) this._startMusicLoop();
+    }
+  }
+
+  isMuted() {
+    return this.muted;
+  }
+
+  setAmbience(on) {
+    this.ambienceOn = !!on;
+    if (this.ambienceOn && !this.muted && !this.suspended) {
+      this._startAmbienceNodes();
+    } else {
+      this._stopAmbienceNodes();
+    }
+    return this.ambienceOn;
+  }
+
+  isAmbienceOn() {
+    return this.ambienceOn;
+  }
+
+  setMusic(on) {
+    this.musicOn = !!on;
+    if (this.musicOn && !this.muted && !this.suspended) {
+      this._startMusicLoop();
+    } else {
+      this._stopMusicLoop();
+    }
+    return this.musicOn;
+  }
+
+  isMusicOn() {
+    return this.musicOn;
+  }
+
+  _ensureCtx() {
+    if (this.muted) return null;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      this.ctx = new AudioCtx();
+
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = this.volume;
+
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 18;
+      comp.ratio.value = 4;
+
+      this.masterGain.connect(comp).connect(this.ctx.destination);
+
+      // Procedural concrete-booth impulse response (0.62s)
+      this.reverbNode = this.ctx.createConvolver();
+      this.reverbNode.buffer = this._makeRoomIR(this.ctx, 0.62, 2.8);
+      this.reverbSend = this.ctx.createGain();
+      this.reverbSend.gain.value = this.reverbEnabled ? 0.32 : 0;
+      this.reverbSend.connect(this.reverbNode).connect(this.masterGain);
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  _makeRoomIR(ctx, seconds, decay) {
+    const len = Math.floor(ctx.sampleRate * seconds);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        const env = Math.pow(1 - i / len, decay);
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+    }
+    return buf;
+  }
+
+  _noise(ctx, duration, pink = false) {
+    const len = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    if (!pink) {
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    } else {
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        data[i] = (b0 + b1 + b2 + white * 0.12) * 2.2;
+      }
+    }
+    return buf;
+  }
+
+  _out(node, wet = 0.28) {
+    node.connect(this.masterGain);
+    if (wet > 0 && this.reverbSend) {
+      const w = this.ctx.createGain();
+      w.gain.value = wet;
+      node.connect(w).connect(this.reverbSend);
+    }
+  }
+
+  // 1. Tactile Bakelite mechanical button click
+  buttonClick() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    const src = ctx.createBufferSource();
+    src.buffer = this._noise(ctx, 0.04);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2100, t);
+    bp.Q.value = 2.0;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.26, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.036);
+    src.connect(bp).connect(g);
+    this._out(g, 0.12);
+    src.start(t);
+
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(290, t);
+    osc.frequency.exponentialRampToValueAtTime(95, t + 0.045);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.15, t);
+    og.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    osc.connect(og);
+    this._out(og, 0.08);
+    osc.start(t);
+    osc.stop(t + 0.055);
+  }
+
+  // 2. Deliberate cardstock paper slide & rustle
+  paperRustle() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const jitter = 0.92 + Math.random() * 0.16;
+
+    const s1 = ctx.createBufferSource();
+    s1.buffer = this._noise(ctx, 0.30, true);
+    const f1 = ctx.createBiquadFilter();
+    f1.type = 'bandpass';
+    f1.frequency.setValueAtTime(1250 * jitter, t);
+    f1.frequency.linearRampToValueAtTime(2050 * jitter, t + 0.24);
+    f1.Q.value = 1.05;
+    const g1 = ctx.createGain();
+    g1.gain.setValueAtTime(0.001, t);
+    g1.gain.linearRampToValueAtTime(0.24, t + 0.065);
+    g1.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    s1.connect(f1).connect(g1);
+    this._out(g1, 0.15);
+    s1.start(t);
+
+    const s2 = ctx.createBufferSource();
+    s2.buffer = this._noise(ctx, 0.11);
+    const f2 = ctx.createBiquadFilter();
+    f2.type = 'highpass';
+    f2.frequency.setValueAtTime(3200 * jitter, t + 0.08);
+    const g2 = ctx.createGain();
+    g2.gain.setValueAtTime(0.001, t + 0.08);
+    g2.gain.linearRampToValueAtTime(0.09, t + 0.11);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    s2.connect(f2).connect(g2);
+    this._out(g2, 0.1);
+    s2.start(t + 0.08);
+  }
+
+  // 3. Heavy cast-iron self-inking stamp on wooden desk
+  stamp(isApprove = true) {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    const sub = ctx.createOscillator();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(isApprove ? 118 : 92, t);
+    sub.frequency.exponentialRampToValueAtTime(30, t + 0.21);
+    const sg = ctx.createGain();
+    sg.gain.setValueAtTime(0.58, t);
+    sg.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+    sub.connect(sg);
+    this._out(sg, 0.42);
+    sub.start(t);
+    sub.stop(t + 0.27);
+
+    const pad = ctx.createBufferSource();
+    pad.buffer = this._noise(ctx, 0.13, true);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(isApprove ? 820 : 580, t);
+    const pg = ctx.createGain();
+    pg.gain.setValueAtTime(0.4, t);
+    pg.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    pad.connect(lp).connect(pg);
+    this._out(pg, 0.3);
+    pad.start(t);
+
+    const cl = ctx.createBufferSource();
+    cl.buffer = this._noise(ctx, 0.05);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(isApprove ? 2750 : 1900, t + 0.13);
+    bp.Q.value = 3.2;
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.24, t + 0.13);
+    cg.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    cl.connect(bp).connect(cg);
+    this._out(cg, 0.25);
+    cl.start(t + 0.13);
+  }
+
+  // 4. Rolling shutter going UP (user's preferred version: rising box resonance + organic slat chatter + stop thud)
+  shutter() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const dur = 1.05;
+
+    const lift = ctx.createBufferSource();
+    lift.buffer = this._noise(ctx, 0.055);
+    const lbp = ctx.createBiquadFilter();
+    lbp.type = 'bandpass';
+    lbp.frequency.value = 1350;
+    lbp.Q.value = 4.5;
+    const lg = ctx.createGain();
+    lg.gain.setValueAtTime(0.32, t);
+    lg.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    lift.connect(lbp).connect(lg);
+    this._out(lg, 0.35);
+    lift.start(t);
+
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = this._noise(ctx, dur + 0.1, true);
+
+    const lfo = ctx.createOscillator();
+    lfo.type = 'triangle';
+    lfo.frequency.setValueAtTime(15, t + 0.04);
+    lfo.frequency.linearRampToValueAtTime(26, t + dur - 0.12);
+    const lfoDepth = ctx.createGain();
+    lfoDepth.gain.value = 0.24;
+
+    const flutterGain = ctx.createGain();
+    flutterGain.gain.value = 0.34;
+    lfo.connect(lfoDepth).connect(flutterGain.gain);
+
+    const slideEnv = ctx.createGain();
+    slideEnv.gain.setValueAtTime(0.001, t + 0.03);
+    slideEnv.gain.linearRampToValueAtTime(0.85, t + 0.16);
+    slideEnv.gain.setValueAtTime(0.92, t + dur - 0.18);
+    slideEnv.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    const bands = [
+      { f0: 210, f1: 310, q: 4.0, g: 0.48 },
+      { f0: 680, f1: 1120, q: 3.5, g: 0.38 },
+      { f0: 1950, f1: 2950, q: 2.8, g: 0.28 }
+    ];
+    bands.forEach((b) => {
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(b.f0, t + 0.04);
+      bp.frequency.exponentialRampToValueAtTime(b.f1, t + dur - 0.08);
+      bp.Q.value = b.q;
+      const bg = ctx.createGain();
+      bg.gain.value = b.g;
+      noiseSrc.connect(bp).connect(bg).connect(flutterGain);
+    });
+
+    flutterGain.connect(slideEnv);
+    this._out(slideEnv, 0.45);
+    noiseSrc.start(t + 0.03);
+    lfo.start(t + 0.03);
+    lfo.stop(t + dur + 0.05);
+
+    for (let i = 0; i < 11; i++) {
+      const st = t + 0.09 + i * 0.075 + Math.random() * 0.045;
+      if (st > t + dur - 0.12) break;
+      const k = ctx.createBufferSource();
+      k.buffer = this._noise(ctx, 0.03);
+      const kf = ctx.createBiquadFilter();
+      kf.type = 'bandpass';
+      kf.frequency.value = 900 + i * 70 + Math.random() * 250;
+      kf.Q.value = 7.0;
+      const kg = ctx.createGain();
+      kg.gain.setValueAtTime(0.11 + Math.random() * 0.08, st);
+      kg.gain.exponentialRampToValueAtTime(0.001, st + 0.028);
+      k.connect(kf).connect(kg);
+      this._out(kg, 0.35);
+      k.start(st);
+    }
+
+    const stopT = t + dur - 0.06;
+    const thud = ctx.createOscillator();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(115, stopT);
+    thud.frequency.exponentialRampToValueAtTime(34, stopT + 0.18);
+    const tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.45, stopT);
+    tg.gain.exponentialRampToValueAtTime(0.001, stopT + 0.22);
+    thud.connect(tg);
+    this._out(tg, 0.5);
+    thud.start(stopT);
+    thud.stop(stopT + 0.24);
+
+    const settle = ctx.createBufferSource();
+    settle.buffer = this._noise(ctx, 0.22, true);
+    const sf = ctx.createBiquadFilter();
+    sf.type = 'bandpass';
+    sf.frequency.setValueAtTime(840, stopT);
+    sf.frequency.exponentialRampToValueAtTime(460, stopT + 0.2);
+    sf.Q.value = 4.2;
+    const sg = ctx.createGain();
+    sg.gain.setValueAtTime(0.28, stopT);
+    sg.gain.exponentialRampToValueAtTime(0.001, stopT + 0.21);
+    settle.connect(sf).connect(sg);
+    this._out(sg, 0.45);
+    settle.start(stopT);
+  }
+
+  // 5. Slow vintage PA station chime ("AVANTI!")
+  megaphoneNext() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    const mic = ctx.createBufferSource();
+    mic.buffer = this._noise(ctx, 0.03);
+    const mf = ctx.createBiquadFilter();
+    mf.type = 'bandpass';
+    mf.frequency.value = 1650;
+    const mg = ctx.createGain();
+    mg.gain.setValueAtTime(0.2, t);
+    mg.gain.exponentialRampToValueAtTime(0.001, t + 0.028);
+    mic.connect(mf).connect(mg);
+    this._out(mg, 0.25);
+    mic.start(t);
+
+    [523.25, 783.99].forEach((freq, i) => {
+      const st = t + 0.06 + i * 0.25;
+      [1, 2.0].forEach((mult, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq * mult, st);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1150;
+        bp.Q.value = 0.65;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, st);
+        g.gain.linearRampToValueAtTime(idx === 0 ? 0.17 : 0.045, st + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, st + 0.62);
+        osc.connect(bp).connect(g);
+        this._out(g, 0.72);
+        osc.start(st);
+        osc.stop(st + 0.65);
+      });
+    });
+  }
+
+  // 6. Deliberate muffled analog intercom voice cadence
+  voiceBurst(basePitch = 140, count = 5) {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const totalDur = count * 0.13 + 0.14;
+
+    const hiss = ctx.createBufferSource();
+    hiss.buffer = this._noise(ctx, totalDur);
+    const hbp = ctx.createBiquadFilter();
+    hbp.type = 'bandpass';
+    hbp.frequency.value = 1450;
+    hbp.Q.value = 1.4;
+    const hg = ctx.createGain();
+    hg.gain.setValueAtTime(0.024, t);
+    hg.gain.exponentialRampToValueAtTime(0.001, t + totalDur - 0.02);
+    hiss.connect(hbp).connect(hg);
+    this._out(hg, 0.12);
+    hiss.start(t);
+
+    const formants = [
+      [500, 1150], [420, 1700], [620, 1300], [370, 940], [490, 1480]
+    ];
+
+    for (let i = 0; i < count; i++) {
+      const st = t + i * 0.128 + Math.random() * 0.02;
+      const dur = 0.105;
+      const pitch = Math.max(78, basePitch * (0.9 + Math.random() * 0.18));
+      const [f1Freq, f2Freq] = formants[Math.floor(Math.random() * formants.length)];
+
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(pitch, st);
+      osc.frequency.linearRampToValueAtTime(pitch * (0.93 + Math.random() * 0.1), st + dur);
+
+      const f1 = ctx.createBiquadFilter();
+      f1.type = 'bandpass';
+      f1.frequency.value = f1Freq;
+      f1.Q.value = 5.0;
+
+      const f2 = ctx.createBiquadFilter();
+      f2.type = 'bandpass';
+      f2.frequency.value = f2Freq;
+      f2.Q.value = 6.0;
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.001, st);
+      env.gain.linearRampToValueAtTime(0.22, st + 0.022);
+      env.gain.exponentialRampToValueAtTime(0.001, st + dur);
+
+      osc.connect(f1).connect(env);
+      osc.connect(f2).connect(env);
+      this._out(env, 0.25);
+      osc.start(st);
+      osc.stop(st + dur + 0.015);
+    }
+  }
+
+  // 7. Inspect select
+  inspectSelect() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, t);
+    osc.frequency.exponentialRampToValueAtTime(560, t + 0.075);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.11, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
+    osc.connect(g);
+    this._out(g, 0.18);
+    osc.start(t);
+    osc.stop(t + 0.09);
+  }
+
+  // 8. Inspect match
+  inspectMatch() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [493.88, 622.25, 739.99].forEach((freq, i) => {
+      const st = t + i * 0.095;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, st);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, st);
+      g.gain.linearRampToValueAtTime(0.12, st + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.001, st + 0.44);
+      osc.connect(g);
+      this._out(g, 0.5);
+      osc.start(st);
+      osc.stop(st + 0.46);
+    });
+  }
+
+  // 9. Inspect mismatch
+  inspectMismatch() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [174.61, 130.81].forEach((freq, i) => {
+      const st = t + i * 0.22;
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, st);
+      const osc2 = ctx.createOscillator();
+      osc2.type = 'sawtooth';
+      osc2.frequency.setValueAtTime(freq * 1.006, st);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(480, st);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, st);
+      g.gain.linearRampToValueAtTime(0.21, st + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.001, st + 0.30);
+
+      osc.connect(lp);
+      osc2.connect(lp);
+      lp.connect(g);
+      this._out(g, 0.42);
+      osc.start(st);
+      osc2.start(st);
+      osc.stop(st + 0.32);
+      osc2.stop(st + 0.32);
+    });
+  }
+
+  // 10. Mechanical teletype citation printer + paper feed + tear
+  printerCitation() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    for (let i = 0; i < 12; i++) {
+      const st = t + i * 0.054 + (i % 3 === 0 ? 0.018 : 0);
+      const src = ctx.createBufferSource();
+      src.buffer = this._noise(ctx, 0.025);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 2350 + (i % 4) * 280;
+      bp.Q.value = 3.2;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.22, st);
+      g.gain.exponentialRampToValueAtTime(0.001, st + 0.024);
+      src.connect(bp).connect(g);
+      this._out(g, 0.18);
+      src.start(st);
+    }
+
+    const feedStart = t + 0.68;
+    const motor = ctx.createOscillator();
+    motor.type = 'triangle';
+    motor.frequency.setValueAtTime(215, feedStart);
+    motor.frequency.linearRampToValueAtTime(275, feedStart + 0.22);
+    const mg = ctx.createGain();
+    mg.gain.setValueAtTime(0.085, feedStart);
+    mg.gain.exponentialRampToValueAtTime(0.001, feedStart + 0.25);
+    motor.connect(mg);
+    this._out(mg, 0.15);
+    motor.start(feedStart);
+    motor.stop(feedStart + 0.27);
+
+    const tear = ctx.createBufferSource();
+    tear.buffer = this._noise(ctx, 0.18, true);
+    const tf = ctx.createBiquadFilter();
+    tf.type = 'bandpass';
+    tf.frequency.value = 2000;
+    const tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.16, feedStart + 0.16);
+    tg.gain.exponentialRampToValueAtTime(0.001, feedStart + 0.34);
+    tear.connect(tf).connect(tg);
+    this._out(tg, 0.12);
+    tear.start(feedStart + 0.16);
+  }
+
+  // 11. Cold War Bunker Spinning Rotor Siren (Option B — approved by user!)
+  sirenDetain() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    [1.0, 2.0].forEach((mult, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = idx === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(160 * mult, t);
+      osc.frequency.exponentialRampToValueAtTime(590 * mult, t + 0.85);
+      osc.frequency.exponentialRampToValueAtTime(240 * mult, t + 1.65);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1100;
+
+      const g = ctx.createGain();
+      const peak = idx === 0 ? 0.22 : 0.07;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.25);
+      g.gain.setValueAtTime(peak, t + 0.95);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 1.72);
+
+      osc.connect(lp).connect(g);
+      this._out(g, 0.85);
+      osc.start(t);
+      osc.stop(t + 1.75);
+    });
+  }
+
+  // 12. Iconic Papers, Please-style bottom-to-top backscatter scanner sound
+  // Mechanical relay ON -> rising pulsed electromagnetic stepper whir (bottom->top) -> camera snap & beep!
+  scannerSweep(fast = false) {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const dur = fast ? 0.42 : 1.08;
+
+    // 1. Heavy mechanical engagement switch click
+    this.buttonClick();
+
+    // 2. Pulsed rising electromagnetic scanner carrier (classic bottom-to-top zz-zz-zz-zz whir!)
+    const carrier = ctx.createOscillator();
+    carrier.type = 'sawtooth';
+    carrier.frequency.setValueAtTime(108, t + 0.03);
+    carrier.frequency.exponentialRampToValueAtTime(345, t + dur);
+
+    const sub = ctx.createOscillator();
+    sub.type = 'triangle';
+    sub.frequency.setValueAtTime(54, t + 0.03);
+    sub.frequency.exponentialRampToValueAtTime(172, t + dur);
+
+    // Bandpass filter sweeping upward alongside the rising beam
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(320, t + 0.03);
+    bp.frequency.exponentialRampToValueAtTime(1650, t + dur);
+    bp.Q.value = 2.6;
+
+    // 18Hz stepper-motor rhythmic pulsation
+    const pulseLfo = ctx.createOscillator();
+    pulseLfo.type = 'square';
+    pulseLfo.frequency.setValueAtTime(16, t + 0.03);
+    pulseLfo.frequency.linearRampToValueAtTime(22, t + dur);
+    const pulseDepth = ctx.createGain();
+    pulseDepth.gain.value = 0.09;
+
+    const scanGain = ctx.createGain();
+    scanGain.gain.setValueAtTime(0.001, t + 0.03);
+    scanGain.gain.linearRampToValueAtTime(0.18, t + 0.1);
+    scanGain.gain.setValueAtTime(0.18, t + dur - 0.06);
+    scanGain.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.02);
+
+    pulseLfo.connect(pulseDepth).connect(scanGain.gain);
+    carrier.connect(bp);
+    sub.connect(bp);
+    bp.connect(scanGain);
+    this._out(scanGain, 0.38);
+
+    carrier.start(t + 0.03);
+    sub.start(t + 0.03);
+    pulseLfo.start(t + 0.03);
+    carrier.stop(t + dur + 0.04);
+    sub.stop(t + dur + 0.04);
+    pulseLfo.stop(t + dur + 0.04);
+
+    // 3. Faint high-voltage backscatter static hiss rising with the scan bar
+    const hiss = ctx.createBufferSource();
+    hiss.buffer = this._noise(ctx, dur, false);
+    const hbp = ctx.createBiquadFilter();
+    hbp.type = 'bandpass';
+    hbp.frequency.setValueAtTime(1400, t + 0.03);
+    hbp.frequency.exponentialRampToValueAtTime(4200, t + dur);
+    hbp.Q.value = 3.0;
+    const hg = ctx.createGain();
+    hg.gain.setValueAtTime(0.045, t + 0.03);
+    hg.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    hiss.connect(hbp).connect(hg);
+    this._out(hg, 0.25);
+    hiss.start(t + 0.03);
+
+    // 4. Camera-flash SNAP + crisp completion confirmation beep at the top!
+    const snapT = t + dur;
+    const snap = ctx.createBufferSource();
+    snap.buffer = this._noise(ctx, 0.045);
+    const sbp = ctx.createBiquadFilter();
+    sbp.type = 'highpass';
+    sbp.frequency.value = 2400;
+    const sng = ctx.createGain();
+    sng.gain.setValueAtTime(0.32, snapT);
+    sng.gain.exponentialRampToValueAtTime(0.001, snapT + 0.04);
+    snap.connect(sbp).connect(sng);
+    this._out(sng, 0.35);
+    snap.start(snapT);
+
+    const beep = ctx.createOscillator();
+    beep.type = 'sine';
+    beep.frequency.setValueAtTime(1320, snapT + 0.02);
+    const bg = ctx.createGain();
+    bg.gain.setValueAtTime(0.11, snapT + 0.02);
+    bg.gain.exponentialRampToValueAtTime(0.001, snapT + 0.18);
+    beep.connect(bg);
+    this._out(bg, 0.45);
+    beep.start(snapT + 0.02);
+    beep.stop(snapT + 0.2);
+  }
+
+  // 12b. Authentic stepped photo/thermal printer feeding the Body Scan card UPWARD out of the desk slot!
+  scanPrinter() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    // 5 stepped stepper-motor paper feed pulses (zzzt - zzzt - zzzt - zzzt - zzzt)
+    const steps = 5;
+    for (let i = 0; i < steps; i++) {
+      const st = t + i * 0.20;
+      const dur = 0.14;
+
+      // Stepper motor roller hum (low-mid mechanical buzz)
+      const motor = ctx.createOscillator();
+      motor.type = 'sawtooth';
+      motor.frequency.setValueAtTime(168 + (i % 2) * 8, st);
+      motor.frequency.linearRampToValueAtTime(192 + (i % 2) * 8, st + dur);
+
+      const mbp = ctx.createBiquadFilter();
+      mbp.type = 'bandpass';
+      mbp.frequency.value = 620;
+      mbp.Q.value = 2.4;
+
+      const mg = ctx.createGain();
+      mg.gain.setValueAtTime(0.001, st);
+      mg.gain.linearRampToValueAtTime(0.16, st + 0.015);
+      mg.gain.setValueAtTime(0.15, st + dur - 0.02);
+      mg.gain.exponentialRampToValueAtTime(0.001, st + dur);
+
+      motor.connect(mbp).connect(mg);
+      this._out(mg, 0.18);
+      motor.start(st);
+      motor.stop(st + dur + 0.01);
+
+      // Paper friction sliding upward through metal print slot
+      const paper = ctx.createBufferSource();
+      paper.buffer = this._noise(ctx, dur, true);
+      const pbp = ctx.createBiquadFilter();
+      pbp.type = 'bandpass';
+      pbp.frequency.value = 2100 + i * 90;
+      pbp.Q.value = 1.6;
+      const pg = ctx.createGain();
+      pg.gain.setValueAtTime(0.001, st);
+      pg.gain.linearRampToValueAtTime(0.14, st + 0.02);
+      pg.gain.exponentialRampToValueAtTime(0.001, st + dur);
+      paper.connect(pbp).connect(pg);
+      this._out(pg, 0.14);
+      paper.start(st);
+    }
+
+    // Final mechanical paper cutter / ejection SNICK at t + 1.04s!
+    const cutT = t + 1.04;
+    const cut = ctx.createBufferSource();
+    cut.buffer = this._noise(ctx, 0.055);
+    const cbp = ctx.createBiquadFilter();
+    cbp.type = 'bandpass';
+    cbp.frequency.value = 3100;
+    cbp.Q.value = 3.0;
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.28, cutT);
+    cg.gain.exponentialRampToValueAtTime(0.001, cutT + 0.05);
+    cut.connect(cbp).connect(cg);
+    this._out(cg, 0.25);
+    cut.start(cutT);
+  }
+
+  // 13. Koroni brass coins clinking on counter
+  coinChime() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    [0, 0.105].forEach((offset, idx) => {
+      const st = t + offset;
+      const base = idx === 0 ? 2080 : 2440;
+      [1.0, 1.54, 2.38].forEach((mult, p) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(base * mult, st);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(p === 0 ? 0.11 : 0.045, st);
+        g.gain.exponentialRampToValueAtTime(0.001, st + 0.34 - p * 0.05);
+        osc.connect(g);
+        this._out(g, 0.42);
+        osc.start(st);
+        osc.stop(st + 0.36);
+      });
+    });
+  }
+
+  // 14. Station brass shift-end bell
+  dayEndBell() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    [0, 0.68].forEach((offset, strike) => {
+      const st = t + offset;
+      const fundamental = strike === 0 ? 392 : 349.23;
+      [1.0, 2.0, 2.76, 4.07].forEach((mult, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(fundamental * mult, st);
+        const g = ctx.createGain();
+        const amp = [0.19, 0.095, 0.06, 0.03][idx];
+        const dec = [1.35, 0.95, 0.65, 0.38][idx];
+        g.gain.setValueAtTime(0.001, st);
+        g.gain.linearRampToValueAtTime(amp, st + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, st + dec);
+        osc.connect(g);
+        this._out(g, 0.8);
+        osc.start(st);
+        osc.stop(st + dec + 0.08);
+      });
+    });
+  }
+
+  // ==================== OPTIONAL BOOTH AMBIENCE ====================
+  _startAmbienceNodes() {
+    const ctx = this._ensureCtx();
+    if (!ctx || this.ambienceNodes) return;
+
+    const master = ctx.createGain();
+    master.gain.value = 0.001;
+    master.connect(this.masterGain);
+    master.gain.setTargetAtTime(0.16, ctx.currentTime, 0.5);
+
+    const wind = ctx.createBufferSource();
+    wind.buffer = this._noise(ctx, 4.0, true);
+    wind.loop = true;
+    const wlp = ctx.createBiquadFilter();
+    wlp.type = 'lowpass';
+    wlp.frequency.value = 300;
+    wind.connect(wlp).connect(master);
+    wind.start();
+
+    const hum = ctx.createOscillator();
+    hum.type = 'sine';
+    hum.frequency.value = 100;
+    const hg = ctx.createGain();
+    hg.gain.value = 0.05;
+    hum.connect(hg).connect(master);
+    hum.start();
+
+    this.ambienceNodes = { wind, hum, gain: master };
+  }
+
+  _stopAmbienceNodes() {
+    if (!this.ambienceNodes || !this.ctx) {
+      this.ambienceNodes = null;
+      return;
+    }
+    const old = this.ambienceNodes;
+    this.ambienceNodes = null;
+    try {
+      old.gain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.15);
+      setTimeout(() => {
+        try { old.wind.stop(); old.hum.stop(); } catch {}
+      }, 450);
+    } catch {}
+  }
+
+  // ==================== DICTATORIAL STATE MARCH SOUNDTRACK (INSPIRED BY PAPERS, PLEASE) ====================
+  // Original ominous, stern totalitarian border march in deep C Minor / Phrygian:
+  // Heavy low brass ostinato, iron military timpani & snare cadence, grim authoritarian horn theme, and dark organ drone.
+  _startMusicLoop() {
+    const ctx = this._ensureCtx();
+    if (!ctx || this.musicTimer) return;
+
+    const N = {
+      G1: 49.00, Ab1: 51.91, Bb1: 58.27, B1: 61.74,
+      C2: 65.41, Db2: 69.30, D2: 73.42, Eb2: 77.78, F2: 87.31, G2: 98.00, Ab2: 103.83, Bb2: 116.54, B2: 123.47,
+      C3: 130.81, Db3: 138.59, D3: 146.83, Eb3: 155.56, F3: 174.61, G3: 196.00, Ab3: 207.65, Bb3: 233.08, B3: 246.94,
+      C4: 261.63, Db4: 277.18, Eb4: 311.13
+    };
+
+    // 64 eighth-note steps (8 heavy 4/4 march bars) at ~92 BPM (step = 326ms)
+    // Implaccable low-brass marching ostinato (tuba/contrabass trombones)
+    const BASS_LINE = [
+      // Bar 1–2: Iron Cm stomping motif
+      N.C2, 0, N.G1, 0,   N.C2, 0, N.Ab1, N.G1,
+      N.C2, 0, N.G1, 0,   N.Bb1, 0, N.G1, 0,
+      // Bar 3–4: Grim Phrygian descent (Fm -> G7)
+      N.F2, 0, N.C2, 0,   N.Ab1, 0, N.F2, 0,
+      N.G1, 0, N.D2, 0,   N.G1, 0, N.B1, N.G1,
+      // Bar 5–6: Oppressive climb (Cm -> Ab -> Fm -> G)
+      N.C2, 0, N.G1, 0,   N.Eb2, 0, N.C2, 0,
+      N.Ab1, 0, N.Eb2, 0, N.F2, 0, N.C2, 0,
+      // Bar 7–8: Dread cadence (Db -> G -> Cm)
+      N.Db2, 0, N.Ab1, 0, N.G1, 0, N.G1, N.B1,
+      N.C2, 0, N.G1, 0,   N.C2, 0, 0, 0
+    ];
+
+    // Stern, menacing totalitarian horn & trombone melody (sustained dark intervals)
+    const LEAD_LINE = [
+      // Bar 1–2: Low ominous statement (enters with heavy gravity)
+      N.C3, 0, 0, 0,      N.G3, 0, N.Ab3, 0,
+      N.G3, 0, 0, N.F3,   N.Eb3, 0, N.D3, 0,
+      // Bar 3–4: Cold bureaucratic warning
+      N.F3, 0, 0, 0,      N.Ab3, 0, N.G3, 0,
+      N.G3, 0, 0, N.F3,   N.D3, 0, N.B2, 0,
+      // Bar 5–6: Authoritarian rising anthem
+      N.C3, 0, N.Eb3, 0,  N.G3, 0, 0, N.G3,
+      N.Ab3, 0, 0, N.G3,  N.F3, 0, N.Eb3, 0,
+      // Bar 7–8: Unforgiving Phrygian climax & final iron slam
+      N.Db3, 0, 0, N.F3,  N.G3, 0, N.B3, 0,
+      N.C4, 0, 0, 0,      N.C3, 0, 0, 0
+    ];
+
+    // Dark subterranean organ/choir fifths per 8 steps (1 bar)
+    const DRONE_CHORDS = [
+      [N.C2, N.G2, N.C3],
+      [N.C2, N.G2, N.Eb3],
+      [N.F2, N.C3, N.Ab3],
+      [N.G2, N.D3, N.B3],
+      [N.C2, N.G2, N.Eb3],
+      [N.Ab2, N.Eb3, N.Ab3],
+      [N.Db2, N.Ab2, N.G2],
+      [N.C2, N.G2, N.C3]
+    ];
+
+    const stepMs = 326;
+    const playStep = () => {
+      if (!this.musicOn || this.muted) return;
+      const c = this._ensureCtx();
+      if (!c) return;
+      const now = c.currentTime + 0.02;
+
+      const idx = this.musicStep % BASS_LINE.length;
+      const barIdx = Math.floor(idx / 8) % DRONE_CHORDS.length;
+      const stepInBar = idx % 8;
+
+      // 1. Subterranean dark state drone on bar downbeat
+      if (stepInBar === 0) {
+        this._playRegimeDrone(c, DRONE_CHORDS[barIdx], now, 2.45);
+      }
+
+      // 2. Iron military marching drums (heavy timpani on 1 & 3, sharp military snare on 2 & 4 + roll on bar turnarounds)
+      if (stepInBar === 0 || stepInBar === 4) {
+        this._playMarchKick(c, now, stepInBar === 0 ? 1.0 : 0.78);
+      }
+      if (stepInBar === 2 || stepInBar === 6) {
+        this._playMarchSnare(c, now, 0.72);
+      }
+      if (barIdx % 2 === 1 && stepInBar === 7) {
+        // Tight military double-tap snare roll leading into the next bar!
+        this._playMarchSnare(c, now, 0.45);
+        this._playMarchSnare(c, now + 0.14, 0.62);
+      }
+
+      // 3. Heavy low brass ostinato (tuba + bass trombone)
+      const bFreq = BASS_LINE[idx];
+      if (bFreq > 0) {
+        this._playHeavyBrass(c, bFreq, now, stepInBar === 6 || stepInBar === 7 ? 0.28 : 0.56);
+      }
+
+      // 4. Grim authoritarian horn lead melody
+      const lFreq = LEAD_LINE[idx];
+      if (lFreq > 0) {
+        const nextEmpty = LEAD_LINE[(idx + 1) % LEAD_LINE.length] === 0;
+        const nextTwoEmpty = nextEmpty && LEAD_LINE[(idx + 2) % LEAD_LINE.length] === 0;
+        const dur = nextTwoEmpty ? 1.12 : nextEmpty ? 0.64 : 0.34;
+        this._playRegimeLead(c, lFreq, now, dur);
+      }
+
+      this.musicStep = (this.musicStep + 1) % BASS_LINE.length;
+    };
+
+    playStep();
+    this.musicTimer = setInterval(playStep, stepMs);
+  }
+
+  _stopMusicLoop() {
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+  }
+
+  _playHeavyBrass(ctx, freq, t, dur) {
+    // Low detuned sawtooth brass section filtered dark and weighty
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(160, t);
+    lp.frequency.linearRampToValueAtTime(520, t + 0.045);
+    lp.frequency.exponentialRampToValueAtTime(210, t + dur);
+    lp.Q.value = 1.6;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.15, t + 0.03);
+    g.gain.setValueAtTime(0.125, t + dur * 0.72);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    lp.connect(g);
+    this._out(g, 0.35);
+
+    [0.996, 1.004].forEach((det) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq * det, t);
+      osc.connect(lp);
+      osc.start(t);
+      osc.stop(t + dur + 0.03);
+    });
+  }
+
+  _playRegimeLead(ctx, freq, t, dur) {
+    // Stern brass horn / muted trombone lead with authoritative swell
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(340, t);
+    lp.frequency.linearRampToValueAtTime(1250, t + 0.07);
+    lp.frequency.exponentialRampToValueAtTime(580, t + dur);
+    lp.Q.value = 1.8;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.105, t + 0.055);
+    g.gain.setValueAtTime(0.088, t + dur * 0.78);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    lp.connect(g);
+    this._out(g, 0.55);
+
+    [0.997, 1.003].forEach((det) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq * det, t);
+      osc.connect(lp);
+      osc.start(t);
+      osc.stop(t + dur + 0.03);
+    });
+  }
+
+  _playRegimeDrone(ctx, freqs, t, dur) {
+    // Low oppressive organ/pad chord underlining dread & bureaucracy
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 390;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.036, t + 0.25);
+    g.gain.setValueAtTime(0.03, t + dur - 0.35);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    lp.connect(g);
+    this._out(g, 0.5);
+
+    freqs.forEach((f) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, t);
+      osc.connect(lp);
+      osc.start(t);
+      osc.stop(t + dur + 0.04);
+    });
+  }
+
+  _playMarchKick(ctx, t, vel = 1.0) {
+    // Deep parade timpani / boot stomp
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(102, t);
+    osc.frequency.exponentialRampToValueAtTime(38, t + 0.19);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.24 * vel, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+    osc.connect(g);
+    this._out(g, 0.32);
+    osc.start(t);
+    osc.stop(t + 0.28);
+  }
+
+  _playMarchSnare(ctx, t, vel = 0.7) {
+    // Crisp dry military snare drum hit
+    const src = ctx.createBufferSource();
+    src.buffer = this._noise(ctx, 0.14);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1650;
+    bp.Q.value = 1.1;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.11 * vel, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+    src.connect(bp).connect(g);
+    this._out(g, 0.42);
+    src.start(t);
+  }
+
+  // Urgent radio/bunker emergency event alert (triple metallic tone)
+  alertEvent() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [0, 0.19, 0.38].forEach((offset) => {
+      const st = t + offset;
+      const osc = ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(660, st);
+      osc.frequency.linearRampToValueAtTime(520, st + 0.13);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1100;
+      bp.Q.value = 2.4;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, st);
+      g.gain.linearRampToValueAtTime(0.22, st + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, st + 0.15);
+      osc.connect(bp).connect(g);
+      this._out(g, 0.55);
+      osc.start(st);
+      osc.stop(st + 0.16);
+    });
+  }
+
+  // Heavy muffled blast / impact thud against steel shutter or booth glass
+  blastThud() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    const sub = ctx.createOscillator();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(110, t);
+    sub.frequency.exponentialRampToValueAtTime(28, t + 0.42);
+    const sg = ctx.createGain();
+    sg.gain.setValueAtTime(0.55, t);
+    sg.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+    sub.connect(sg);
+    this._out(sg, 0.72);
+    sub.start(t);
+    sub.stop(t + 0.5);
+
+    const blast = ctx.createBufferSource();
+    blast.buffer = this._noise(ctx, 0.55, true);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(950, t);
+    lp.frequency.exponentialRampToValueAtTime(180, t + 0.5);
+    const bg = ctx.createGain();
+    bg.gain.setValueAtTime(0.45, t);
+    bg.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+    blast.connect(lp).connect(bg);
+    this._out(bg, 0.65);
+    blast.start(t);
+  }
+}
+
+export const audio = new SoundEngine();

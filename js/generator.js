@@ -1,0 +1,719 @@
+// Infinite procedural traveler, document, and discrepancy generator
+
+import {
+  NATIONS,
+  HOME_NATION_ID,
+  FAKE_NATION,
+  FAKE_CITIES,
+  PURPOSES,
+  DURATIONS_IT,
+  DURATIONS_EN,
+  VACCINES,
+  EMPLOYERS,
+  WORK_FIELDS_IT,
+  WORK_FIELDS_EN,
+  OFFICIAL_SEALS,
+  FORGED_SEALS,
+  getNationById,
+  formatDate,
+  addDays
+} from './lore.js';
+import { createRandomFace, createImposterFace } from './portrait.js';
+
+let travelerSeq = 1;
+
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function randInt(min, max) {
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
+
+function makePassportNumber(nationCode) {
+  const letters = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+  const rChar = () => letters[Math.floor(Math.random() * letters.length)];
+  const rDigit = () => String(Math.floor(Math.random() * 10));
+  return `${nationCode.slice(0, 2)}${rDigit()}${rChar()}-${rDigit()}${rDigit()}${rChar()}${rDigit()}`;
+}
+
+function mutatePassportNumber(num) {
+  const idx = num.length - 1;
+  const ch = num[idx];
+  const repl = ch === '7' ? '3' : '7';
+  return num.slice(0, idx) + repl;
+}
+
+function makeDob(todayDate) {
+  const age = randInt(19, 64);
+  const year = todayDate.getUTCFullYear() - age;
+  const month = randInt(1, 12);
+  const day = randInt(1, 28);
+  return `${String(day).padStart(2, '0')}.${String(month).padStart(2, '0')}.${year}`;
+}
+
+function makeMiloTraveler(rules) {
+  const today = rules.todayDate;
+  const face = {
+    sex: 'M',
+    skinIdx: 1,
+    faceShape: 3,
+    hairStyle: 6,
+    hairColor: '#5e4028',
+    eyeStyle: 2,
+    browStyle: 1,
+    noseStyle: 2,
+    mouthStyle: 2,
+    facialHair: 2,
+    glasses: 0,
+    hat: 2,
+    hatColor: '#45382c',
+    coatColor: '#5c4632',
+    scar: 0,
+    wrinkles: true,
+    lipstick: false
+  };
+
+  return {
+    seqId: travelerSeq++,
+    isMilo: true,
+    isWanted: false,
+    wantedRef: null,
+    isPlea: false,
+    hasBribe: false,
+    bribeAmount: 0,
+    bribeOffered: false,
+    bribeAccepted: false,
+    voicePitch: 215,
+    trueSex: 'M',
+    trueFace: face,
+    trueHeight: 168,
+    trueWeight: 82,
+    hasContraband: false,
+    scanned: false,
+    interrogated: false,
+    purpose: 'VISIT',
+    nationId: FAKE_NATION.id,
+    documents: [
+      {
+        type: 'passport',
+        isFakeHandDrawn: true,
+        nationId: FAKE_NATION.id,
+        nationName: FAKE_NATION.name,
+        name: 'Balkanov, Milo',
+        dob: '14.03.1939',
+        sex: 'M',
+        issuingCity: 'Valkigrad',
+        expiryDate: addDays(today, 400),
+        expiryStr: formatDate(addDays(today, 400)),
+        passportNo: 'BEST-0001',
+        photoFace: face,
+        stamp: null
+      }
+    ],
+    discrepancies: [
+      {
+        type: 'fake_nation',
+        reasonKey: 'disc_fake_nation',
+        expectedAction: 'DETAIN_OR_DENY'
+      }
+    ],
+    requiredAction: 'DETAIN_OR_DENY'
+  };
+}
+
+/**
+ * Generates an infinite stream of unique procedural travelers tailored to the active day rules.
+ */
+export function generateTraveler(rules, options = {}) {
+  const today = rules.todayDate;
+
+  // ~5% chance on day 2+ for recurring funny smuggler Milo from Valkistan!
+  if (rules.day >= 2 && !options.noSpecial && Math.random() < 0.055) {
+    return makeMiloTraveler(rules);
+  }
+
+  // Check if an uncaught wanted fugitive should appear (~14% chance when wanted exist)
+  const uncaughtWanted = (rules.wanted || []).filter((w) => !w.caught);
+  const spawnWanted = uncaughtWanted.length > 0 && Math.random() < 0.16;
+
+  let wantedRef = null;
+  let nation;
+  let sex;
+  let firstName;
+  let lastName;
+  let fullName;
+  let trueFace;
+
+  if (spawnWanted) {
+    wantedRef = pick(uncaughtWanted);
+    nation = getNationById(wantedRef.nationId);
+    sex = wantedRef.sex;
+    firstName = wantedRef.firstName;
+    lastName = wantedRef.lastName;
+    fullName = wantedRef.name;
+    trueFace = wantedRef.face;
+  } else {
+    // 32% Valgravia citizen, 68% foreign
+    const isCitizen = Math.random() < 0.32;
+    if (isCitizen) {
+      nation = getNationById(HOME_NATION_ID);
+    } else {
+      const foreign = NATIONS.filter((n) => n.id !== HOME_NATION_ID);
+      nation = pick(foreign);
+    }
+    sex = Math.random() < 0.52 ? 'M' : 'F';
+    firstName = pick(sex === 'M' ? nation.firstNamesM : nation.firstNamesF);
+    lastName = pick(nation.lastNames);
+    fullName = `${lastName}, ${firstName}`;
+    trueFace = createRandomFace(sex);
+  }
+
+  const isForeign = nation.id !== HOME_NATION_ID;
+  const purpose = isForeign ? pick(PURPOSES) : 'IMMIGRATE';
+  const durationIdx = randInt(0, DURATIONS_EN.length - 1);
+  const passportNo = makePassportNumber(nation.code);
+  const dob = makeDob(today);
+  const trueHeight = sex === 'M' ? randInt(164, 193) : randInt(154, 181);
+  const trueWeight = sex === 'M' ? randInt(62, 98) : randInt(49, 79);
+
+  // Build baseline VALID documents
+  const passportExpiry = addDays(today, randInt(15, 720));
+  const passport = {
+    type: 'passport',
+    isFakeHandDrawn: false,
+    nationId: nation.id,
+    nationName: nation.name,
+    name: fullName,
+    dob,
+    sex,
+    issuingCity: pick(nation.cities),
+    expiryDate: passportExpiry,
+    expiryStr: formatDate(passportExpiry),
+    passportNo,
+    photoFace: trueFace,
+    stamp: null
+  };
+
+  const documents = [passport];
+
+  let entryPermit = null;
+  if (isForeign && rules.requireEntryPermit) {
+    const enterBy = addDays(today, randInt(3, 60));
+    entryPermit = {
+      type: 'entry_permit',
+      name: fullName,
+      passportNo,
+      purpose,
+      durationIdx,
+      enterByDate: enterBy,
+      enterByStr: formatDate(enterBy),
+      seal: pick(OFFICIAL_SEALS)
+    };
+    documents.push(entryPermit);
+  }
+
+  const needsIdCard =
+    rules.requireIdCardForAll || (!isForeign && rules.requireIdCardForCitizens);
+  let idCard = null;
+  if (needsIdCard) {
+    idCard = {
+      type: 'id_card',
+      name: fullName,
+      dob,
+      sex,
+      district: isForeign ? nation.cities[0] : pick(getNationById(HOME_NATION_ID).districts),
+      height: trueHeight,
+      weight: trueWeight
+    };
+    documents.push(idCard);
+  }
+
+  const needsVaccine =
+    rules.outbreakNations.includes(nation.id) && !!rules.requiredVaccine;
+  let vaccineCert = null;
+  if (needsVaccine) {
+    const otherVax = VACCINES.filter((v) => v !== rules.requiredVaccine);
+    const list = [rules.requiredVaccine, pick(otherVax)];
+    vaccineCert = {
+      type: 'vaccine_cert',
+      name: fullName,
+      passportNo,
+      vaccines: list,
+      seal: pick(OFFICIAL_SEALS)
+    };
+    documents.push(vaccineCert);
+  }
+
+  const needsWorkPass = isForeign && rules.requireWorkPass && purpose === 'WORK';
+  let workPass = null;
+  if (needsWorkPass) {
+    const validUntil = addDays(today, randInt(30, 360));
+    const fieldIdx = randInt(0, WORK_FIELDS_EN.length - 1);
+    workPass = {
+      type: 'work_pass',
+      name: fullName,
+      employer: pick(EMPLOYERS),
+      fieldIt: WORK_FIELDS_IT[fieldIdx],
+      fieldEn: WORK_FIELDS_EN[fieldIdx],
+      validUntilDate: validUntil,
+      validUntilStr: formatDate(validUntil)
+    };
+    documents.push(workPass);
+  }
+
+  const discrepancies = [];
+  let hasContraband = false;
+  let contrabandType = null;
+  const benignItem = Math.random() < 0.45 ? pick(['watch', 'buckle', 'keys']) : null;
+  const pocketDocs = [];
+  let actualDisplayWeight = trueWeight;
+
+  // Automatic rule violations already triggered by nation/wanted/work-ban
+  if (spawnWanted) {
+    // Wanted fugitive sometimes tries using a fake alias on passport!
+    if (Math.random() < 0.45) {
+      const aliasFirst = pick(sex === 'M' ? nation.firstNamesM : nation.firstNamesF);
+      const aliasLast = pick(nation.lastNames);
+      const alias = `${aliasLast}, ${aliasFirst}`;
+      passport.name = alias;
+      if (entryPermit) entryPermit.name = alias;
+      if (idCard) idCard.name = alias;
+      if (vaccineCert) vaccineCert.name = alias;
+      if (workPass) workPass.name = alias;
+    }
+    discrepancies.push({
+      type: 'wanted_criminal',
+      reasonKey: 'disc_wanted_criminal',
+      expectedAction: 'DETAIN'
+    });
+  }
+
+  if (!spawnWanted && rules.bannedNations.includes(nation.id)) {
+    discrepancies.push({
+      type: 'banned_nation',
+      reasonKey: 'disc_banned_nation',
+      expectedAction: 'DENY'
+    });
+  }
+
+  if (!spawnWanted && rules.banWorkToday && isForeign && purpose === 'WORK') {
+    discrepancies.push({
+      type: 'work_banned_today',
+      reasonKey: 'disc_work_banned_today',
+      expectedAction: 'DENY'
+    });
+  }
+
+  // If no discrepancy yet, roll whether this traveler should have an injected discrepancy
+  if (discrepancies.length === 0 && Math.random() < rules.discrepancyRate) {
+    const pool = [
+      'expired_passport',
+      'invalid_city',
+      'photo_mismatch',
+      'sex_mismatch'
+    ];
+    if (entryPermit) {
+      pool.push('missing_entry_permit', 'expired_permit', 'permit_id_mismatch', 'permit_name_mismatch');
+      if (rules.strictSealCheck) pool.push('forged_seal');
+    }
+    if (idCard) {
+      pool.push('missing_id_card', 'height_mismatch');
+      if (rules.highContrabandAlert) {
+        pool.push('contraband', 'contraband');
+      } else {
+        pool.push('weight_mismatch');
+      }
+    }
+    if (vaccineCert) {
+      pool.push('missing_vaccine', 'wrong_vaccine');
+      if (rules.strictSealCheck) pool.push('forged_seal');
+    }
+    if (workPass) {
+      pool.push('missing_work_pass', 'expired_work_pass');
+    }
+
+    const chosen = pick(pool);
+    switch (chosen) {
+      case 'expired_passport': {
+        const exp = addDays(today, -randInt(2, 160));
+        passport.expiryDate = exp;
+        passport.expiryStr = formatDate(exp);
+        discrepancies.push({ type: chosen, reasonKey: 'disc_expired_passport', expectedAction: 'DENY' });
+        break;
+      }
+      case 'invalid_city': {
+        const otherNation = pick(NATIONS.filter((n) => n.id !== nation.id));
+        passport.issuingCity = Math.random() < 0.5 ? pick(FAKE_CITIES) : pick(otherNation.cities);
+        discrepancies.push({ type: chosen, reasonKey: 'disc_invalid_city', expectedAction: 'DENY' });
+        break;
+      }
+      case 'photo_mismatch': {
+        passport.photoFace = createImposterFace(trueFace);
+        discrepancies.push({ type: chosen, reasonKey: 'disc_photo_mismatch', expectedAction: 'DENY' });
+        break;
+      }
+      case 'sex_mismatch': {
+        // Make sure face has clear visual sex cues
+        trueFace = createRandomFace(sex, Math.random, { forceDistinctSex: true });
+        passport.photoFace = trueFace;
+        passport.sex = sex === 'M' ? 'F' : 'M';
+        discrepancies.push({ type: chosen, reasonKey: 'disc_sex_mismatch', expectedAction: 'DENY' });
+        break;
+      }
+      case 'missing_entry_permit': {
+        const idx = documents.indexOf(entryPermit);
+        if (idx >= 0) documents.splice(idx, 1);
+        entryPermit = null;
+        discrepancies.push({ type: chosen, reasonKey: 'disc_missing_entry_permit', expectedAction: 'DENY' });
+        break;
+      }
+      case 'expired_permit': {
+        const exp = addDays(today, -randInt(1, 45));
+        entryPermit.enterByDate = exp;
+        entryPermit.enterByStr = formatDate(exp);
+        discrepancies.push({ type: chosen, reasonKey: 'disc_expired_permit', expectedAction: 'DENY' });
+        break;
+      }
+      case 'permit_id_mismatch': {
+        entryPermit.passportNo = mutatePassportNumber(passportNo);
+        discrepancies.push({ type: chosen, reasonKey: 'disc_permit_id_mismatch', expectedAction: 'DENY' });
+        break;
+      }
+      case 'permit_name_mismatch': {
+        const altFirst = pick(sex === 'M' ? nation.firstNamesM : nation.firstNamesF);
+        const altLast = pick(nation.lastNames.filter((l) => l !== lastName));
+        entryPermit.name = `${altLast}, ${altFirst}`;
+        discrepancies.push({ type: chosen, reasonKey: 'disc_permit_name_mismatch', expectedAction: 'DENY' });
+        break;
+      }
+      case 'forged_seal': {
+        const target = entryPermit || vaccineCert;
+        if (target) {
+          target.seal = pick(FORGED_SEALS);
+          discrepancies.push({ type: chosen, reasonKey: 'disc_forged_seal', expectedAction: 'DENY' });
+        }
+        break;
+      }
+      case 'missing_id_card': {
+        const idx = documents.indexOf(idCard);
+        if (idx >= 0) documents.splice(idx, 1);
+        idCard = null;
+        discrepancies.push({ type: chosen, reasonKey: 'disc_missing_id_card', expectedAction: 'DENY' });
+        break;
+      }
+      case 'height_mismatch': {
+        idCard.height = trueHeight + (Math.random() < 0.5 ? 12 : -12);
+        discrepancies.push({ type: chosen, reasonKey: 'disc_height_mismatch', expectedAction: 'DENY' });
+        break;
+      }
+      case 'weight_mismatch': {
+        idCard.weight = trueWeight - randInt(9, 14);
+        discrepancies.push({ type: chosen, reasonKey: 'disc_weight_mismatch', expectedAction: 'DENY' });
+        break;
+      }
+      case 'contraband': {
+        hasContraband = true;
+        contrabandType = pick(['pistol', 'drugs', 'knife', 'explosive', 'microfilm']);
+        actualDisplayWeight = trueWeight + randInt(10, 17);
+        // ID card shows trueWeight, Booth Scale shows actualDisplayWeight (+10..17 kg!)
+        discrepancies.push({ type: 'contraband', reasonKey: 'disc_contraband', expectedAction: 'DETAIN_OR_DENY' });
+        break;
+      }
+      case 'missing_vaccine': {
+        const idx = documents.indexOf(vaccineCert);
+        if (idx >= 0) documents.splice(idx, 1);
+        vaccineCert = null;
+        discrepancies.push({ type: chosen, reasonKey: 'disc_missing_vaccine', expectedAction: 'DENY' });
+        break;
+      }
+      case 'wrong_vaccine': {
+        const others = VACCINES.filter((v) => v !== rules.requiredVaccine);
+        vaccineCert.vaccines = [others[0], others[1]];
+        discrepancies.push({ type: chosen, reasonKey: 'disc_wrong_vaccine', expectedAction: 'DENY' });
+        break;
+      }
+      case 'missing_work_pass': {
+        const idx = documents.indexOf(workPass);
+        if (idx >= 0) documents.splice(idx, 1);
+        workPass = null;
+        discrepancies.push({ type: chosen, reasonKey: 'disc_missing_work_pass', expectedAction: 'DENY' });
+        break;
+      }
+      case 'expired_work_pass': {
+        const exp = addDays(today, -randInt(2, 90));
+        workPass.validUntilDate = exp;
+        workPass.validUntilStr = formatDate(exp);
+        discrepancies.push({ type: chosen, reasonKey: 'disc_expired_work_pass', expectedAction: 'DENY' });
+        break;
+      }
+    }
+  }
+
+  // Realistic Papers, Please mechanic: ~24% of valid travelers with extra papers
+  // accidentally forgot one document in their coat pocket until the inspector ASKS for it!
+  if (discrepancies.length === 0 && documents.length > 1 && Math.random() < 0.24) {
+    const forgettable = documents.filter((d) => d.type !== 'passport');
+    const chosenDoc = pick(forgettable);
+    const idx = documents.indexOf(chosenDoc);
+    if (idx >= 0) {
+      documents.splice(idx, 1);
+      pocketDocs.push(chosenDoc);
+      const missingMap = {
+        entry_permit: { type: 'missing_entry_permit', reasonKey: 'disc_missing_entry_permit' },
+        id_card: { type: 'missing_id_card', reasonKey: 'disc_missing_id_card' },
+        vaccine_cert: { type: 'missing_vaccine', reasonKey: 'disc_missing_vaccine' },
+        work_pass: { type: 'missing_work_pass', reasonKey: 'disc_missing_work_pass' }
+      };
+      const m = missingMap[chosenDoc.type];
+      if (m) {
+        discrepancies.push({ type: m.type, reasonKey: m.reasonKey, expectedAction: 'DENY' });
+      }
+    }
+  }
+
+  const requiredAction = computeRequiredAction(discrepancies);
+
+  // Moral dilemma flavor: ~22% of invalid non-wanted travelers offer a bribe when interrogated, ~16% plead
+  const hasBribe =
+    !spawnWanted && discrepancies.length > 0 && Math.random() < 0.25;
+  const isPlea =
+    !spawnWanted && !hasBribe && discrepancies.length > 0 && Math.random() < 0.2;
+
+  return {
+    seqId: travelerSeq++,
+    isMilo: false,
+    isWanted: spawnWanted,
+    wantedRef,
+    isPlea,
+    hasBribe,
+    bribeAmount: hasBribe ? randInt(10, 20) : 0,
+    bribeOffered: false,
+    bribeAccepted: false,
+    voicePitch: sex === 'M' ? randInt(125, 190) : randInt(230, 320),
+    trueSex: sex,
+    trueFace,
+    trueHeight,
+    trueWeight: actualDisplayWeight,
+    hasContraband,
+    contrabandType,
+    benignItem,
+    pocketDocs,
+    scanned: false,
+    interrogated: false,
+    purpose,
+    durationIt: DURATIONS_IT[durationIdx],
+    durationEn: DURATIONS_EN[durationIdx],
+    nationId: nation.id,
+    documents,
+    discrepancies,
+    requiredAction
+  };
+}
+
+/**
+ * Recomputes requiredAction whenever a traveler hands over a forgotten pocket document.
+ */
+export function computeRequiredAction(discrepancies) {
+  const DETAINABLE_FRAUD = new Set([
+    'invalid_city',
+    'fake_nation',
+    'photo_mismatch',
+    'sex_mismatch',
+    'permit_id_mismatch',
+    'permit_name_mismatch',
+    'forged_seal',
+    'weight_mismatch',
+    'height_mismatch',
+    'contraband'
+  ]);
+
+  if (discrepancies.some((d) => d.type === 'wanted_criminal')) return 'DETAIN';
+  if (discrepancies.some((d) => DETAINABLE_FRAUD.has(d.type))) return 'DETAIN_OR_DENY';
+  if (discrepancies.length > 0) return 'DENY';
+  return 'APPROVE';
+}
+
+/**
+ * Evaluates a pair of inspected targets (from Inspection Mode) against the traveler & rules.
+ * Each target is { kind, docType, value, label, meta }
+ */
+export function evaluateInspectionPair(a, b, traveler, rules) {
+  if (!a || !b || !traveler) return { status: 'unrelated' };
+  const kinds = [a.kind, b.kind].sort().join('+');
+  const getByKind = (k) => (a.kind === k ? a : b);
+
+  // 1. Passport Expiry vs Today's Date
+  if (kinds === 'date_today+passport_expiry') {
+    const exp = getByKind('passport_expiry').meta.date;
+    return exp < rules.todayDate
+      ? { status: 'mismatch', reasonKey: 'disc_expired_passport', type: 'expired_passport' }
+      : { status: 'match' };
+  }
+
+  // 2. Entry Permit EnterBy vs Today's Date
+  if (kinds === 'date_today+permit_expiry') {
+    const exp = getByKind('permit_expiry').meta.date;
+    return exp < rules.todayDate
+      ? { status: 'mismatch', reasonKey: 'disc_expired_permit', type: 'expired_permit' }
+      : { status: 'match' };
+  }
+
+  // 3. Work Pass ValidUntil vs Today's Date
+  if (kinds === 'date_today+work_expiry') {
+    const exp = getByKind('work_expiry').meta.date;
+    return exp < rules.todayDate
+      ? { status: 'mismatch', reasonKey: 'disc_expired_work_pass', type: 'expired_work_pass' }
+      : { status: 'match' };
+  }
+
+  // 4. Passport Photo vs Booth Face
+  if (kinds === 'booth_face+passport_photo') {
+    const bad = traveler.discrepancies.some((d) => d.type === 'photo_mismatch');
+    return bad
+      ? { status: 'mismatch', reasonKey: 'disc_photo_mismatch', type: 'photo_mismatch' }
+      : { status: 'match' };
+  }
+
+  // 5. Passport Sex vs Booth Face, ID Card Sex, or Body Scan Sex!
+  if (
+    kinds === 'booth_face+passport_sex' ||
+    kinds === 'id_sex+passport_sex' ||
+    kinds === 'passport_sex+scan_sex'
+  ) {
+    const bad = traveler.discrepancies.some((d) => d.type === 'sex_mismatch');
+    return bad
+      ? { status: 'mismatch', reasonKey: 'disc_sex_mismatch', type: 'sex_mismatch' }
+      : { status: 'match' };
+  }
+
+  // 5b. Body Scan Contraband vs Booth Scale / Rulebook
+  if (
+    kinds === 'booth_scale+scan_contraband' ||
+    kinds === 'rule_idcard+scan_contraband' ||
+    kinds === 'rule_passport+scan_contraband'
+  ) {
+    return traveler.hasContraband
+      ? { status: 'mismatch', reasonKey: 'disc_contraband', type: 'contraband' }
+      : { status: 'match' };
+  }
+
+  // 6. Passport Issuing City vs Rulebook Nation / Cities
+  if (kinds === 'passport_city+rule_nation' || kinds === 'passport_city+rule_passport') {
+    const bad = traveler.discrepancies.some((d) => d.type === 'invalid_city' || d.type === 'fake_nation');
+    return bad
+      ? { status: 'mismatch', reasonKey: traveler.isMilo ? 'disc_fake_nation' : 'disc_invalid_city', type: 'invalid_city' }
+      : { status: 'match' };
+  }
+
+  // 7. Passport Nation vs Rulebook Banned / Nation / Entry Permit / Vaccine / ID Card
+  if (kinds === 'passport_nation+rule_banned') {
+    const bad = rules.bannedNations.includes(traveler.nationId);
+    return bad
+      ? { status: 'mismatch', reasonKey: 'disc_banned_nation', type: 'banned_nation' }
+      : { status: 'match' };
+  }
+  if (kinds === 'passport_nation+rule_nation' || kinds === 'passport_nation+rule_passport') {
+    const bad = traveler.isMilo || traveler.nationId === FAKE_NATION.id;
+    return bad
+      ? { status: 'mismatch', reasonKey: 'disc_fake_nation', type: 'fake_nation' }
+      : { status: 'match' };
+  }
+  if (kinds === 'passport_nation+rule_permit') {
+    const bad = traveler.discrepancies.some((d) => d.type === 'missing_entry_permit');
+    return bad
+      ? { status: 'mismatch', reasonKey: 'disc_missing_entry_permit', type: 'missing_entry_permit' }
+      : { status: 'match' };
+  }
+  if (kinds === 'passport_nation+rule_idcard') {
+    const bad = traveler.discrepancies.some((d) => d.type === 'missing_id_card');
+    return bad
+      ? { status: 'mismatch', reasonKey: 'disc_missing_id_card', type: 'missing_id_card' }
+      : { status: 'match' };
+  }
+  if (kinds === 'passport_nation+rule_vaccine') {
+    const bad = traveler.discrepancies.some((d) => d.type === 'missing_vaccine' || d.type === 'wrong_vaccine');
+    return bad
+      ? { status: 'mismatch', reasonKey: 'disc_missing_vaccine', type: 'missing_vaccine' }
+      : { status: 'match' };
+  }
+
+  // 8. Passport No vs Permit Passport No
+  if (kinds === 'passport_no+permit_no') {
+    const v1 = getByKind('passport_no').value;
+    const v2 = getByKind('permit_no').value;
+    return v1 !== v2
+      ? { status: 'mismatch', reasonKey: 'disc_permit_id_mismatch', type: 'permit_id_mismatch' }
+      : { status: 'match' };
+  }
+
+  // 9. Name comparisons across documents
+  if (kinds === 'passport_name+permit_name') {
+    const v1 = getByKind('passport_name').value;
+    const v2 = getByKind('permit_name').value;
+    return v1 !== v2
+      ? { status: 'mismatch', reasonKey: 'disc_permit_name_mismatch', type: 'permit_name_mismatch' }
+      : { status: 'match' };
+  }
+
+  // 10. Weight & Height vs Booth Scale
+  if (kinds === 'booth_scale+id_weight') {
+    const idW = getByKind('id_weight').meta.weight;
+    const diff = Math.abs(traveler.trueWeight - idW);
+    return diff > 5
+      ? { status: 'mismatch', reasonKey: 'disc_weight_mismatch', type: 'weight_mismatch' }
+      : { status: 'match' };
+  }
+  if (kinds === 'booth_scale+id_height') {
+    const idH = getByKind('id_height').meta.height;
+    const diff = Math.abs(traveler.trueHeight - idH);
+    return diff > 5
+      ? { status: 'mismatch', reasonKey: 'disc_height_mismatch', type: 'height_mismatch' }
+      : { status: 'match' };
+  }
+
+  // 11. Vaccine list vs Rulebook Vaccine directive
+  if (kinds === 'rule_vaccine+vaccine_list') {
+    const list = getByKind('vaccine_list').meta.vaccines || [];
+    const ok = !rules.requiredVaccine || list.includes(rules.requiredVaccine);
+    return !ok
+      ? { status: 'mismatch', reasonKey: 'disc_wrong_vaccine', type: 'wrong_vaccine' }
+      : { status: 'match' };
+  }
+
+  // 12. Seal vs Rulebook Seal directive
+  if (kinds === 'doc_seal+rule_seal' || kinds === 'doc_seal+rule_permit') {
+    const seal = getByKind('doc_seal').meta.seal;
+    return seal && !seal.valid
+      ? { status: 'mismatch', reasonKey: 'disc_forged_seal', type: 'forged_seal' }
+      : { status: 'match' };
+  }
+
+  // 13. Purpose vs Work rule
+  if (kinds === 'permit_purpose+rule_work') {
+    const bad = traveler.discrepancies.some(
+      (d) => d.type === 'missing_work_pass' || d.type === 'work_banned_today'
+    );
+    const reason = traveler.discrepancies.find((d) => d.type === 'work_banned_today')
+      ? 'disc_work_banned_today'
+      : 'disc_missing_work_pass';
+    return bad
+      ? { status: 'mismatch', reasonKey: reason, type: 'work_issue' }
+      : { status: 'match' };
+  }
+
+  // 14. Wanted poster vs Booth face or Passport photo/name
+  if (
+    kinds === 'booth_face+rule_wanted' ||
+    kinds === 'passport_photo+rule_wanted' ||
+    kinds === 'passport_name+rule_wanted'
+  ) {
+    const wantedTarget = getByKind('rule_wanted').meta.wantedId;
+    const isMatchWanted = traveler.isWanted && traveler.wantedRef && traveler.wantedRef.id === wantedTarget;
+    return isMatchWanted
+      ? { status: 'mismatch', reasonKey: 'disc_wanted_criminal', type: 'wanted_criminal' }
+      : { status: 'match' };
+  }
+
+  return { status: 'unrelated' };
+}
