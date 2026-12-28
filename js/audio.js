@@ -483,33 +483,48 @@ class SoundEngine {
     hiss.connect(hf).connect(hg).connect(hornIn);
     hiss.start(t);
 
-    // 2) Formant-synthesized authoritative 3-syllable megaphone bark ("A-VAN-TI!" / "PROS-SI-MO!")
-    const syllables = [
-      // "A-" (brief opening bark)
-      { start: 0.055, dur: 0.105, f0Start: 122, f0End: 136, f1: 730, f2: 1180, f3: 2480, amp: 0.62, cons: 0 },
-      // "-VAAAN-" (loud stressed rising-falling command)
-      { start: 0.175, dur: 0.225, f0Start: 146, f0End: 132, f0Mid: 158, f1: 670, f2: 1280, f3: 2420, amp: 0.92, cons: 0.18 },
-      // "-TI!" (sharp clipped authoritative drop)
-      { start: 0.425, dur: 0.135, f0Start: 134, f0End: 96,  f1: 340, f2: 2050, f3: 2780, amp: 0.72, cons: 0.34 }
+    // 2) Formant-synthesized Eastern-Bloc fictional Valgravian loudspeaker calls
+    // ("DAL-SHÓ!" / "KRASH-DÓ!" / "ZDA-SHÉV!" — deep Slavic back-vowels + harsh 'sh/kr/zd' consonants!)
+    const valgravianCalls = [
+      // "DAL-SHÓ!" (heavy 2-syllable Slavic-inspired border call)
+      [
+        { start: 0.055, dur: 0.145, f0Start: 112, f0Mid: 126, f0End: 118, f1: 540, f2: 1020, f3: 2380, amp: 0.78, cons: 0.30, consFreq: 1900, consDur: 0.024 },
+        { start: 0.225, dur: 0.255, f0Start: 148, f0Mid: 156, f0End: 92,  f1: 430, f2: 860,  f3: 2300, amp: 0.96, cons: 0.44, consFreq: 2550, consDur: 0.052 }
+      ],
+      // "KRASH-DÓ!" (guttural consonant onset + sharp 'sh' + booming low 'o')
+      [
+        { start: 0.050, dur: 0.165, f0Start: 118, f0Mid: 134, f0End: 124, f1: 620, f2: 1120, f3: 2420, amp: 0.82, cons: 0.38, consFreq: 1550, consDur: 0.036 },
+        { start: 0.240, dur: 0.240, f0Start: 144, f0Mid: 152, f0End: 94,  f1: 450, f2: 880,  f3: 2280, amp: 0.95, cons: 0.46, consFreq: 2650, consDur: 0.048 }
+      ],
+      // "ZDA-SHÉV!" (clipped authoritarian command bark)
+      [
+        { start: 0.055, dur: 0.130, f0Start: 122, f0Mid: 136, f0End: 128, f1: 580, f2: 1080, f3: 2400, amp: 0.76, cons: 0.34, consFreq: 2200, consDur: 0.032 },
+        { start: 0.215, dur: 0.235, f0Start: 146, f0Mid: 150, f0End: 96,  f1: 490, f2: 1560, f3: 2520, amp: 0.94, cons: 0.48, consFreq: 2700, consDur: 0.055 }
+      ]
     ];
+    this._megaIdx = ((this._megaIdx || 0) + 1) % valgravianCalls.length;
+    const syllables = valgravianCalls[this._megaIdx];
 
     syllables.forEach((syl) => {
       const st = t + syl.start;
       const en = st + syl.dur;
 
-      // Consonant plosive/fricative onset burst ("v" / "t")
+      // Harsh Slavic fricative/plosive onset ("sh" / "kr" / "zd")
       if (syl.cons > 0) {
+        const cDur = syl.consDur || 0.036;
         const cb = ctx.createBufferSource();
-        cb.buffer = this._noise(ctx, 0.032);
+        cb.buffer = this._noise(ctx, cDur + 0.01);
         const cbp = ctx.createBiquadFilter();
         cbp.type = 'bandpass';
-        cbp.frequency.value = syl.cons > 0.25 ? 2400 : 1200;
-        cbp.Q.value = 1.6;
+        cbp.frequency.value = syl.consFreq || 2400;
+        cbp.Q.value = 1.8;
         const cg = ctx.createGain();
-        cg.gain.setValueAtTime(syl.cons, st - 0.018);
-        cg.gain.exponentialRampToValueAtTime(0.001, st + 0.015);
+        const cStart = Math.max(t, st - cDur * 0.7);
+        cg.gain.setValueAtTime(0.001, cStart);
+        cg.gain.linearRampToValueAtTime(syl.cons, cStart + cDur * 0.3);
+        cg.gain.exponentialRampToValueAtTime(0.001, cStart + cDur);
         cb.connect(cbp).connect(cg).connect(hornIn);
-        cb.start(Math.max(t, st - 0.018));
+        cb.start(cStart);
       }
 
       // Glottal vocal cord source (sawtooth + sub-harmonic chest body + subtle vocal roughness)

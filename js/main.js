@@ -662,7 +662,7 @@ function startDay() {
       // Shift clock stays paused until the player opens the shutter & completes the Supervisor's Morning Briefing!
       ui.renderHUD(state);
       ui.setSpeech(t('boothBriefingHint'), 0, 'system');
-    });
+    }, state);
   } else {
     overview.setMood(['normal', 'dawn', 'crowd', 'tank'][(state.day - 1) % 4]);
   }

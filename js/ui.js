@@ -1575,7 +1575,99 @@ export class UIController {
     if (ovEl) ovEl.textContent = posting.overviewTitle;
   }
 
-  showNewspaper(paper, onStartShift) {
+  _getNewspaperArtwork(mood) {
+    if (mood === 'tank') {
+      return `
+        <svg class="news-engraving-svg" viewBox="0 0 260 88" aria-hidden="true">
+          <rect width="260" height="88" fill="#cfc4aa"/>
+          <rect y="64" width="260" height="24" fill="#a89d83"/>
+          <path d="M0 64 L55 44 L98 56 L160 36 L220 52 L260 40 L260 64 Z" fill="#b8ad92"/>
+          <!-- Barbed fence -->
+          <line x1="0" y1="58" x2="260" y2="58" stroke="#3b3428" stroke-width="1.2" stroke-dasharray="6 4"/>
+          <!-- Armored tank silhouette -->
+          <rect x="92" y="48" width="84" height="20" rx="2" fill="#2c2820"/>
+          <rect x="86" y="65" width="96" height="9" rx="4" fill="#181510"/>
+          <circle cx="96" cy="69.5" r="3" fill="#8f856d"/>
+          <circle cx="112" cy="69.5" r="3" fill="#8f856d"/>
+          <circle cx="128" cy="69.5" r="3" fill="#8f856d"/>
+          <circle cx="144" cy="69.5" r="3" fill="#8f856d"/>
+          <circle cx="160" cy="69.5" r="3" fill="#8f856d"/>
+          <circle cx="174" cy="69.5" r="3" fill="#8f856d"/>
+          <path d="M114 48 L122 36 L154 36 L160 48 Z" fill="#3a352b"/>
+          <rect x="52" y="40" width="66" height="4" fill="#211d17"/>
+          <rect x="46" y="39" width="8" height="6" fill="#16130f"/>
+        </svg>
+      `;
+    }
+    if (mood === 'crowd') {
+      return `
+        <svg class="news-engraving-svg" viewBox="0 0 260 88" aria-hidden="true">
+          <rect width="260" height="88" fill="#c8bda3"/>
+          <!-- Searchlight beams -->
+          <polygon points="48,10 120,88 78,88" fill="rgba(255,248,225,0.45)"/>
+          <polygon points="212,10 178,88 136,88" fill="rgba(255,248,225,0.38)"/>
+          <!-- Wall & gate -->
+          <rect y="40" width="260" height="18" fill="#524a3d"/>
+          <rect x="98" y="34" width="64" height="24" fill="#383228"/>
+          <line x1="94" y1="54" x2="166" y2="38" stroke="#9e2a24" stroke-width="4" stroke-dasharray="8 6"/>
+          <!-- Crowd silhouettes & glowing lanterns -->
+          <g fill="#1d1a14">
+            <circle cx="24" cy="64" r="5"/><rect x="18" y="69" width="12" height="19"/>
+            <circle cx="46" cy="62" r="5"/><rect x="40" y="67" width="12" height="21"/>
+            <circle cx="68" cy="65" r="5"/><rect x="62" y="70" width="12" height="18"/>
+            <circle cx="92" cy="63" r="5"/><rect x="86" y="68" width="12" height="20"/>
+            <circle cx="118" cy="65" r="5"/><rect x="112" y="70" width="12" height="18"/>
+            <circle cx="144" cy="63" r="5"/><rect x="138" y="68" width="12" height="20"/>
+            <circle cx="170" cy="64" r="5"/><rect x="164" y="69" width="12" height="19"/>
+            <circle cx="196" cy="62" r="5"/><rect x="190" y="67" width="12" height="21"/>
+            <circle cx="222" cy="65" r="5"/><rect x="216" y="70" width="12" height="18"/>
+            <circle cx="242" cy="63" r="5"/><rect x="236" y="68" width="12" height="20"/>
+          </g>
+          <g fill="#c97d22">
+            <circle cx="56" cy="54" r="3.5"/><circle cx="106" cy="52" r="3.5"/>
+            <circle cx="158" cy="53" r="3.5"/><circle cx="208" cy="51" r="3.5"/>
+          </g>
+        </svg>
+      `;
+    }
+    if (mood === 'dawn') {
+      return `
+        <svg class="news-engraving-svg" viewBox="0 0 260 88" aria-hidden="true">
+          <rect width="260" height="88" fill="#d4cab2"/>
+          <circle cx="130" cy="58" r="24" fill="#efe6cf" opacity="0.8"/>
+          <path d="M0 64 L48 38 L92 54 L145 30 L205 52 L260 34 L260 88 L0 88 Z" fill="#8f856e"/>
+          <rect y="64" width="260" height="24" fill="#464034"/>
+          <!-- Watchtower silhouette -->
+          <rect x="184" y="18" width="28" height="14" fill="#231f19"/>
+          <rect x="189" y="21" width="18" height="6" fill="#d9c694"/>
+          <line x1="188" y1="32" x2="180" y2="68" stroke="#231f19" stroke-width="3"/>
+          <line x1="208" y1="32" x2="216" y2="68" stroke="#231f19" stroke-width="3"/>
+          <line x1="184" y1="50" x2="212" y2="50" stroke="#231f19" stroke-width="2"/>
+        </svg>
+      `;
+    }
+    return `
+      <svg class="news-engraving-svg" viewBox="0 0 260 88" aria-hidden="true">
+        <rect width="260" height="88" fill="#d6ccb4"/>
+        <rect y="58" width="260" height="30" fill="#9c9178"/>
+        <!-- Concrete wall + booth #4 -->
+        <rect x="144" y="18" width="116" height="44" fill="#474034"/>
+        <rect x="96" y="26" width="48" height="36" fill="#2d2820"/>
+        <rect x="104" y="34" width="24" height="12" fill="#e6d6aa"/>
+        <line x1="60" y1="58" x2="144" y2="58" stroke="#1f1c16" stroke-width="3"/>
+        <line x1="144" y1="56" x2="196" y2="38" stroke="#8c2620" stroke-width="3.5" stroke-dasharray="7 5"/>
+        <!-- Waiting queue silhouettes -->
+        <g fill="#24201a">
+          <circle cx="24" cy="52" r="4"/><rect x="20" y="56" width="8" height="16"/>
+          <circle cx="44" cy="52" r="4"/><rect x="40" y="56" width="8" height="16"/>
+          <circle cx="64" cy="52" r="4"/><rect x="60" y="56" width="8" height="16"/>
+          <circle cx="84" cy="52" r="4"/><rect x="80" y="56" width="8" height="16"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  showNewspaper(paper, onStartShift, state = null) {
     const modal = document.getElementById('newspaper-modal');
     const body = document.getElementById('newspaper-body');
     if (!modal || !body) {
@@ -1583,25 +1675,107 @@ export class UIController {
       return;
     }
 
+    const mood = paper.mood || 'normal';
+    const weatherMap = {
+      normal: t('newsWeatherNormal'),
+      dawn: t('newsWeatherDawn'),
+      tank: t('newsWeatherTank'),
+      crowd: t('newsWeatherCrowd')
+    };
+    const captionMap = {
+      normal: t('newsCaptionNormal'),
+      dawn: t('newsCaptionDawn'),
+      tank: t('newsCaptionTank'),
+      crowd: t('newsCaptionCrowd')
+    };
+
+    const rules = state?.rules;
+    const briefs = [];
+    if (rules?.bannedNations?.length) {
+      const names = rules.bannedNations.map((id) => getNationById(id)?.name || id).join(', ');
+      briefs.push(t('newsBriefEmbargo', { nations: names }));
+    }
+    if (rules?.outbreakNations?.length && rules?.requiredVaccine) {
+      briefs.push(t('newsBriefVaccine', { vaccine: rules.requiredVaccine }));
+    }
+    if (rules?.wanted?.length) {
+      briefs.push(t('newsBriefWanted', { count: rules.wanted.length }));
+    }
+    if (rules?.noWorkToday) {
+      briefs.push(t('newsBriefNoWork'));
+    }
+    if (briefs.length === 0) {
+      briefs.push(t('newsBriefCalm'));
+    }
+
+    const prevDay = Math.max(0, (paper.day || 1) - 1);
+    const dayAdvanceHtml = prevDay > 0
+      ? `<span class="day-flip-prev">${t('dayLabel')} ${prevDay}</span><span class="day-flip-arrow">▸</span><span class="day-flip-curr">${t('dayLabel')} ${paper.day}</span>`
+      : `<span class="day-flip-curr">${t('dayLabel')} ${paper.day}</span>`;
+
+    const issueNo = `N. ${String(paper.day || 1).padStart(3, '0')}`;
+    const savingsHtml = typeof state?.credits === 'number'
+      ? `<div class="news-brief-savings">${t('newsBriefSavings', { credits: state.credits })}</div>`
+      : '';
+
     body.innerHTML = `
-      <div class="news-masthead">
-        <div class="news-meta">${paper.edition} • ${paper.dateStr}</div>
-        <h2 class="news-paper-name">${paper.paperName || t('newsPaperTitle')}</h2>
+      <div class="day-transition-banner">
+        <div class="day-transition-top">${t('newsDayAdvance')} • ${paper.postingName || ''}</div>
+        <div class="day-flip-row">
+          ${dayAdvanceHtml}
+          <span class="day-flip-date">${paper.dateStr}</span>
+        </div>
       </div>
-      <div class="news-headline">${paper.headline}</div>
-      <div class="news-subhead">${paper.subhead}</div>
-      <p class="news-text">${paper.body}</p>
-      <div class="news-actions">
-        <button id="btn-open-booth" class="btn-primary" type="button">${t('btnOpenBooth')}</button>
+
+      <div class="news-sheet">
+        <div class="news-top-strip">
+          <span>${issueNo}</span>
+          <span>${weatherMap[mood] || weatherMap.normal}</span>
+          <span>${t('newsPrice')}</span>
+        </div>
+
+        <div class="news-masthead">
+          <div class="news-meta">${paper.edition}</div>
+          <h2 class="news-paper-name">${paper.paperName || t('newsPaperTitle')}</h2>
+        </div>
+
+        <div class="news-headline">${paper.headline}</div>
+        <div class="news-subhead">${paper.subhead}</div>
+
+        <div class="news-columns">
+          <div class="news-col-main">
+            <figure class="news-engraving-box">
+              ${this._getNewspaperArtwork(mood)}
+              <figcaption>${captionMap[mood] || captionMap.normal}</figcaption>
+            </figure>
+            <p class="news-text news-lead-dropcap">${paper.body}</p>
+          </div>
+
+          <aside class="news-col-side">
+            <div class="news-side-title">${t('newsBriefsTitle')}</div>
+            <ul class="news-brief-list">
+              ${briefs.map((b) => `<li>${b}</li>`).join('')}
+            </ul>
+            ${savingsHtml}
+          </aside>
+        </div>
+
+        <div class="news-actions">
+          <button id="btn-open-booth" class="btn-primary news-start-btn" type="button">${t('btnOpenBoothDay', { day: paper.day })}</button>
+        </div>
       </div>
     `;
 
-    modal.classList.add('open');
+    modal.classList.remove('closing');
+    modal.classList.add('open', 'morning-curtain');
     audio.paperRustle();
     body.querySelector('#btn-open-booth').onclick = () => {
       audio.buttonClick();
-      modal.classList.remove('open');
-      onStartShift();
+      modal.classList.add('closing');
+      setTimeout(() => {
+        modal.classList.remove('open', 'closing', 'morning-curtain');
+        onStartShift();
+      }, 240);
     };
   }
 
