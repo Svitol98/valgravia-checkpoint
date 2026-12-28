@@ -221,7 +221,12 @@ export class UIController {
     this.currentMood = 'neutral';
     this.showXray = false;
     this.shutterOpen = false;
+    this.shutterLocked = false;
     this.wantedPinOpen = false;
+  }
+
+  setShutterLocked(locked) {
+    this.shutterLocked = !!locked;
   }
 
   initShutterControls(onToggle) {
@@ -237,6 +242,10 @@ export class UIController {
     shutterEl.addEventListener('pointerdown', (e) => {
       if (this.desk && this.desk.inspectMode) return;
       e.stopPropagation();
+      if (this.shutterLocked) {
+        this.nudgeShutter();
+        return;
+      }
       dragging = true;
       moved = false;
       startY = e.clientY;

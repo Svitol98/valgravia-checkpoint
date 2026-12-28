@@ -73,6 +73,7 @@ export class CheckpointOverview {
 
     this.queue = this.queueSlots.map((slot) => this._makePerson(slot.x, slot.y));
     this.activePerson = null;
+    this.heldPrisoner = null;
     this.departing = [];
     this.inspector = null;
     this.boothLit = false;
@@ -173,26 +174,62 @@ export class CheckpointOverview {
       p.mode = 'denied';
       this.departing.push(p);
     } else if (decision === 'DETAIN') {
-      this.sirenTimer = 210;
-      // Detainee freezes at Booth #4 until the guards run up and grab them, then all 3 march in lockstep!
-      p.waypoints = [{ x: 314, y: 76 }, { x: 366, y: 36 }];
-      p.speed = 0.92;
-      p.mode = 'detained';
-      p.waitingForGuards = true;
-      p.walking = false;
-      this.departing.push(p);
+      this._startDetainRestraint(p, false);
+    }
+  }
 
-      this.guards.forEach((g, idx) => {
-        g.state = 'approach';
-        g.escortTarget = p;
-        g.escortOffsetX = idx === 0 ? -9 : 9;
-        g.escortOffsetY = idx === 0 ? -2 : 2;
-      });
+  /**
+   * Phase 1 of an arrest: siren flashes, guards rush to Booth #4 and pin/restrain the citizen
+   * right outside the booth while the verbal exchange with the Inspector plays out!
+   */
+  onDetainRestrain() {
+    if (!this.canvas) return;
+    const p = this.activePerson;
+    this.activePerson = null;
+    if (!p) return;
+    this._startDetainRestraint(p, true);
+  }
+
+  _startDetainRestraint(p, holdUntilDialogueEnds = true) {
+    this.sirenTimer = 360;
+    p.waypoints = [{ x: 314, y: 76 }, { x: 366, y: 36 }];
+    p.speed = 0.88;
+    p.mode = 'detained';
+    p.waitingForGuards = true;
+    p.heldAtBooth = !!holdUntilDialogueEnds;
+    p.walking = false;
+    this.heldPrisoner = holdUntilDialogueEnds ? p : null;
+    this.departing.push(p);
+
+    this.guards.forEach((g, idx) => {
+      g.state = 'approach';
+      g.escortTarget = p;
+      g.escortOffsetX = idx === 0 ? -9 : 9;
+      g.escortOffsetY = idx === 0 ? -2 : 2;
+    });
+  }
+
+  /**
+   * Phase 2 of an arrest: called right as the final arrest dialogue finishes ("Take them away!"),
+   * so the guards march the restrained prisoner from Booth #4 into the DETAIN cell!
+   */
+  releaseDetainedToCell() {
+    if (!this.canvas) return;
+    const p = this.heldPrisoner;
+    this.heldPrisoner = null;
+    if (!p) return;
+    p.heldAtBooth = false;
+
+    const holdingGuards = this.guards.filter((g) => g.state === 'hold' && g.escortTarget === p);
+    if (holdingGuards.length > 0) {
+      p.waitingForGuards = false;
+      holdingGuards.forEach((g) => { g.state = 'march'; });
     }
   }
 
   resetToIdle() {
     this.activePerson = null;
+    this.heldPrisoner = null;
     this.barrierTarget = 0;
     this.sirenTimer = 0;
     this.inspector = null;
@@ -311,13 +348,31 @@ export class CheckpointOverview {
         if (!reached) allGrabbed = false;
       });
       if (allGrabbed) {
-        prisoner.waitingForGuards = false;
-        approaching.forEach((g) => { g.state = 'march'; });
+        if (prisoner.heldAtBooth) {
+          // Hold prisoner right in front of Booth #4 until the arrest conversation finishes!
+          approaching.forEach((g) => {
+            g.state = 'hold';
+            g.walking = false;
+          });
+        } else {
+          prisoner.waitingForGuards = false;
+          approaching.forEach((g) => { g.state = 'march'; });
+        }
       }
     }
 
     this.guards.forEach((g) => {
-      if (g.state === 'march') {
+      if (g.state === 'hold') {
+        const prisoner = g.escortTarget;
+        if (!prisoner || prisoner.arrivedDetain) {
+          g.escortTarget = null;
+          g.state = 'return';
+          return;
+        }
+        g.x = prisoner.x + g.escortOffsetX;
+        g.y = prisoner.y + g.escortOffsetY;
+        g.walking = false;
+      } else if (g.state === 'march') {
         const prisoner = g.escortTarget;
         if (!prisoner || prisoner.arrivedDetain) {
           g.escortTarget = null;

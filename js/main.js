@@ -645,6 +645,7 @@ function startDay() {
   isTransitioning = false;
   overview.setPaused(false);
   audio.setSuspended(false);
+  ui.setShutterLocked(false);
   ui.setShutterOpen(false, false);
   applyUpgradeVisuals();
   state.rules = buildDayRules(state.day, state.runSeed);
@@ -1244,10 +1245,11 @@ function resolveTraveler(decision) {
     desk.printCitation(t('citationHeader'), citationDetail, penaltyText, isWarning);
   }
 
-  // Animate overhead courtyard decision immediately ONLY for DETAIN (guards rush in as shutter drops);
-  // for APPROVE/DENY, sync the minimap exit with the physical booth walk-out after dialogue ends!
+  // For DETAIN: guards immediately rush up and pin the suspect right outside Booth #4 while the verbal exchange plays out,
+  // and ONLY march them off into the DETAIN cell once the Inspector delivers the final order!
   if (decision === 'DETAIN') {
-    overview.onDecision(decision);
+    ui.setShutterLocked(true);
+    overview.onDetainRestrain();
   }
 
   // Record narrative consequences for story characters
@@ -1405,8 +1407,14 @@ function resolveTraveler(decision) {
       };
 
       if (decision === 'DETAIN') {
-        // Citizen already hauled away behind the steel shutter — no ghost walk-out needed!
-        setTimeout(finishTransition, Math.max(storyConv ? 950 : 520, d3 > 0 ? d3 + 180 : 0));
+        // Wait for the final line of dialogue to finish while guards hold the suspect at Booth #4,
+        // THEN march the prisoner away to the DETAIN cell and unlock the booth!
+        setTimeout(() => {
+          if (!state || state.gameOver) return;
+          overview.releaseDetainedToCell();
+          ui.setShutterLocked(false);
+          setTimeout(finishTransition, 1250);
+        }, Math.max(storyConv ? 650 : 380, d3 > 0 ? d3 + 180 : 0));
       } else {
         const baseWalkWait = storyConv ? 1150 : (inspClosing ? 720 : 0);
         setTimeout(() => {
@@ -1882,6 +1890,10 @@ function bindEvents() {
     } else if (k === 'q' && state.currentTraveler) {
       askMissingDocument();
     } else if (k === 'o') {
+      if (ui.shutterLocked) {
+        ui.nudgeShutter();
+        return;
+      }
       const nextOpen = !ui.shutterOpen;
       ui.setShutterOpen(nextOpen, true);
       if (!nextOpen && activeEvent?.type === 'attack') {
