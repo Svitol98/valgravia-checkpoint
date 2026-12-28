@@ -3,6 +3,7 @@
 import { t, getLang } from './i18n.js';
 import { audio } from './audio.js';
 import { getNationById, formatDate } from './lore.js';
+import { getPostingForDay } from './story.js';
 import { renderPortrait, renderBodyScanCard } from './portrait.js';
 import { evaluateInspectionPair } from './generator.js';
 
@@ -531,10 +532,13 @@ export class DeskController {
     mark.className = `ink-stamp ${stampType === 'APPROVE' ? 'approve' : 'deny'}`;
     const rules = this.cb.getRules ? this.cb.getRules() : null;
     const dateStr = rules?.todayDate ? formatDate(rules.todayDate) : '23.11.1982';
+    const posting = getPostingForDay(rules?.day || 1);
+    const stampTop = posting?.stampTop || t('stampMinistryTop');
+    const stampFoot = posting?.stampFoot || t('stampBoothFoot');
     mark.innerHTML = `
-      <div class="ink-stamp-top">${t('stampMinistryTop')}</div>
+      <div class="ink-stamp-top">${stampTop}</div>
       <div class="ink-stamp-word">${stampType === 'APPROVE' ? t('stampApprove') : t('stampDeny')}</div>
-      <div class="ink-stamp-foot">${dateStr} • ${t('stampBoothFoot')}</div>
+      <div class="ink-stamp-foot">${dateStr} • ${stampFoot}</div>
     `;
     const rot = -9 + Math.random() * 14;
     mark.style.setProperty('--stamp-rot', `${rot.toFixed(1)}deg`);

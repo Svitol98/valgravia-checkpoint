@@ -569,7 +569,7 @@ const STRINGS = {
         icon: '🦅',
         date: '23 NOVEMBRE 1982 — ORE 06:00 • PRIMO TURNO',
         title: 'COSA SI ASPETTA VALGRAVIA DA TE',
-        body: 'Il Ministero pretende rigore assoluto, disciplina e zero esitazioni. Ma dietro quel vetro non sfileranno solo numeri di passaporto: incontrerai mogli separate dai mariti, medici con fiale nascoste, giornalisti, guardie disertori, ricattatori e attentatori. Sta solo a te decidere che tipo di ispettore diventerai nei prossimi 50 giorni di storia — e oltre. Il tuo turno inizia adesso.',
+        body: 'Il Ministero pretende rigore assoluto, disciplina e zero esitazioni. Ma dietro quel vetro non sfileranno solo numeri di passaporto: incontrerai mogli separate dai mariti, medici con fiale nascoste, giornalisti, guardie disertori, ricattatori e attentatori. Sta solo a te decidere che tipo di ispettore diventerai su questa frontiera — e in ogni regione in cui il servizio ti porterà. Il tuo turno inizia adesso.',
         quote: '«Ordine. Vigilanza. Lealtà. GLORIA A VALGRAVIA.»'
       }
     ],
@@ -850,7 +850,8 @@ const STRINGS = {
     storyEmptyLog: 'Nessun evento narrativo registrato finora. Le tue scelte allo sportello verranno annotate qui.',
     newsPaperTitle: 'LA VOCE DI VALGRAVIA',
     btnOpenBooth: 'APRI LO SPORTELLO',
-    endingContinueEndless: 'CONTINUA IN SERVIZIO INFINITO (GIORNO {day}+)',
+    endingContinueEndless: 'ASSUMI SERVIZIO — {posting} (GIORNO {day})',
+    dossierPostingLabel: 'SEDE ATTUALE',
     endingBackMenu: 'TORNA AL MENU',
     storyFamilyHealed: 'La Dott.ssa Mira ha lasciato antibiotici per la tua famiglia!',
     storyGiftReceived: 'Tomas ti ha consegnato una busta segreta (+{amount} Kr)!',
@@ -1509,7 +1510,7 @@ const STRINGS = {
         icon: '🦅',
         date: 'NOVEMBER 23, 1982 — 06:00 • FIRST SHIFT',
         title: 'WHAT VALGRAVIA EXPECTS OF YOU',
-        body: 'The Ministry demands absolute rigor, discipline, and zero hesitation. Yet behind that glass stand real human lives: separated wives, doctors smuggling medicine, journalists, defecting guards, extortionists, and bombers. Only you will decide what kind of inspector you become across 50 days of history—and endlessly beyond. Your shift begins now.',
+        body: 'The Ministry demands absolute rigor, discipline, and zero hesitation. Yet behind that glass stand real human lives: separated wives, doctors smuggling medicine, journalists, defecting guards, extortionists, and bombers. Only you will decide what kind of inspector you become at this border—and across every frontier your career may take you. Your shift begins now.',
         quote: '«Order. Vigilance. Loyalty. GLORY TO VALGRAVIA.»'
       }
     ],
@@ -1789,7 +1790,8 @@ const STRINGS = {
     storyEmptyLog: 'No narrative milestones recorded yet. Your moral choices at the booth will be logged here.',
     newsPaperTitle: 'THE VALGRAVIA HERALD',
     btnOpenBooth: 'OPEN BOOTH',
-    endingContinueEndless: 'CONTINUE ENDLESS SHIFT (DAY {day}+)',
+    endingContinueEndless: 'ASSUME DUTY — {posting} (DAY {day})',
+    dossierPostingLabel: 'CURRENT POSTING',
     endingBackMenu: 'BACK TO MENU',
     storyFamilyHealed: 'Dr. Mira slipped antibiotics for your family!',
     storyGiftReceived: 'Tomas handed you a grateful envelope (+{amount} Kr)!',

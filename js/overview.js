@@ -22,6 +22,12 @@ export class CheckpointOverview {
     this.canvas.height = this.H * this.dpr;
 
     this.mood = 'normal'; // 'normal' | 'dawn' | 'tank' | 'crowd'
+    this.posting = {
+      eastLabel: 'VALGRAVIA',
+      boothCode: '#4',
+      flagPrimary: '#7a2323',
+      flagAccent: '#d4aa57'
+    };
     this.barrierAngle = 0;
     this.barrierTarget = 0;
     this.sirenTimer = 0;
@@ -108,6 +114,16 @@ export class CheckpointOverview {
 
   setMood(mood) {
     this.mood = mood || 'normal';
+  }
+
+  setPosting(posting) {
+    if (!posting) return;
+    this.posting = {
+      eastLabel: posting.eastLabel || 'VALGRAVIA',
+      boothCode: posting.boothCode || '#4',
+      flagPrimary: posting.flagPrimary || '#7a2323',
+      flagAccent: posting.flagAccent || '#d4aa57'
+    };
   }
 
   onCallNext(traveler) {
@@ -410,7 +426,7 @@ export class CheckpointOverview {
     ctx.fillStyle = 'rgba(225, 220, 200, 0.34)';
     ctx.font = 'bold 8px monospace';
     ctx.fillText('WEST QUEUE', 14, 174);
-    ctx.fillText('VALGRAVIA ▶', 396, 174);
+    ctx.fillText(`${this.posting.eastLabel} ▶`, 388, 174);
 
     // 2. Right-side Valgravia Security Courtyard Vehicle (Armored Patrol Jeep, or Battle Tank on crisis days!)
     if (this.mood === 'tank') {
@@ -469,16 +485,16 @@ export class CheckpointOverview {
     ctx.fillRect(430, 18, 10, 4);
     ctx.fillRect(446, 18, 10, 4);
 
-    // Valgravia Flag waving on East courtyard
+    // Active Posting Flag waving on East courtyard
     ctx.fillStyle = '#757d6e';
     ctx.fillRect(436, 106, 2, 28);
     const wave = Math.round(Math.sin(this.time * 2) * 1);
-    ctx.fillStyle = '#7a2323';
+    ctx.fillStyle = this.posting.flagPrimary;
     ctx.fillRect(438, 107 + wave, 20, 12);
-    ctx.fillStyle = '#d4aa57';
+    ctx.fillStyle = this.posting.flagAccent;
     ctx.fillRect(446, 111 + wave, 4, 4);
 
-    // Inspection Booth #4 building (tucked against border wall)
+    // Inspection Booth building (tucked against border wall)
     ctx.fillStyle = '#363c31';
     ctx.fillRect(254, 34, 30, 26);
     ctx.fillStyle = '#4b5344';
@@ -489,7 +505,7 @@ export class CheckpointOverview {
     ctx.fillRect(256, 60, 26, 18); // light spilling on concrete
     ctx.fillStyle = '#ebe4cc';
     ctx.font = 'bold 8px monospace';
-    ctx.fillText('#4', 264, 47);
+    ctx.fillText(this.posting.boothCode, 263, 47);
 
     // Roof Siren Beacon (flashes red during detain!)
     const sirenFlash = this.sirenTimer > 0 && Math.floor(this.time * 6) % 2 === 0;

@@ -9,14 +9,15 @@ import { DeskController } from './desk.js';
 import { UIController } from './ui.js';
 import { CheckpointOverview } from './overview.js';
 import {
-  STORY_TOTAL_DAYS,
   APARTMENT_CLASSES,
   KEEPSAKES_CATALOG,
   createInitialStoryState,
+  getPostingForDay,
+  isTransferDay,
+  buildTransferOrder,
   getNewspaperForDay,
   maybeCreateStoryTraveler,
-  recordStoryOutcome,
-  evaluateDay50Ending
+  recordStoryOutcome
 } from './story.js';
 import {
   loadSettings,
@@ -641,6 +642,9 @@ function startDay() {
   desk.clearCitation();
   overview.resetToIdle();
   ui.renderRulebook(state.rules, state.story);
+  const activePosting = getPostingForDay(state.day);
+  ui.applyPosting(activePosting);
+  overview.setPosting(activePosting);
   ui.renderHUD(state);
   ui.renderBoothWall(state);
   ui.renderBooth(null, state, state.mode === 'campaign' ? t('boothBriefingHint') : t('boothClosedText'));
@@ -1430,26 +1434,35 @@ function triggerEndOfDay() {
       campaignBestProcessed: state.totalProcessed
     });
 
-    // Day 50 Climax Ending (with seamless Endless Day 51+ continuation!)
-    if (state.day === STORY_TOTAL_DAYS + 1 && state.story && !state.story.endingSeen) {
-      state.story.endingSeen = true;
-      const ending = evaluateDay50Ending(state.story);
-      const acc = state.totalProcessed > 0
-        ? Math.round((state.totalCorrect / state.totalProcessed) * 100)
-        : 100;
-      const stats = t('summaryStats', {
-        days: STORY_TOTAL_DAYS,
-        processed: state.totalProcessed,
-        acc
-      });
-      ui.showEndingModal(
-        ending,
-        state.day,
-        stats,
-        () => startDay(),
-        () => returnToMenu()
-      );
-      return;
+    // Official Regional/National Transfer Orders on Day 51, 76, 101, 126, 151... infinitely!
+    if (isTransferDay(state.day) && state.story) {
+      const nextPosting = getPostingForDay(state.day);
+      const transferKey = `transfer_day_${state.day}`;
+      if (!state.story.flags[transferKey]) {
+        state.story.flags[transferKey] = true;
+        state.story.log.push({
+          day: state.day,
+          it: `TRASFERIMENTO UFFICIALE: assegnato a ${nextPosting.shortIt}!`,
+          en: `OFFICIAL TRANSFER: reassigned to ${nextPosting.shortEn}!`
+        });
+        const transferOrder = buildTransferOrder(state.day, state.story);
+        const acc = state.totalProcessed > 0
+          ? Math.round((state.totalCorrect / state.totalProcessed) * 100)
+          : 100;
+        const stats = t('summaryStats', {
+          days: state.day - 1,
+          processed: state.totalProcessed,
+          acc
+        });
+        ui.showEndingModal(
+          transferOrder,
+          state.day,
+          stats,
+          () => startDay(),
+          () => returnToMenu()
+        );
+        return;
+      }
     }
 
     startDay();
@@ -1552,6 +1565,7 @@ function bindEvents() {
   onLangChange(() => {
     updateToggleButtons();
     ui.refreshStaticText(state);
+    if (state) ui.applyPosting(getPostingForDay(state.day));
     ui.renderMenu(loadCampaign(), loadRecords());
     if (state?.currentTraveler) {
       desk.renderDocuments(state.currentTraveler);

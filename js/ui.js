@@ -4,7 +4,7 @@ import { t, getLang } from './i18n.js';
 import { NATIONS, getNationById, formatDate } from './lore.js';
 import { renderPortrait } from './portrait.js';
 import { audio } from './audio.js';
-import { getActInfo, STORY_TOTAL_DAYS, APARTMENT_CLASSES, KEEPSAKES_CATALOG } from './story.js';
+import { getActInfo, getPostingForDay, APARTMENT_CLASSES, KEEPSAKES_CATALOG } from './story.js';
 
 // Physical wall mounting coordinates inside #booth-wall-backdrop (clearly visible around & behind citizens!)
 const WALL_SLOTS = {
@@ -969,9 +969,8 @@ export class UIController {
       const logs = story?.log || [];
       const curDay = rules ? rules.day : 1;
       const act = getActInfo(curDay);
-      const progressText = curDay <= STORY_TOTAL_DAYS
-        ? `${act.title} — ${t('dayLabel')} ${curDay} / ${STORY_TOTAL_DAYS}`
-        : `${act.title} — ${t('dayLabel')} ${curDay} (∞)`;
+      const posting = getPostingForDay(curDay);
+      const progressText = `📍 ${posting.shortName} • ${act.title} — ${t('dayLabel')} ${curDay}`;
 
       const statsWrap = document.createElement('div');
       statsWrap.className = 'rb-story-wrap';
@@ -1568,6 +1567,14 @@ export class UIController {
     renderSlide();
   }
 
+  applyPosting(posting) {
+    if (!posting) return;
+    const boothEl = document.getElementById('booth-title-label');
+    if (boothEl) boothEl.textContent = posting.boothTitle;
+    const ovEl = document.getElementById('overview-title-label');
+    if (ovEl) ovEl.textContent = posting.overviewTitle;
+  }
+
   showNewspaper(paper, onStartShift) {
     const modal = document.getElementById('newspaper-modal');
     const body = document.getElementById('newspaper-body');
@@ -1579,7 +1586,7 @@ export class UIController {
     body.innerHTML = `
       <div class="news-masthead">
         <div class="news-meta">${paper.edition} • ${paper.dateStr}</div>
-        <h2 class="news-paper-name">${t('newsPaperTitle')}</h2>
+        <h2 class="news-paper-name">${paper.paperName || t('newsPaperTitle')}</h2>
       </div>
       <div class="news-headline">${paper.headline}</div>
       <div class="news-subhead">${paper.subhead}</div>
@@ -1603,16 +1610,17 @@ export class UIController {
     const body = document.getElementById('ending-body');
     if (!modal || !body) return;
 
+    const postingLabel = ending.postingName || getPostingForDay(nextDay).shortName;
     body.innerHTML = `
       <div class="news-masthead">
         <div class="news-meta">${ending.badge}</div>
-        <h2 class="news-paper-name">${t('newsPaperTitle')}</h2>
+        <h2 class="news-paper-name">${ending.paperName || t('newsPaperTitle')}</h2>
       </div>
       <div class="news-headline">${ending.headline}</div>
       <p class="news-text">${ending.body}</p>
       <p class="gameover-stats">${statsText}</p>
       <div class="ending-actions">
-        <button id="btn-ending-endless" class="btn-primary" type="button">${t('endingContinueEndless', { day: nextDay })}</button>
+        <button id="btn-ending-endless" class="btn-primary" type="button">${t('endingContinueEndless', { day: nextDay, posting: postingLabel })}</button>
         <button id="btn-ending-menu" class="btn-chip" type="button">${t('endingBackMenu')}</button>
       </div>
     `;

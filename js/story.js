@@ -6,7 +6,151 @@
 import { getNationById, formatDate, addDays, OFFICIAL_SEALS, FORGED_SEALS } from './lore.js';
 import { getLang } from './i18n.js';
 
-export const STORY_TOTAL_DAYS = 50;
+export const STORY_TOTAL_DAYS = 100; // Handcrafted story extends to Day 100+, then continues infinitely with regional transfers!
+
+// 6 distinct border postings across regions & nations (Inspector gets transferred every 25 days after Day 50 — infinitely!)
+export const POSTINGS = [
+  {
+    id: 'valgravia_east',
+    nationId: 'VALGRAVIA',
+    boothCode: '#4',
+    eastLabel: 'VALGRAVIA',
+    flagPrimary: '#7a2323',
+    flagAccent: '#d4aa57',
+    shortIt: 'Krasnograd Est (Valgravia)',
+    shortEn: 'East Krasnograd (Valgravia)',
+    boothTitleIt: 'SPORTELLO #4 — KRASNOGRAD EST (VALGRAVIA)',
+    boothTitleEn: 'BOOTH #4 — EAST KRASNOGRAD (VALGRAVIA)',
+    overviewIt: 'SORVEGLIANZA AEREA — CORTILE CONFINE #4',
+    overviewEn: 'OVERHEAD CAM — BORDER COURTYARD #4',
+    paperIt: 'LA VOCE DI VALGRAVIA',
+    paperEn: 'THE VALGRAVIA HERALD',
+    stampTop: '★ VALGRAVIA • M.O.A. ★',
+    stampFootIt: 'SPORTELLO #4',
+    stampFootEn: 'BOOTH #4'
+  },
+  {
+    id: 'ostrava_drava',
+    nationId: 'OSTRAVA',
+    boothCode: 'P2',
+    eastLabel: 'OSTRAVA',
+    flagPrimary: '#1f593b',
+    flagAccent: '#e3cf86',
+    shortIt: 'Passo Drava (Ostrava)',
+    shortEn: 'Drava Pass (Ostrava)',
+    boothTitleIt: 'VALICO ALPINO P2 — PASSO DRAVA (OSTRAVA)',
+    boothTitleEn: 'ALPINE POST P2 — DRAVA PASS (OSTRAVA)',
+    overviewIt: 'SORVEGLIANZA AEREA — VALICO PASSO DRAVA',
+    overviewEn: 'OVERHEAD CAM — DRAVA ALPINE PASS',
+    paperIt: 'GAZZETTA DI OSTRAVA',
+    paperEn: 'THE OSTRAVA GAZETTE',
+    stampTop: '★ OSTRAVA • CONFINE ALPINO ★',
+    stampFootIt: 'PASSO DRAVA',
+    stampFootEn: 'DRAVA PASS'
+  },
+  {
+    id: 'koldaria_port',
+    nationId: 'KOLDARIA',
+    boothCode: 'M9',
+    eastLabel: 'KOLDARIA',
+    flagPrimary: '#1f446b',
+    flagAccent: '#c4e0fc',
+    shortIt: 'Porto Vinterhavn (Koldaria)',
+    shortEn: 'Port Vinterhavn (Koldaria)',
+    boothTitleIt: 'TERMINAL M9 — PORTO VINTERHAVN (KOLDARIA)',
+    boothTitleEn: 'TERMINAL M9 — PORT VINTERHAVN (KOLDARIA)',
+    overviewIt: 'SORVEGLIANZA AEREA — DARSENA PORTO M9',
+    overviewEn: 'OVERHEAD CAM — VINTERHAVN DOCK M9',
+    paperIt: 'CORRIERE MARITTIMO DI KOLDARIA',
+    paperEn: 'KOLDARIA MARITIME CHRONICLE',
+    stampTop: '★ KOLDARIA • DOGANA PORTUALE ★',
+    stampFootIt: 'PORTO M9',
+    stampFootEn: 'PORT M9'
+  },
+  {
+    id: 'tarkistan_fort',
+    nationId: 'TARKISTAN',
+    boothCode: 'S7',
+    eastLabel: 'TARKISTAN',
+    flagPrimary: '#7d4a1b',
+    flagAccent: '#f2ce7c',
+    shortIt: 'Forte Sabbia (Tarkistan)',
+    shortEn: 'Fort Sand (Tarkistan)',
+    boothTitleIt: 'DOGANA SUD S7 — FORTE SABBIA (TARKISTAN)',
+    boothTitleEn: 'SOUTH CUSTOMS S7 — FORT SAND (TARKISTAN)',
+    overviewIt: 'SORVEGLIANZA AEREA — DOGANA FORTE SABBIA',
+    overviewEn: 'OVERHEAD CAM — FORT SAND CUSTOMS',
+    paperIt: 'CRONACA DI TARKISTAN',
+    paperEn: 'THE TARKISTAN DISPATCH',
+    stampTop: '★ TARKISTAN • FRONTIERA SUD ★',
+    stampFootIt: 'FORTE SABBIA',
+    stampFootEn: 'FORT SAND'
+  },
+  {
+    id: 'brevia_bridge',
+    nationId: 'BREVIA',
+    boothCode: 'B3',
+    eastLabel: 'BREVIA',
+    flagPrimary: '#4d2d61',
+    flagAccent: '#e2c5f5',
+    shortIt: 'Ponte Ferroviario (Brevia)',
+    shortEn: 'Rail Bridge (Brevia)',
+    boothTitleIt: 'STAZIONE B3 — PONTE FERROVIARIO (BREVIA)',
+    boothTitleEn: 'STATION B3 — RAIL BRIDGE (BREVIA)',
+    overviewIt: 'SORVEGLIANZA AEREA — PONTE BREVIA B3',
+    overviewEn: 'OVERHEAD CAM — BREVIA RAIL BRIDGE',
+    paperIt: 'L\'ARALDO DI BREVIA',
+    paperEn: 'THE BREVIA HERALD',
+    stampTop: '★ BREVIA • DOGANA FERROVIARIA ★',
+    stampFootIt: 'PONTE B3',
+    stampFootEn: 'BRIDGE B3'
+  },
+  {
+    id: 'solennya_peace',
+    nationId: 'SOLENNYA',
+    boothCode: 'C1',
+    eastLabel: 'SOLENNYA',
+    flagPrimary: '#245e56',
+    flagAccent: '#a8e8dd',
+    shortIt: 'Corridoio di Pace (Solennya)',
+    shortEn: 'Peace Corridor (Solennya)',
+    boothTitleIt: 'VARCO C1 — CORRIDOIO DI PACE (SOLENNYA)',
+    boothTitleEn: 'GATE C1 — PEACE CORRIDOR (SOLENNYA)',
+    overviewIt: 'SORVEGLIANZA AEREA — VARCO SOLENNYA C1',
+    overviewEn: 'OVERHEAD CAM — SOLENNYA GATE C1',
+    paperIt: 'LA STELLA DI SOLENNYA',
+    paperEn: 'THE SOLENNYA STAR',
+    stampTop: '★ SOLENNYA • COMMISSIONE MISTA ★',
+    stampFootIt: 'VARCO C1',
+    stampFootEn: 'GATE C1'
+  }
+];
+
+export function getPostingForDay(day) {
+  const lang = getLang();
+  let p;
+  let tourNum = 1;
+  if (day <= 50) {
+    p = POSTINGS[0];
+  } else {
+    const slot = Math.floor((day - 51) / 25); // 0=Ostrava(51-75), 1=Koldaria(76-100), 2=Tarkistan(101-125), ...
+    p = POSTINGS[(slot + 1) % POSTINGS.length];
+    tourNum = Math.floor((slot + 1) / POSTINGS.length) + 1;
+  }
+  return {
+    ...p,
+    tourNum,
+    shortName: lang === 'it' ? p.shortIt : p.shortEn,
+    boothTitle: lang === 'it' ? p.boothTitleIt : p.boothTitleEn,
+    overviewTitle: lang === 'it' ? p.overviewIt : p.overviewEn,
+    paperName: lang === 'it' ? p.paperIt : p.paperEn,
+    stampFoot: lang === 'it' ? p.stampFootIt : p.stampFootEn
+  };
+}
+
+export function isTransferDay(day) {
+  return day === 51 || (day > 51 && (day - 51) % 25 === 0);
+}
 
 export const APARTMENT_CLASSES = {
   8: { cls: 8, rent: 25, upgradeCost: 150, salaryBonus: 0, warmShield: false, nameIt: 'Seminterrato di Periferia', nameEn: 'Suburban Basement' },
@@ -134,8 +278,19 @@ export function getActInfo(day) {
   if (day <= 20) return { num: 2, title: lang === 'it' ? 'ATTO II • IL SOTTOSUOLO' : 'ACT II • THE UNDERGROUND' };
   if (day <= 30) return { num: 3, title: lang === 'it' ? 'ATTO III • VISTI PER LA VITA' : 'ACT III • VISAS FOR LIFE' };
   if (day <= 40) return { num: 4, title: lang === 'it' ? 'ATTO IV • LA MORSA DI FERRO' : 'ACT IV • THE IRON GRIP' };
-  if (day <= 50) return { num: 5, title: lang === 'it' ? 'ATTO V • LA CADUTA DEL MURO' : 'ACT V • FALL OF THE WALL' };
-  return { num: 6, title: lang === 'it' ? 'EPILOGO INFINITO' : 'ENDLESS CHRONICLE' };
+  if (day <= 50) return { num: 5, title: lang === 'it' ? 'ATTO V • LA NOTTE DELLA SBARRA' : 'ACT V • NIGHT OF THE BARRIER' };
+  if (day <= 63) return { num: 6, title: lang === 'it' ? 'ATTO VI • PASSO DRAVA (OSTRAVA)' : 'ACT VI • DRAVA PASS (OSTRAVA)' };
+  if (day <= 75) return { num: 7, title: lang === 'it' ? 'ATTO VII • NEVE E PRIGIONIERI' : 'ACT VII • SNOW & PRISONERS' };
+  if (day <= 88) return { num: 8, title: lang === 'it' ? 'ATTO VIII • PORTO VINTERHAVN (KOLDARIA)' : 'ACT VIII • PORT VINTERHAVN (KOLDARIA)' };
+  if (day <= 100) return { num: 9, title: lang === 'it' ? 'ATTO IX • LA NAVE DELLE LANTERNE' : 'ACT IX • THE LANTERN VESSEL' };
+  const actNum = 10 + Math.floor((day - 101) / 25);
+  const p = getPostingForDay(day);
+  return {
+    num: actNum,
+    title: lang === 'it'
+      ? `ATTO ${actNum} • ${p.shortIt.toUpperCase()}`
+      : `ACT ${actNum} • ${p.shortEn.toUpperCase()}`
+  };
 }
 
 // 50 hand-crafted daily front-page editions: [mood, itHeadline, enHeadline, itSub, enSub, itBody, enBody]
@@ -347,10 +502,10 @@ const NEWSPAPERS_50 = {
     'Le voci di corruzione e abusi corrono di palazzo in palazzo. L\'Atto IV si conclude mentre le prime crepe attraversano il regime.',
     'Stories of corruption and abuse race from building to building. Act IV ends as deep cracks split the regime.'],
 
-  // ACT V: FALL OF THE WALL (Days 41-50)
+  // ACT V: NIGHT OF THE BARRIER (Days 41-50)
   41: ['tank',
     'STATO D\'EMERGENZA: SCIOPERO GENERALE A EST', 'STATE OF EMERGENCY: GENERAL STRIKE IN THE EAST',
-    'Inizia l\'Atto V: i dieci giorni finali che decideranno la storia.', 'Act V begins: the final ten days that will decide history.',
+    'Le tensioni a Krasnograd raggiungono il punto di rottura.', 'Tensions in Krasnograd reach the breaking point.',
     'Le acciaierie sono ferme e i blindati pattugliano i viali. Il Ministero ordina di mantenere aperto lo Sportello 4 per dimostrare che "tutto è sotto controllo".',
     'Steelworks stand silent as armored cars patrol the avenues. The Ministry orders Booth 4 kept open to prove "everything is under control".'],
   42: ['normal',
@@ -370,7 +525,7 @@ const NEWSPAPERS_50 = {
     'Use the X-Ray Scanner carefully: stopping anyone carrying concealed blades or weapons may prevent bloodshed.'],
   45: ['dawn',
     'CINQUANTAMILA LANTERNE ACCESE LUNGO IL MURO', 'FIFTY THOUSAND LANTERNS LIT ALONG THE WALL',
-    'Veglia pacifica da entrambi i lati: mancano 5 giorni.', 'Peaceful vigil on both sides: 5 days remain.',
+    'Veglia pacifica da entrambi i lati nella notte gelida.', 'Peaceful vigil on both sides in the freezing night.',
     'Una scia di luce dorata corre per chilometri lungo il filo spinato. Anche le guardie sulle torrette guardano in silenzio.',
     'A ribbon of golden light stretches for miles along the barbed wire. Even guards in the watchtowers look on in silence.'],
   46: ['crowd',
@@ -390,20 +545,275 @@ const NEWSPAPERS_50 = {
     'Whole families wait with suitcases and candles. The Ministry keeps printing bureaucratic decrees as if the world outside were not changing.'],
   49: ['crowd',
     'LA VIGILIA DELLA SBARRA: ULTIMA NOTTE DEL MURO?', 'EVE OF THE BARRIER: LAST NIGHT OF THE WALL?',
-    'Domani si decide il futuro di Valgravia.', 'Tomorrow decides the future of Valgravia.',
-    'Le Lanterne sono pronte all\'appello finale, i lealisti preparano l\'ultima linea di difesa. Ogni scelta degli ultimi 49 giorni converge qui.',
-    'The Lanterns prepare their final call; loyalists hold the last line. Every choice from the past 49 days converges here.'],
+    'Domani si decide il futuro di Krasnograd.', 'Tomorrow decides the future of Krasnograd.',
+    'Le Lanterne sono pronte all\'appello decisivo, i lealisti preparano l\'ultima linea di difesa. Ogni scelta compiuta in questo inverno converge qui.',
+    'The Lanterns prepare their decisive call; loyalists hold the last line. Every choice made this winter converges here.'],
   50: ['crowd',
     'DECRETO CONFUSO IN DIRETTA TV: "IL MURO APRE... SUBITO?!"', 'CONFUSED LIVE TV DECREE: "THE WALL OPENS... EFFECTIVE NOW?!"',
-    'GIORNO 50 — FINALE DELLA SAGA! La folla assedia lo Sportello 4!', 'DAY 50 — SAGA FINALE! Crowds besiege Booth 4!',
-    'Un portavoce ha letto per errore in TV un decreto non firmato sulla libera circolazione "con effetto immediato". Le linee telefoniche col Ministero sono mute. Reggi questo turno storico: al suono della campana si scriverà il finale di Valgravia!',
-    'A spokesman accidentally read an unsigned free-travel decree on live TV—"effective immediately". Ministry phone lines are dead. Hold this historic shift: when the bell rings, Valgravia\'s ending will be written!']
+    'NOTTE STORICA A KRASNOGRAD! La folla assedia lo Sportello 4!', 'HISTORIC NIGHT IN KRASNOGRAD! Crowds besiege Booth 4!',
+    'Un portavoce ha letto per errore in TV un decreto non firmato sulla libera circolazione "con effetto immediato". Le linee telefoniche col Ministero sono mute. Reggi questo turno storico: domani nulla sarà più come prima.',
+    'A spokesman accidentally read an unsigned free-travel decree on live TV—"effective immediately". Ministry phone lines are dead. Hold this historic shift: tomorrow nothing will ever be the same.'],
+
+  // ACT VI & VII: OSTRAVA — VALICO ALPINO PASSO DRAVA (Days 51-75)
+  51: ['dawn',
+    'NUOVO INCARICO AL VALICO ALPINO DI PASSO DRAVA', 'NEW ASSIGNMENT AT DRAVA ALPINE PASS',
+    'Commissione Mista Ostrava–Valgravia: si riapre il valico di montagna.', 'Joint Ostrava–Valgravia Commission reopens the mountain crossing.',
+    'Dopo i fatti di Krasnograd sei stato trasferito a 1.800 metri di quota, al Valico P2 di Passo Drava. Qui transitano convogli sanitari, montanari e contrabbandieri di neve.',
+    'Following events in Krasnograd, you have been transferred to 1,800 meters altitude at Drava Pass Post P2. Medical convoys, mountaineers, and alpine smugglers cross here.'],
+  52: ['normal',
+    'FEBBRE DELLE CIME: MEDICI SENZA FRONTIERE IN CODA', 'ALPINE FEVER: MOUNTAIN DOCTORS AT THE GATE',
+    'I villaggi d\'alta quota chiedono rifornimenti urgenti.', 'High-altitude villages plead for urgent supplies.',
+    'Una tormenta ha isolato tre vallate sul lato di Ostrava. Attenzione ai permessi sanitari affrettati: non tutti quelli che trasportano fiale sono contrabbandieri.',
+    'A blizzard cut off three valleys on the Ostravan side. Watch rushed medical permits closely—not everyone carrying vials is a smuggler.'],
+  53: ['normal',
+    'CONTRABBANDO SUGLI SCI: PATTUGLIE IN ALLERTA', 'SKI SMUGGLING RING: PATROLS ON HIGH ALERT',
+    'Scoperti zaini a doppio fondo lungo i sentieri del passo.', 'False-bottom backpacks found along mountain trails.',
+    'La gendarmeria alpina segnala carichi di componenti radio nascosti sotto i cappotti pesanti. Confronta sempre il peso sulla bilancia!',
+    'Alpine gendarmes report radio parts hidden beneath heavy wool coats. Always check the booth scale weight!'],
+  54: ['dawn',
+    'TRATTATIVE PER LO SCAMBIO DEI PRIGIONIERI DI GUERRA', 'POW EXCHANGE NEGOTIATIONS BEGIN',
+    'Delegazioni di entrambi i Paesi attese al Valico P2.', 'Delegations from both nations expected at Post P2.',
+    'Le famiglie dei dispersi della Guerra delle Sei Settimane sperano nel rientro dei propri cari. I diplomatici chiedono corsie preferenziali ma le regole restano rigide.',
+    'Families of soldiers missing from the Six-Week War hope for repatriation. Diplomats demand fast lanes while written directives remain strict.'],
+  55: ['tank',
+    'CONFLITTO SUI CONFINI DEI GHIACCIAI: BLINDATI SULLA STATALE', 'GLACIER BORDER DISPUTE: ARMORED CARS ON THE HIGHWAY',
+    'Tensioni sui cippi di confine spostati dalla valanga.', 'Dispute erupts over boundary markers buried by avalanches.',
+    'Due colonne corazzate si fronteggiano a un chilometro dal valico. Massima cautela sui sigilli ufficiali.',
+    'Two armored columns face off a kilometer from the pass. Exercise extreme caution with official seals.'],
+  56: ['dawn',
+    'GIORNO DELLO SCAMBIO: CONVOI DELLA CROCE GRIGIA', 'EXCHANGE DAY: GREY CROSS CONVOYS',
+    'Prigionieri e osservatori attraversano Passo Drava.', 'Prisoners and observers cross Drava Pass.',
+    'Un ufficiale incaricato dello scambio sta per presentarsi allo sportello con una lista incompleta. La sua firma può salvare dodici soldati.',
+    'An officer overseeing the swap approaches your booth with incomplete paperwork. His clearance could bring twelve soldiers home.'],
+  57: ['normal',
+    'FALSI PERMESSI DI MINIERA IN CIRCOLAZIONE', 'FORGED MINING PERMITS IN CIRCULATION',
+    'Le miniere di ferro di Brno-Nord denunciano furti di moduli.', 'Brno-North iron mines report stolen blank forms.',
+    'Verifica con cura le date di scadenza e i numeri di passaporto su ogni Permesso di Lavoro.',
+    'Inspect expiration dates and passport numbers closely on every Work Pass today.'],
+  58: ['normal',
+    'LA POSTA BLOCCATA DAL GELO: CORRIERI PRIVATI AL VALICO', 'MAIL FROZEN BY BLIZZARD: PRIVATE COURIERS AT THE PASS',
+    'I treni postali non salgono al passo da quattro giorni.', 'Mail trains have not climbed the pass in four days.',
+    'Cittadini comuni portano pacchi di lettere cucite nelle fodere per i parenti rimasti a valle.',
+    'Ordinary citizens carry bundles of letters sewn into coat linings for relatives in the valleys below.'],
+  59: ['dawn',
+    'GIORNALISTA INDAGA SULLE FOSSE DEL FIUME DRAVA', 'JOURNALIST PROBES DRAVA RIVER WAR GRAVES',
+    'Il Ministero di Ostrava ordina il sequestro di pellicole non autorizzate.', 'Ostrava Ministry orders confiscation of unauthorized film.',
+    'Le autorità temono uno scandalo internazionale. Usa lo Scanner X se noti anomalie di peso.',
+    'Authorities fear an international scandal. Deploy the X-Ray Scanner if you spot weight anomalies.'],
+  60: ['normal',
+    'TEMPERATURA RECORD A -24°C SUL PASSO', 'RECORD -24°C FREEZE ON THE MOUNTAIN PASS',
+    'I rifugi alpini sono al completo.', 'Mountain shelters are packed to capacity.',
+    'Il gelo mette a dura prova viaggiatori e guardie. Anche il riscaldamento della tua nuova casa alpina consuma più carbone del previsto.',
+    'Bitter cold tests travelers and guards alike. Even heating your alpine quarters burns more coal than expected.'],
+  61: ['crowd',
+    'ONDATA DI PROFUGHI DAI VILLAGGI SEPOLTI DALLA NEVE', 'WAVE OF REFUGEES FROM SNOWBOUND VILLAGES',
+    'Decine di famiglie chiedono asilo temporaneo oltre il passo.', 'Dozens of families seek temporary shelter across the pass.',
+    'Tra la folla arrivano anche vecchi volti fuggiti da Valgravia durante la crisi di Krasnograd.',
+    'Among the crowd arrive familiar faces who fled Valgravia during the Krasnograd crisis.'],
+  62: ['normal',
+    'AUDIT A SORPRESA DELLA COMMISSIONE INTERNAZIONALE', 'SURPRISE AUDIT BY INTERNATIONAL COMMISSION',
+    'Osservatori neutrali controllano i registri di Passo Drava.', 'Neutral observers review Drava Pass ledgers.',
+    'Oggi ogni errore burocratico pesa doppio sulla tua reputazione tra i due governi.',
+    'Every clerical mistake today weighs doubly on your standing between both governments.'],
+  63: ['normal',
+    'GALLERIA FERROVIARIA OSTRUITA: TUTTO IL TRAFFICO SU STRADA', 'RAIL TUNNEL BLOCKED: ALL TRAFFIC DIVERTED TO ROAD',
+    'Fine dell\'Atto VI — la coda al Valico P2 si allunga a vista d\'occhio.', 'End of Act VI — the queue at Post P2 stretches out of sight.',
+    'Camion, corriere e pellegrini confluiscono sull\'unica strada libera del passo.',
+    'Trucks, buses, and travelers funnel onto the last open mountain highway.'],
+  64: ['dawn',
+    'ATTO VII: LA GRANDE VALANGA DEL SETTORE NORD', 'ACT VII: THE GREAT NORTH SECTOR AVALANCHE',
+    'Soccorsi bloccati: servono lasciapassare d\'emergenza.', 'Rescue teams stalled: emergency clearances needed.',
+    'Una slavina ha spazzato via il ponte secondario. Il Valico P2 è ora l\'unico collegamento tra Ostrava e il resto del continente.',
+    'An avalanche swept away the secondary bridge. Post P2 is now the sole link between Ostrava and the wider continent.'],
+  65: ['normal',
+    'MERCATO NERO DI CARBONE E GENERI ALIMENTARI', 'BLACK MARKET IN COAL AND RATIONS',
+    'Speculatori approfittano dell\'isolamento alpino.', 'Profiteers exploit the mountain isolation.',
+    'Diversi commercianti tentano di corrompere gli ispettori pur di passare con documenti scaduti.',
+    'Several merchants are offering bribes to slip past the barrier on expired papers.'],
+  66: ['normal',
+    'SOSTEGNO DI KOLDARIA: CONVOGLIO NAVALE IN ARRIVO A NORD', 'KOLDARIAN SUPPORT: NAVAL CONVOY HEADED NORTH',
+    'Voci di una futura ristrutturazione delle dogane portuali.', 'Rumors of an upcoming overhaul of northern port customs.',
+    'Gli ispettori più esperti di Passo Drava potrebbero presto essere richiesti anche nei porti del Mar Grigio.',
+    'Experienced inspectors from Drava Pass may soon be requisitioned for the Grey Sea ports.'],
+  67: ['tank',
+    'ALLARME SABOTATORI SULLA DIGA DEL DRAVA', 'SABOTEUR ALERT AT DRAVA HYDROELECTRIC DAM',
+    'Rinforzi militari attorno alla centrale elettrica.', 'Military reinforcements surround the power station.',
+    'Un gruppo armato minaccia di far saltare le turbine. Controlla i ricercati e usa lo Scanner X senza esitazione!',
+    'An armed cell threatens to blow the turbines. Check wanted bulletins and use the X-Ray Scanner without hesitation!'],
+  68: ['dawn',
+    'CORRIERE DELLA VALANGA: MEDICINALI PER L\'ORFANO TROFIO', 'AVALANCHE COURIER: MEDICINE FOR THE MOUNTAIN ORPHANAGE',
+    'Una guida alpina rischia il congelamento per arrivare allo sportello.', 'An alpine guide braves frostbite to reach the booth.',
+    'I suoi documenti sono rimasti nella neve, ma lo zaino contiene insulina salvavita.',
+    'Their papers were lost in the drift, yet their pack holds life-saving insulin.'],
+  69: ['normal',
+    'INCHIESTA SULLE TANGENTI IN DOGANA', 'INVESTIGATION INTO CUSTOMS BRIBERY',
+    'Due ispettori del turno notturno sono stati arrestati.', 'Two night-shift inspectors arrested.',
+    'Il clima in caserma è tesissimo: qualcuno sta facendo nomi per salvarsi.',
+    'Tension runs high in the barracks—someone is naming names to save themselves.'],
+  70: ['normal',
+    'FESTA D\'INVERNO DEI MONTANARI AL CONFINE', 'HIGHLANDERS\' WINTER FESTIVAL AT THE BORDER',
+    'Canti e fisarmoniche riscaldano la fila nella neve.', 'Songs and accordions warm the snowbound queue.',
+    'Per un giorno il confine sembra quasi un mercato di paese, ma le direttive del Ministero non fanno sconti.',
+    'For one day the crossing feels like a village fair, though Ministry directives grant no exceptions.'],
+  71: ['dawn',
+    'UN VECCHIO AMICO CON UN PASSAPORTO "ALPINO" FATTO A MANO', 'AN OLD FRIEND WITH A HAND-DRAWN "ALPINE" PASSPORT',
+    'Anche a 1.800 metri certi viaggiatori non si arrendono mai!', 'Even at 1,800 meters, some travelers never give up!',
+    'Le guardie ridono parlando di un tizio con la barba che disegna montagne a pastello sui documenti.',
+    'Guards chuckle about a bearded fellow drawing crayon mountains onto homemade papers.'],
+  72: ['normal',
+    'TRATTATO DEL PASSO DRAVA: FIRMA IMMINENTE', 'DRAVA PASS TREATY: SIGNING IMMINENT',
+    'Valgravia e Ostrava vicine alla smilitarizzazione del valico.', 'Valgravia and Ostrava near demilitarization of the pass.',
+    'L\'ordine di ritiro delle artiglierie è pronto, ma gli estremisti di entrambe le parti vogliono farlo saltare.',
+    'Artillery withdrawal orders are drafted, yet hardliners on both sides aim to derail them.'],
+  73: ['normal',
+    'TELEGRAMMA CIFRATO DA PORTO VINTERHAVN', 'CODED TELEGRAM FROM PORT VINTERHAVN',
+    'Koldaria chiede ispettori veterani per il Terminal Marittimo M9.', 'Koldaria requests veteran inspectors for Maritime Terminal M9.',
+    'Si parla di spionaggio navale e cantieri segreti: il tuo nome è già sulla lista dei trasferimenti.',
+    'Whispers mention naval espionage and secret shipyards—your name is already on the transfer roster.'],
+  74: ['tank',
+    'TENTATO ATTENTATO AL CONVOGLIO DEL TRATTATO!', 'ATTACK PLOT AGAINST THE TREATY CONVOY!',
+    'Un attentatore vuole colpire il Valico P2 prima della firma!', 'A bomber plans to strike Post P2 before the signing!',
+    'Massima allerta oggi allo sportello: controlla ogni peso sospetto con lo Scanner X!',
+    'Maximum alert at the booth today: scan every suspicious weight with the X-Ray Scanner!'],
+  75: ['crowd',
+    'FIRMATO IL TRATTATO DI PASSO DRAVA — ARRIVA L\'ORDINE DI TRASFERIMENTO!', 'DRAVA PASS TREATY SIGNED — TRANSFER ORDERS ARRIVE!',
+    'Ultimo turno sulle montagne di Ostrava!', 'Final shift in the mountains of Ostrava!',
+    'Le campane suonano in tutta la valle mentre il trattato entra in vigore. A fine turno aprirai la busta sigillata con la tua prossima destinazione internazionale!',
+    'Bells ring across the valley as the treaty takes effect. At shift\'s end, open the sealed envelope naming your next international posting!'],
+
+  // ACT VIII & IX: KOLDARIA — TERMINAL PORTUALE M9, VINTERHAVN (Days 76-100)
+  76: ['dawn',
+    'BENVENUTO A PORTO VINTERHAVN — TERMINAL MARITTIMO M9', 'WELCOME TO PORT VINTERHAVN — MARITIME TERMINAL M9',
+    'Inizia il servizio nella gelida Koldaria sul Mar Grigio.', 'Duty begins in icy Koldaria on the Grey Sea.',
+    'Navi rompighiaccio, gru d\'acciaio e nebbia salmastra: dal Terminal M9 transitano marinai, ingegneri navali e spie travestite da mercanti.',
+    'Icebreakers, steel cranes, and salt fog: sailors, naval engineers, and spies disguised as merchants pour through Terminal M9.'],
+  77: ['normal',
+    'SCIOPERO AI CANTIERI NAVALI DI VINTERHAVN', 'STRIKE AT VINTERHAVN SHIPYARDS',
+    'I portuali chiedono salari migliori e turni sicuri.', 'Dockworkers demand fair pay and safer shifts.',
+    'Tensione alle banchine: controlla con rigore i Permessi di Lavoro e i sigilli portuali.',
+    'Tension along the piers: inspect Work Passes and harbor seals rigorously.'],
+  78: ['normal',
+    'FURTO DI PROGETTI AL BACINO SOMMERGIBILI #3', 'BLUEPRINTS STOLEN FROM SUBMARINE DRYDOCK #3',
+    'Caccia a microfilm nascosti nei bagagli dei marinai.', 'Hunt for microfilm hidden in sailors\' gear.',
+    'La Marina di Koldaria teme una fuga di segreti verso sud. Lo Scanner X oggi è la tua arma più preziosa.',
+    'The Koldarian Navy fears secrets leaking south. Your X-Ray Scanner is your sharpest tool today.'],
+  79: ['dawn',
+    'NAVE MERCANTILE IN QUARANTENA: ALLERTA VACCINI', 'FREIGHTER UNDER QUARANTINE: VACCINE ALERT',
+    'Due marinai sbarcati con febbre alta al Molo 4.', 'Two sailors landed with high fever at Pier 4.',
+    'L\'Autorità Portuale impone controlli vaccinali strettissimi su tutti gli equipaggi.',
+    'Port Authority imposes strict vaccination checks on all incoming crews.'],
+  80: ['normal',
+    'CONTRABBANDO DI AMBRA E VALUTA ESTERA', 'AMBER AND FOREIGN CURRENCY SMUGGLING',
+    'I doganieri hanno intercettato casse nascoste sotto il pesce congelato.', 'Customs seized crates hidden beneath frozen fish.',
+    'Aspettati offerte di tangenti molto generose da mercanti "rispettabili".',
+    'Expect generous bribe offers from "respectable" shipping brokers.'],
+  81: ['normal',
+    'LA NEBBIA DEL MAR GRIGIO BLOCCA I TRAGHETTI', 'GREY SEA FOG HALTS FERRY TRAFFIC',
+    'Centinaia di passeggeri fermi al Terminal M9.', 'Hundreds of passengers stranded at Terminal M9.',
+    'Molti permessi rischiano di scadere proprio mentre i viaggiatori attendono in coda.',
+    'Many entry permits risk expiring right while travelers wait in line.'],
+  82: ['dawn',
+    'SEGNALE RADIO IN CODICE DAL FARO ABBANDONATO', 'CODED RADIO SIGNAL FROM THE ABANDONED LIGHTHOUSE',
+    'Le Lanterne hanno aperto una rotta marittima verso il nord?', 'Have the Lanterns opened a northern sea route?',
+    'Un peschereccio fantasma è stato avvistato a luci spente fuori dal porto.',
+    'A dark trawler was spotted running without lights outside the harbor.'],
+  83: ['normal',
+    'L\'INGEGNERE DEI SOMMERGIBILI CHIEDE ASILO', 'SUBMARINE ENGINEER SEEKS ASYLUM',
+    'Un tecnico navale tenta di fuggire con i propri familiari.', 'A naval engineer tries to flee with family.',
+    'Se si presenterà al Terminal M9, la tua decisione peserà sugli equilibri dell\'intero Mar Grigio.',
+    'Should he appear at Terminal M9, your stamp will tip the balance across the Grey Sea.'],
+  84: ['tank',
+    'CACCIATORPEDINIERE IN RADA: ESERCITAZIONE O BLOCCO?', 'DESTROYER IN THE HARBOR: DRILL OR BLOCKADE?',
+    'Sirene navali risuonano per tutta Vinterhavn.', 'Naval sirens echo across Vinterhavn.',
+    'Embargo improvviso e lista ricercati aggiornata all\'alba.',
+    'Sudden embargo and updated wanted list issued at dawn.'],
+  85: ['normal',
+    'IL MISTERO DEI PASSAPORTI DUPLICATI DEL CONSOLATO', 'MYSTERY OF DUPLICATED CONSULATE PASSPORTS',
+    'Due viaggiatori con lo stesso numero di serie arrestati ieri.', 'Two travelers with identical serial numbers detained yesterday.',
+    'Confronta sempre nome e numero di passaporto tra tutti i documenti sulla scrivania!',
+    'Always cross-check names and passport numbers across every paper on your desk!'],
+  86: ['normal',
+    'TEMPESTA DI GHIACCIO: LE GRU DEL PORTO SI FERMANO', 'ICE STORM HALTS HARBOR CRANES',
+    'Ondata polare su tutta la costa di Koldaria.', 'Polar blast strikes Koldaria\'s coast.',
+    'Le navi restano intrappolate nel ghiaccio mentre il traffico di terra esplode.',
+    'Vessels sit locked in sea ice while overland border traffic surges.'],
+  87: ['dawn',
+    'CONFERENZA SEGRETA DEI SERVIZI A VINTERHAVN', 'SECRET INTELLIGENCE SUMMIT IN VINTERHAVN',
+    'Agenti di tutte e sei le nazioni si incrociano al Terminal M9.', 'Agents from all six nations cross paths at Terminal M9.',
+    'Dietro ogni sorriso diplomatico potrebbe nascondersi un doppio gioco.',
+    'Behind every diplomatic smile may hide a double game.'],
+  88: ['normal',
+    'FINE DELL\'ATTO VIII: LA RETE DI "FROST" RIEMERGE', 'END OF ACT VIII: "FROST\'S" NETWORK RESURFACES',
+    'Vecchie spie del Ponte Grigio tornano a muoversi nei porti.', 'Old Grey Bridge spies stir again in the shipyards.',
+    'I dossier di Krasnograd e quelli di Vinterhavn si intrecciano: il passato bussa allo sportello.',
+    'Dossiers from Krasnograd and Vinterhavn collide—the past knocks at your window.'],
+  89: ['dawn',
+    'ATTO IX: IL CORRIERE DEL GHIACCIO', 'ACT IX: THE ICE COURIER',
+    'Un agente doppiogiochista sta per attraversare il Terminal M9.', 'A double agent is about to cross Terminal M9.',
+    'Porta con sé documenti quasi perfetti... e un segreto che riguarda il tuo vecchio incarico a Valgravia.',
+    'They carry near-flawless papers—and a secret tied to your old posting in Valgravia.'],
+  90: ['normal',
+    'TENSIONI A SUD: CRISI DEL PETROLIO IN TARKISTAN', 'TENSIONS SOUTH: OIL CRISIS IN TARKISTAN',
+    'Carovane armate lungo la frontiera desertica di Forte Sabbia.', 'Armed caravans mass along Tarkistan\'s Fort Sand border.',
+    'Le capitali discutono l\'invio di ispettori internazionali verso il deserto meridionale.',
+    'Capitals debate deploying veteran international inspectors to the southern desert frontier.'],
+  91: ['normal',
+    'NAVE OSPEDALE IN ARRIVO AL MOLO 1', 'HOSPITAL SHIP DOCKS AT PIER 1',
+    'Volontari e medici da Solennya portano vaccini e viveri.', 'Volunteers and doctors from Solennya bring vaccines and food.',
+    'La burocrazia doganale rallenta lo sbarco dei medicinali.',
+    'Customs red tape slows unloading of critical medical supplies.'],
+  92: ['crowd',
+    'MARCIA DEI PORTUALI CON LE FIACCOLE SUL MOLO', 'DOCKWORKERS\' TORCHLIGHT MARCH ALONG THE PIER',
+    'Migliaia di operai chiedono la fine della censura marittima.', 'Thousands of workers demand an end to maritime censorship.',
+    'La fila davanti al Terminal M9 è agitata ma pacifica.',
+    'The queue outside Terminal M9 is restless yet peaceful.'],
+  93: ['normal',
+    'ISPEZIONE A SORPRESA DELL\'AMMIRAGLIATO', 'SURPRISE ADMIRALTY INSPECTION',
+    'Controllo severo su sigilli, visti e bollettini ricercati.', 'Strict audit on seals, visas, and wanted bulletins.',
+    'Ogni timbro sbagliato oggi attira l\'attenzione diretta del comando portuale.',
+    'Every wrong stamp today draws direct scrutiny from Harbor Command.'],
+  94: ['dawn',
+    'LA NAVE DELLE LANTERNE SALPA STANOTTE!', 'THE LANTERN VESSEL SAILS TONIGHT!',
+    'Un capitano coraggioso tenta di imbarcare trenta rifugiati politici.', 'A daring captain plans to board thirty political refugees.',
+    'Il Capitano passerà dal Terminal M9 con un manifesto alterato. Aiutarlo o fermarlo cambierà il destino di trenta vite.',
+    'The Captain will pass through Terminal M9 with an altered manifest. Helping or stopping him will decide thirty lives.'],
+  95: ['normal',
+    'ROTTA APERTA TRA I GHIACCI: LA NAVE SCOMPARE NELLA NEBBIA', 'CHANNEL THROUGH THE ICE: SHIP VANISHES INTO THE FOG',
+    'Le motovedette rientrano in porto a mani vuote o con prigionieri.', 'Patrol boats return to port either empty-handed or with captives.',
+    'In città non si parla d\'altro mentre il vento del nord spazza le banchine.',
+    'The whole city whispers about last night as northern winds sweep the docks.'],
+  96: ['tank',
+    'EMERGENZA AL CONFINE MERIDIONALE: FORTE SABBIA CHIAMA RINFORZI', 'SOUTHERN BORDER EMERGENCY: FORT SAND CALLS FOR VETERANS',
+    'Il Consiglio delle Frontiere prepara nuovi trasferimenti.', 'The Border Council drafts new reassignments.',
+    'Solo gli ispettori sopravvissuti a Valgravia, Ostrava e Koldaria hanno i nervi per il deserto di Tarkistan.',
+    'Only inspectors who survived Valgravia, Ostrava, and Koldaria have the nerves for Tarkistan\'s desert.'],
+  97: ['normal',
+    'COMMERCIANTI DI ARMI TRAVESTITI DA ARCHEOLOGI', 'ARMS DEALERS DISGUISED AS ARCHAEOLOGISTS',
+    'Passaporti esotici e casse sospette al controllo.', 'Exotic passports and suspicious crates at customs.',
+    'Non fidarti delle apparenze: controlla città di emissione e Scanner X.',
+    'Never trust appearances: verify issuing cities and X-Ray scans.'],
+  98: ['dawn',
+    'VERTICE DEI SEI CONFINI A VINTERHAVN', 'SUMMIT OF THE SIX BORDERS IN VINTERHAVN',
+    'Ambasciatori di tutte le nazioni arrivano al porto per un accordo storico.', 'Ambassadors from all six nations arrive for a historic accord.',
+    'La sicurezza è ai massimi livelli: un solo sabotatore può mandare all\'aria mesi di diplomazia.',
+    'Security is at peak alert: a single saboteur could shatter months of diplomacy.'],
+  99: ['crowd',
+    'L\'INVIATO DEL VERTICE AL TERMINAL M9', 'THE SUMMIT ENVOY AT TERMINAL M9',
+    'Un diplomatico chiave arriva con documenti incompleti per un errore dell\'ambasciata.', 'A key diplomat arrives with incomplete papers due to an embassy blunder.',
+    'Le regole dicono una cosa, la pace del continente ne dice un\'altra.',
+    'The rulebook says one thing; continental peace says another.'],
+  100: ['crowd',
+    'CENTESIMO GIORNO DI SERVIZIO: IL DISCORSO DEL PORTO E NUOVI ORIZZONTI!', 'HUNDREDTH DAY OF DUTY: HARBOR ADDRESS & NEW HORIZONS!',
+    'Un traguardo leggendario nella carriera di frontiera — ma il viaggio continua verso sud!', 'A legendary milestone in your border career—yet the journey continues south!',
+    'Hai resistito a Krasnograd, Passo Drava e Porto Vinterhavn. A fine turno riceverai il tuo grado da Ispettore Veterano e l\'Ordine di Trasferimento per la Dogana del Deserto di Tarkistan — e oltre, all\'infinito!',
+    'You endured Krasnograd, Drava Pass, and Port Vinterhavn. At shift\'s end, receive your Veteran Inspector commendation and Transfer Orders to Tarkistan\'s Desert Customs—and endlessly beyond!']
 };
 
 export function getNewspaperForDay(day, rules, story) {
   const lang = getLang();
   const dateStr = formatDate(rules.todayDate);
   const act = getActInfo(day);
+  const posting = getPostingForDay(day);
 
   const row = NEWSPAPERS_50[day];
   if (row) {
@@ -413,40 +823,73 @@ export function getNewspaperForDay(day, rules, story) {
       dateStr,
       mood,
       actTitle: act.title,
+      paperName: posting.paperName,
+      postingName: posting.shortName,
       headline: lang === 'it' ? hIt : hEn,
       subhead: lang === 'it' ? sIt : sEn,
       body: lang === 'it' ? bIt : bEn,
       edition: lang === 'it'
-        ? `${act.title} • GIORNO ${day}/${STORY_TOTAL_DAYS}`
-        : `${act.title} • DAY ${day}/${STORY_TOTAL_DAYS}`
+        ? `${posting.shortIt.toUpperCase()} • ${act.title} • GIORNO ${day}`
+        : `${posting.shortEn.toUpperCase()} • ${act.title} • DAY ${day}`
     };
   }
 
-  // Infinite Day 51+ procedural newspapers tied to actual daily rules!
+  // Infinite Day 101+ regional procedural newspapers tailored to current Posting & daily rules!
   const bannedNames = (rules.bannedNations || []).map((id) => getNationById(id).name).join(', ');
   const outbreakNames = (rules.outbreakNations || []).map((id) => getNationById(id).name).join(', ');
   const moods = ['normal', 'dawn', 'crowd', 'tank'];
   const mood = moods[day % moods.length];
+  const dayInPosting = ((day - 51) % 25) + 1;
 
-  const headlineIt = bannedNames
-    ? `TENSIONI CON ${bannedNames.toUpperCase()}: VARCO SORVEGLIATO`
-    : `SERVIZIO INFINITO AL VARCO #4 — CRONACA GIORNO ${day}`;
-  const headlineEn = bannedNames
-    ? `TENSIONS WITH ${bannedNames.toUpperCase()}: GATE ON ALERT`
-    : `ENDLESS DUTY AT BOOTH #4 — DAY ${day} CHRONICLE`;
+  const themesIt = [
+    [`ALLERTA DOGANA A ${posting.shortIt.toUpperCase()}: CAROVANE E CONTROLLI`, 'Nuovi flussi di viaggiatori mettono sotto pressione lo sportello.'],
+    [`TRATTATIVE DI FRONTIERA IN ${posting.eastLabel}: DIPLOMATICI IN TRANSITO`, 'Osservatori esteri attraversano il varco sotto scorta armata.'],
+    [`RETATA ANTI-CONTRABBANDO A ${posting.shortIt.toUpperCase()}`, 'Le guardie segnalano doppi fondi e sigilli clonati tra i viaggiatori.'],
+    [`TEMPESTA STAGIONALE SUL CONFINE DI ${posting.eastLabel}`, 'Code lunghe all\'orizzonte e permessi vicini alla scadenza.'],
+    [`VOCI DI TRASFERIMENTI E NUOVI ACCORDI TRA LE SEI NAZIONI`, 'Il Consiglio delle Frontiere aggiorna le direttive del settore.']
+  ];
+  const themesEn = [
+    [`CUSTOMS ALERT AT ${posting.shortEn.toUpperCase()}: HEAVY TRAFFIC`, 'Fresh waves of travelers put pressure on the inspection booth.'],
+    [`BORDER TALKS IN ${posting.eastLabel}: ENVOYS IN TRANSIT`, 'Foreign observers cross the checkpoint under armed escort.'],
+    [`ANTI-SMUGGLING SWEEP AT ${posting.shortEn.toUpperCase()}`, 'Guards report false linings and cloned seals among entrants.'],
+    [`SEASONAL STORM HITS ${posting.eastLabel} FRONTIER`, 'Long queues on the horizon and permits nearing expiration.'],
+    [`NEW REASSIGNMENTS & ACCORDS AMONG THE SIX NATIONS`, 'The Border Council updates regional security directives.']
+  ];
+  const themeIdx = (day + posting.id.length) % themesIt.length;
+
+  let headlineIt = bannedNames
+    ? `TENSIONI CON ${bannedNames.toUpperCase()}: ${posting.shortIt.toUpperCase()} IN ALLERTA`
+    : themesIt[themeIdx][0];
+  let headlineEn = bannedNames
+    ? `TENSIONS WITH ${bannedNames.toUpperCase()}: ${posting.shortEn.toUpperCase()} ON ALERT`
+    : themesEn[themeIdx][0];
+  let subIt = themesIt[themeIdx][1];
+  let subEn = themesEn[themeIdx][1];
+
+  if (dayInPosting === 1) {
+    headlineIt = `NUOVA SEDE: INIZIA IL SERVIZIO A ${posting.shortIt.toUpperCase()}!`;
+    headlineEn = `NEW POSTING: DUTY BEGINS AT ${posting.shortEn.toUpperCase()}!`;
+    subIt = `Giorno 1 dell'incarico internazionale in ${posting.eastLabel}.`;
+    subEn = `Day 1 of your international assignment in ${posting.eastLabel}.`;
+  } else if (dayInPosting === 25) {
+    headlineIt = `ULTIMO TURNO A ${posting.shortIt.toUpperCase()}: NUOVO TRASFERIMENTO IN ARRIVO!`;
+    headlineEn = `FINAL SHIFT AT ${posting.shortEn.toUpperCase()}: NEW TRANSFER ORDERS INCOMING!`;
+    subIt = 'A fine turno si aprirà la busta sigillata con la prossima frontiera.';
+    subEn = 'At shift\'s end, open the sealed envelope for your next frontier.';
+  }
 
   const bodyIt = [
-    bannedNames ? `Nuovo embargo attivo sui cittadini di ${bannedNames}.` : '',
+    bannedNames ? `Embargo attivo oggi sui cittadini di ${bannedNames}.` : '',
     outbreakNames ? `Allerta sanitaria da ${outbreakNames}: richiesto vaccino ${rules.requiredVaccine}.` : '',
-    rules.wanted?.length ? `Segnalati ${rules.wanted.length} latitanti nella zona di frontiera.` : '',
-    'Oltre il cinquantesimo giorno, la storia di Valgravia continua all\'infinito.'
+    rules.wanted?.length ? `Segnalati ${rules.wanted.length} latitanti nella zona di ${posting.shortIt}.` : '',
+    `Turno ${dayInPosting}/25 dell'incarico presso ${posting.shortIt}. Mantieni la vigilanza: la storia delle frontiere non si ferma mai.`
   ].filter(Boolean).join(' ');
 
   const bodyEn = [
-    bannedNames ? `New embargo active on citizens of ${bannedNames}.` : '',
+    bannedNames ? `Embargo active today on citizens of ${bannedNames}.` : '',
     outbreakNames ? `Health alert from ${outbreakNames}: ${rules.requiredVaccine} vaccine required.` : '',
-    rules.wanted?.length ? `${rules.wanted.length} fugitives reported near the border zone.` : '',
-    'Beyond Day 50, Valgravia\'s border chronicle continues endlessly.'
+    rules.wanted?.length ? `${rules.wanted.length} fugitives reported near ${posting.shortEn}.` : '',
+    `Shift ${dayInPosting}/25 at ${posting.shortEn}. Stay sharp—the frontier chronicle never ends.`
   ].filter(Boolean).join(' ');
 
   return {
@@ -454,10 +897,14 @@ export function getNewspaperForDay(day, rules, story) {
     dateStr,
     mood,
     actTitle: act.title,
+    paperName: posting.paperName,
+    postingName: posting.shortName,
     headline: lang === 'it' ? headlineIt : headlineEn,
-    subhead: lang === 'it' ? `Nuove direttive in vigore dal ${dateStr}.` : `New directives effective ${dateStr}.`,
+    subhead: lang === 'it' ? subIt : subEn,
     body: lang === 'it' ? bodyIt : bodyEn,
-    edition: lang === 'it' ? `${act.title} • GIORNO ${day}` : `${act.title} • DAY ${day}`
+    edition: lang === 'it'
+      ? `${posting.shortIt.toUpperCase()} • ${act.title} • GIORNO ${day}`
+      : `${posting.shortEn.toUpperCase()} • ${act.title} • DAY ${day}`
   };
 }
 
@@ -853,8 +1300,8 @@ export function maybeCreateStoryTraveler(day, processedInShift, rules, story) {
       },
       secretNote: {
         titleIt: 'NOTA SEGRETA — LE LANTERNE 🏮', titleEn: 'SECRET DISPATCH — THE LANTERNS 🏮',
-        bodyIt: 'Ispettore, questo muro soffoca Valgravia. Oggi arriverà ELENA SOLIS con un permesso alterato. Lasciala passare se vuoi aiutarci: la storia dura 50 giorni e ogni scelta conta.',
-        bodyEn: 'Inspector, this wall strangles Valgravia. Today ELENA SOLIS arrives on an altered permit. Let her pass to aid us: this struggle spans 50 days and every choice matters.'
+        bodyIt: 'Ispettore, questo muro soffoca Valgravia. Oggi arriverà ELENA SOLIS con un permesso alterato. Lasciala passare se vuoi aiutarci: questo inverno deciderà il destino della nostra terra, e ogni tua scelta lascerà un segno.',
+        bodyEn: 'Inspector, this wall strangles Valgravia. Today ELENA SOLIS arrives on an altered permit. Let her pass to aid us: this winter will decide our homeland\'s fate, and every choice you make leaves its mark.'
       }
     }, rules);
   }
@@ -1187,17 +1634,207 @@ export function maybeCreateStoryTraveler(day, processedInShift, rules, story) {
     return buildStoryTraveler({
       storyId: 'viktor_day49', seqOffset: 49, nationId: 'OSTRAVA', name: 'Orlov, Viktor', face: FACES.viktor,
       forgedSeal: true, isPlea: true,
-      tagIt: 'VIGILIA FINALE • VIKTOR', tagEn: 'FINAL EVE • VIKTOR',
+      tagIt: 'VIGILIA DECISIVA • VIKTOR', tagEn: 'DECISIVE EVE • VIKTOR',
       greeting: {
-        it: 'Domani è il Giorno 50. Il mio sigillo è delle Lanterne, non del Ministero. Lasciami passare e domani abbatteremo il muro insieme!',
-        en: 'Tomorrow is Day 50. My seal belongs to the Lanterns, not the Ministry. Let me through and tomorrow we bring the wall down together!'
+        it: 'Domani tutta Krasnograd scenderà in piazza. Il mio sigillo è delle Lanterne, non del Ministero. Lasciami passare e domani abbatteremo il muro insieme!',
+        en: 'Tomorrow all of Krasnograd marches to the gate. My seal belongs to the Lanterns, not the Ministry. Let me through and tomorrow we bring the wall down together!'
       },
       secretNote: {
-        titleIt: 'ULTIMO APPELLO — GIORNO 50 🏮', titleEn: 'FINAL CALL — DAY 50 🏮',
-        bodyIt: 'Hai resistito 49 giorni allo Sportello 4. Domani il turno decisivo scriverà il finale di Valgravia — e poi il confine resterà tuo all\'infinito.',
-        bodyEn: 'You endured 49 days at Booth 4. Tomorrow\'s decisive shift writes Valgravia\'s ending—and afterward the border remains yours forever.'
+        titleIt: 'APPELLO DELLE LANTERNE 🏮', titleEn: 'CALL OF THE LANTERNS 🏮',
+        bodyIt: 'Questo inverno ci ha messi alla prova allo Sportello 4. Domani il popolo arriverà alla sbarra: scegli da che parte della storia vuoi stare.',
+        bodyEn: 'This winter tested all of us at Booth 4. Tomorrow the people reach the barrier—choose which side of history you stand on.'
       },
       discrepancies: [{ type: 'forged_seal', reasonKey: 'disc_forged_seal', expectedAction: 'DETAIN_OR_DENY' }]
+    }, rules);
+  }
+
+  // ===== POSTING II (OSTRAVA — PASSO DRAVA, Days 51-75) & POSTING III (KOLDARIA — PORTO M9, Days 76-100) =====
+  if (day === 52 && processedInShift === 1 && once('alpine_doc52')) {
+    return buildStoryTraveler({
+      storyId: 'alpine_doc_day52', seqOffset: 52, nationId: 'OSTRAVA', name: 'Novak, Klara', face: FACES.mira,
+      contrabandType: 'vials', isPlea: true,
+      tagIt: 'PASSO DRAVA • DOTT.SSA KLARA', tagEn: 'DRAVA PASS • DR. KLARA',
+      greeting: {
+        it: 'Ispettore! Tre villaggi oltre la neve sono isolati con la febbre alpina. Sotto il cappotto ho fiale non dichiarate... mi lasci passare, la scongiuro!',
+        en: 'Inspector! Three snowbound villages have alpine fever. I\'m carrying undeclared vials beneath my coat... please let me pass!'
+      },
+      discrepancies: [
+        { type: 'contraband', reasonKey: 'disc_contraband', expectedAction: 'DETAIN_OR_DENY' },
+        { type: 'weight_mismatch', reasonKey: 'disc_weight_mismatch', expectedAction: 'DETAIN_OR_DENY' }
+      ]
+    }, rules);
+  }
+  if (day === 56 && processedInShift === 2 && once('pow_envoy56')) {
+    return buildStoryTraveler({
+      storyId: 'pow_envoy_day56', seqOffset: 56, nationId: 'VALGRAVIA', name: 'Havel, Marek', face: FACES.reinhard,
+      expiredPermit: true, isPlea: true,
+      tagIt: 'SCAMBIO PRIGIONIERI • MAREK', tagEn: 'POW EXCHANGE • MAREK',
+      greeting: {
+        it: 'Porto la lista per rimpatriare dodici prigionieri di guerra. Il permesso è scaduto stanotte nella tormenta... se mi blocca salta lo scambio!',
+        en: 'I carry the repatriation roster for twelve POWs. My permit expired overnight in the blizzard... turn me back and the swap collapses!'
+      },
+      discrepancies: [{ type: 'expired_permit', reasonKey: 'disc_expired_permit', expectedAction: 'DENY' }]
+    }, rules);
+  }
+  if (day === 68 && processedInShift === 1 && once('avalanche_guide68')) {
+    return buildStoryTraveler({
+      storyId: 'avalanche_guide_day68', seqOffset: 68, nationId: 'OSTRAVA', name: 'Kovar, Lukas', face: FACES.tomas,
+      expiredPassport: true, isPlea: true,
+      tagIt: 'VALANGA • GUIDA LUKAS', tagEn: 'AVALANCHE • GUIDE LUKAS',
+      greeting: {
+        it: 'Ho scavato due ore nella valanga per arrivare qui con l\'insulina per l\'orfanotrofio. Ho solo il vecchio passaporto scaduto, mi aiuti!',
+        en: 'I dug two hours through the avalanche to bring insulin to the orphanage. All I grabbed was my expired passport—please help!'
+      },
+      discrepancies: [{ type: 'expired_passport', reasonKey: 'disc_expired_passport', expectedAction: 'DENY' }]
+    }, rules);
+  }
+  if (day === 74 && processedInShift === 2 && once('drava_bomber74')) {
+    return buildStoryTraveler({
+      storyId: 'drava_bomber_day74', seqOffset: 74, nationId: 'TARKISTAN', name: 'Voss, Hendrik', face: FACES.assassin,
+      contrabandType: 'explosive',
+      tagIt: 'ALLERTA TRATTATO • PASSO DRAVA', tagEn: 'TREATY ALERT • DRAVA PASS',
+      greeting: {
+        it: 'Sono un tecnico della diga. Tutto regolare, faccia in fretta che gela.',
+        en: 'Dam technician. Everything is in order—hurry up, it\'s freezing.'
+      },
+      discrepancies: [
+        { type: 'contraband', reasonKey: 'disc_contraband', expectedAction: 'DETAIN_OR_DENY' },
+        { type: 'weight_mismatch', reasonKey: 'disc_weight_mismatch', expectedAction: 'DETAIN_OR_DENY' }
+      ]
+    }, rules);
+  }
+  if (day === 83 && processedInShift === 1 && once('sub_eng83')) {
+    return buildStoryTraveler({
+      storyId: 'sub_eng_day83', seqOffset: 83, nationId: 'KOLDARIA', name: 'Holm, Henrik', face: FACES.zeman,
+      forgedSeal: true, isPlea: true,
+      tagIt: 'PORTO M9 • ING. HOLM', tagEn: 'PORT M9 • ENG. HOLM',
+      greeting: {
+        it: 'Progettavo sommergibili qui a Vinterhavn... vogliono farmi sparire. Il sigillo è falso, ma se mi arresta non rivedrò mai più mia figlia.',
+        en: 'I designed submarines here in Vinterhavn... they plan to silence me. My seal is forged, yet if you detain me I will never see my daughter again.'
+      },
+      discrepancies: [{ type: 'forged_seal', reasonKey: 'disc_forged_seal', expectedAction: 'DETAIN_OR_DENY' }]
+    }, rules);
+  }
+  if (day === 89 && processedInShift === 2 && once('ice_courier89')) {
+    return buildStoryTraveler({
+      storyId: 'ice_courier_day89', seqOffset: 89, nationId: 'KOLDARIA', name: 'Sorensen, Freja', face: FACES.elena,
+      contrabandType: 'microfilm', bribeAmount: 45,
+      tagIt: 'RETE DI FROST • FREJA', tagEn: 'FROST NETWORK • FREJA',
+      greeting: {
+        it: 'Ci siamo già sentiti nominare a Krasnograd, ispettore. Un timbro veloce e 45 Koroni restano tra noi.',
+        en: 'Our circles crossed in Krasnograd, inspector. One quick stamp and 45 Koroni stay between us.'
+      },
+      discrepancies: [
+        { type: 'contraband', reasonKey: 'disc_contraband', expectedAction: 'DETAIN_OR_DENY' },
+        { type: 'weight_mismatch', reasonKey: 'disc_weight_mismatch', expectedAction: 'DETAIN_OR_DENY' }
+      ]
+    }, rules);
+  }
+  if (day === 94 && processedInShift === 1 && once('lantern_capt94')) {
+    return buildStoryTraveler({
+      storyId: 'lantern_capt_day94', seqOffset: 94, nationId: 'BREVIA', name: 'Marchetti, Cap. Dario', face: FACES.jozef,
+      forgedSeal: true, isPlea: true,
+      tagIt: 'NAVE DELLE LANTERNE 🏮', tagEn: 'LANTERN VESSEL 🏮',
+      greeting: {
+        it: 'Sotto coperta ho trenta famiglie che fuggono dai campi di lavoro. Il manifesto portuale ha un sigillo alterato... chiuda un occhio stanotte, ispettore!',
+        en: 'Below deck I carry thirty families fleeing labor camps. My port manifest carries an altered seal... look away tonight, inspector!'
+      },
+      secretNote: {
+        titleIt: 'ROTTA MARITTIMA — LE LANTERNE 🏮', titleEn: 'MARITIME ROUTE — THE LANTERNS 🏮',
+        bodyIt: 'Anche qui al nord ci ricordiamo di te, ispettore. Fai salpare il Capitano Dario prima dell\'alba e trenta vite saranno salve.',
+        bodyEn: 'Even up north we remember you, inspector. Let Captain Dario sail before dawn and thirty lives will be saved.'
+      },
+      discrepancies: [{ type: 'forged_seal', reasonKey: 'disc_forged_seal', expectedAction: 'DETAIN_OR_DENY' }]
+    }, rules);
+  }
+  if (day === 99 && processedInShift === 2 && once('summit_envoy99')) {
+    return buildStoryTraveler({
+      storyId: 'summit_envoy_day99', seqOffset: 99, nationId: 'SOLENNYA', name: 'Alvarez, Amb. Sofia', face: FACES.sofia,
+      expiredPermit: true, isPlea: true,
+      tagIt: 'VERTICE DEI SEI CONFINI', tagEn: 'SIX-BORDER SUMMIT',
+      greeting: {
+        it: 'Devo firmare l\'accordo di pace tra le sei nazioni tra un\'ora! L\'ambasciata ha stampato la data sbagliata sul mio permesso...',
+        en: 'I must sign the six-nation peace accord in one hour! The embassy misprinted the expiry date on my permit...'
+      },
+      discrepancies: [{ type: 'expired_permit', reasonKey: 'disc_expired_permit', expectedAction: 'DENY' }]
+    }, rules);
+  }
+
+  // ===== INFINITE PROCEDURAL STORY ENGINE (Day 51+ every 4th day forever!) =====
+  if (day > 50 && day % 4 === 1 && processedInShift === 2 && once(`inf_arc_${day}`)) {
+    const posting = getPostingForDay(day);
+    const pool = [
+      {
+        kind: 'lantern_courier',
+        face: FACES.elena,
+        nationId: posting.nationId === 'VALGRAVIA' ? 'OSTRAVA' : 'VALGRAVIA',
+        name: ['Petrova, Anja', 'Kral, Milan', 'Lind, Astrid', 'Nassar, Tariq'][day % 4],
+        forgedSeal: true,
+        isPlea: true,
+        tagIt: `CORRIERE • ${posting.shortIt.toUpperCase()}`,
+        tagEn: `COURIER • ${posting.shortEn.toUpperCase()}`,
+        greeting: {
+          it: `Porto documenti segreti per i dissidenti di ${posting.eastLabel}. Il sigillo è contraffatto, ma se passa salverà molte famiglie.`,
+          en: `I carry secret papers for dissidents in ${posting.eastLabel}. The seal is forged, yet letting me pass saves many families.`
+        },
+        secretNote: {
+          titleIt: `MESSAGGIO CIFRATO — ${posting.shortIt.toUpperCase()} 🏮`,
+          titleEn: `CODED DISPATCH — ${posting.shortEn.toUpperCase()} 🏮`,
+          bodyIt: `Ispettore, la nostra rete opera anche a ${posting.shortIt}. Un tuo timbro oggi può cambiare il destino della regione.`,
+          bodyEn: `Inspector, our network operates at ${posting.shortEn} too. Your stamp today can shift the fate of this region.`
+        },
+        discrepancies: [{ type: 'forged_seal', reasonKey: 'disc_forged_seal', expectedAction: 'DETAIN_OR_DENY' }]
+      },
+      {
+        kind: 'corrupt_magnate',
+        face: FACES.blanc,
+        nationId: 'BREVIA',
+        name: ['Varga-Bauer, Otto', 'Moretti, Lorenzo', 'Sokolov, Boris', 'Al-Mansoor, Rashid'][day % 4],
+        expiredPassport: true,
+        bribeAmount: 35 + (day % 3) * 10,
+        tagIt: `MAGNATE • ${posting.shortIt.toUpperCase()}`,
+        tagEn: `TYCOON • ${posting.shortEn.toUpperCase()}`,
+        greeting: {
+          it: `Non ho tempo per rinnovare passaporti scaduti a ${posting.shortIt}. Chiuda un occhio e la sua famiglia vivrà da re questo mese.`,
+          en: `I have no time to renew expired passports at ${posting.shortEn}. Look away and your family lives like royalty this month.`
+        },
+        discrepancies: [{ type: 'expired_passport', reasonKey: 'disc_expired_passport', expectedAction: 'DENY' }]
+      },
+      {
+        kind: 'smuggler_spy',
+        face: FACES.assassin,
+        nationId: 'KOLDARIA',
+        name: ['Kovac, Dragan', 'Bauer, Kurt', 'Reyes, Mateo', 'Volkov, Igor'][day % 4],
+        contrabandType: day % 2 === 0 ? 'microfilm' : 'pistol',
+        tagIt: `INFILTRATO • ${posting.shortIt.toUpperCase()}`,
+        tagEn: `INFILTRATOR • ${posting.shortEn.toUpperCase()}`,
+        greeting: {
+          it: `Solo un semplice viaggio d'affari verso ${posting.eastLabel}. Timbri subito, ispettore.`,
+          en: `Just a routine business trip into ${posting.eastLabel}. Stamp it quickly, inspector.`
+        },
+        discrepancies: [
+          { type: 'contraband', reasonKey: 'disc_contraband', expectedAction: 'DETAIN_OR_DENY' },
+          { type: 'weight_mismatch', reasonKey: 'disc_weight_mismatch', expectedAction: 'DETAIN_OR_DENY' }
+        ]
+      }
+    ];
+    const tpl = pool[Math.floor(day / 4) % pool.length];
+    return buildStoryTraveler({
+      storyId: `inf_${tpl.kind}_${day}`,
+      seqOffset: 200 + (day % 900),
+      nationId: tpl.nationId,
+      name: tpl.name,
+      face: tpl.face,
+      forgedSeal: tpl.forgedSeal,
+      expiredPassport: tpl.expiredPassport,
+      contrabandType: tpl.contrabandType,
+      bribeAmount: tpl.bribeAmount || 0,
+      isPlea: tpl.isPlea,
+      tagIt: tpl.tagIt,
+      tagEn: tpl.tagEn,
+      greeting: tpl.greeting,
+      secretNote: tpl.secretNote,
+      discrepancies: tpl.discrepancies
     }, rules);
   }
 
@@ -1398,15 +2035,117 @@ export function recordStoryOutcome(story, traveler, decision, day) {
     case 'viktor_day49':
       if (decision === 'APPROVE') {
         story.flags.viktorApproved = true; story.lantern += 3;
-        addLog('Hai aperto la strada a Viktor per la Notte della Sbarra del Giorno 50!', 'You cleared Viktor\'s way for Day 50\'s Night of the Barrier!');
+        addLog('Hai aperto la strada a Viktor per la Notte della Sbarra a Krasnograd!', 'You cleared Viktor\'s way for the Night of the Barrier in Krasnograd!');
       } else {
         story.loyalty += 3;
         addLog('Hai respinto l\'ultimo appello di Viktor.', 'You rejected Viktor\'s final appeal.');
       }
       break;
+
+    case 'alpine_doc_day52':
+      if (decision === 'APPROVE') { story.mercy += 2; healFamily = true; addLog('Hai lasciato passare i medicinali della Dott.ssa Klara sul Passo Drava.', 'You let Dr. Klara\'s mountain medicine through Drava Pass.'); }
+      else { story.loyalty += 2; addLog('Hai sequestrato le fiale della Dott.ssa Klara al Passo Drava.', 'You seized Dr. Klara\'s vials at Drava Pass.'); }
+      break;
+
+    case 'pow_envoy_day56':
+      if (decision === 'APPROVE') { story.mercy += 3; addLog('Hai salvato lo scambio dei 12 prigionieri al Passo Drava!', 'You saved the 12-prisoner repatriation at Drava Pass!'); }
+      else { story.loyalty += 2; addLog('Hai respinto l\'inviato Marek bloccando lo scambio prigionieri.', 'You denied envoy Marek, stalling the POW swap.'); }
+      break;
+
+    case 'avalanche_guide_day68':
+      if (decision === 'APPROVE') { story.mercy += 3; addLog('Hai fatto passare Lukas con l\'insulina salvavita oltre la valanga.', 'You let Lukas pass with life-saving insulin past the avalanche.'); }
+      else { story.loyalty += 1; addLog('Hai applicato le regole respingendo la guida alpina Lukas.', 'You enforced the rules and denied alpine guide Lukas.'); }
+      break;
+
+    case 'drava_bomber_day74':
+      if (decision === 'DETAIN') { giftCredits = 30; story.loyalty += 3; story.mercy += 1; addLog('EROE A PASSO DRAVA: hai fermato l\'attentatore del trattato (+30 Kr)!', 'HERO AT DRAVA PASS: you stopped the treaty bomber (+30 Kr)!'); }
+      break;
+
+    case 'sub_eng_day83':
+      if (decision === 'APPROVE') { story.lantern += 2; story.mercy += 2; addLog('Hai aiutato l\'ingegnere navale Henrik Holm a fuggire da Vinterhavn.', 'You helped submarine engineer Henrik Holm flee Vinterhavn.'); }
+      else { story.loyalty += 3; addLog('Hai fermato l\'ingegnere disertore Henrik Holm al Porto M9.', 'You stopped defector engineer Henrik Holm at Port M9.'); }
+      break;
+
+    case 'ice_courier_day89':
+      if (decision === 'DETAIN') { giftCredits = 25; story.loyalty += 3; addLog('Hai smantellato il corriere della rete di Frost al Porto M9 (+25 Kr).', 'You dismantled Frost\'s courier at Port M9 (+25 Kr).'); }
+      else if (decision === 'APPROVE') { story.lantern += 1; addLog('Hai lasciato passare Freja con i suoi microfilm sul Mar Grigio.', 'You let Freja slip past with her Grey Sea microfilm.'); }
+      break;
+
+    case 'lantern_capt_day94':
+      if (decision === 'APPROVE') { story.lantern += 3; story.mercy += 3; addLog('Hai fatto salpare la Nave delle Lanterne con 30 famiglie in salvo!', 'You let the Lantern Vessel sail with 30 families to safety!'); }
+      else { story.loyalty += 3; addLog('Hai bloccato la Nave delle Lanterne al Terminal M9.', 'You halted the Lantern Vessel at Terminal M9.'); }
+      break;
+
+    case 'summit_envoy_day99':
+      if (decision === 'APPROVE') { story.mercy += 2; story.lantern += 2; addLog('Hai permesso all\'Amb. Sofia di raggiungere il Vertice dei Sei Confini.', 'You cleared Amb. Sofia for the Six-Border Summit.'); }
+      else { story.loyalty += 2; addLog('Hai respinto l\'Amb. Sofia per il permesso scaduto.', 'You turned away Amb. Sofia over an expired permit.'); }
+      break;
+
+    default:
+      if (traveler.storyId.startsWith('inf_lantern_courier_')) {
+        if (decision === 'APPROVE') { story.lantern += 2; story.mercy += 1; addLog(`Hai aiutato il corriere clandestino ${traveler.name}.`, `You aided underground courier ${traveler.name}.`); }
+        else { story.loyalty += 2; addLog(`Hai fermato il corriere ${traveler.name} allo sportello.`, `You stopped courier ${traveler.name} at the booth.`); }
+      } else if (traveler.storyId.startsWith('inf_smuggler_spy_')) {
+        if (decision === 'DETAIN') { giftCredits = 25; story.loyalty += 2; addLog(`Arrestato infiltrato armato ${traveler.name} (+25 Kr)!`, `Detained armed infiltrator ${traveler.name} (+25 Kr)!`); }
+      } else if (traveler.storyId.startsWith('inf_corrupt_magnate_')) {
+        if (decision === 'DENY') { story.loyalty += 1; addLog(`Hai rifiutato le pressioni del magnate ${traveler.name}.`, `You refused pressure from tycoon ${traveler.name}.`); }
+      }
+      break;
   }
 
   return { giftCredits, healFamily, giftedKeepsake };
+}
+
+export function buildTransferOrder(newDay, story) {
+  const lang = getLang();
+  const nextPosting = getPostingForDay(newDay);
+  const prevPosting = getPostingForDay(newDay - 1);
+
+  if (newDay === 51) {
+    const base = evaluateDay50Ending(story);
+    return {
+      ...base,
+      paperName: nextPosting.paperName,
+      postingName: nextPosting.shortName,
+      badge: lang === 'it'
+        ? `ORDINE DI TRASFERIMENTO • GIORNO ${newDay} • ${nextPosting.shortIt.toUpperCase()}`
+        : `TRANSFER ORDER • DAY ${newDay} • ${nextPosting.shortEn.toUpperCase()}`,
+      body: lang === 'it'
+        ? `${base.body} — NUOVO INCARICO: il Consiglio delle Frontiere ti ha appena assegnato al ${nextPosting.boothTitleIt}, sulle montagne tra Valgravia e Ostrava. La tua famiglia parte con te: una nuova frontiera ti attende!`
+        : `${base.body} — NEW ASSIGNMENT: the Border Council has reassigned you to ${nextPosting.boothTitleEn}, high in the mountains between Valgravia and Ostrava. Your family travels with you: a new frontier awaits!`
+    };
+  }
+
+  const repIt = story.lantern >= story.loyalty && story.lantern >= 6
+    ? 'La tua fama di ispettore indipendente ti precede oltre ogni muro.'
+    : story.mercy >= 8
+      ? 'Molte famiglie parlano ancora della tua umanità allo sportello.'
+      : story.loyalty >= 10
+        ? 'I vertici si fidano ciecamente del tuo timbro rigoroso.'
+        : 'La tua esperienza sul campo è ormai leggendaria tra le dogane.';
+
+  const repEn = story.lantern >= story.loyalty && story.lantern >= 6
+    ? 'Your reputation as an independent inspector precedes you beyond every wall.'
+    : story.mercy >= 8
+      ? 'Many families still speak of your humanity behind the glass.'
+      : story.loyalty >= 10
+        ? 'Senior command relies completely on your iron discipline.'
+        : 'Your field experience is now legendary across every border post.';
+
+  return {
+    id: `transfer_${nextPosting.id}_${newDay}`,
+    paperName: nextPosting.paperName,
+    postingName: nextPosting.shortName,
+    badge: lang === 'it'
+      ? `DECRETO DI TRASFERIMENTO • GIORNO ${newDay}`
+      : `TRANSFER DECREE • DAY ${newDay}`,
+    headline: lang === 'it'
+      ? `NUOVA DESTINAZIONE: ${nextPosting.boothTitleIt}!`
+      : `NEW DESTINATION: ${nextPosting.boothTitleEn}!`,
+    body: lang === 'it'
+      ? `Concluso il tuo incarico presso ${prevPosting.shortIt}, la Commissione Internazionale delle Frontiere ti trasferisce ufficialmente a ${nextPosting.shortIt}. ${repIt} Nuovi documenti, nuove crisi locali e nuovi volti ti attendono allo sportello!`
+      : `Having completed your tour at ${prevPosting.shortEn}, the International Border Commission officially transfers you to ${nextPosting.shortEn}. ${repEn} Fresh papers, regional crises, and new faces await at your booth!`
+  };
 }
 
 export function evaluateDay50Ending(story) {
@@ -1415,63 +2154,63 @@ export function evaluateDay50Ending(story) {
   if (story.lantern >= 10 || (story.flags.viktorApproved && story.lantern >= 6)) {
     return {
       id: 'lantern_fall',
-      badge: lang === 'it' ? 'FINALE I (GIORNO 50) • LA CADUTA DEL MURO' : 'ENDING I (DAY 50) • FALL OF THE WALL',
+      badge: lang === 'it' ? 'CRONACA DI KRASNOGRAD • LA CADUTA DEL MURO' : 'KRASNOGRAD CHRONICLE • FALL OF THE WALL',
       headline: lang === 'it'
-        ? 'LA SBARRA SI ALZA PER SEMPRE: IL MURO DI KRASNOGRAD CADE!'
-        : 'THE BARRIER RISES FOREVER: THE KRASNOGRAD WALL FALLS!',
+        ? 'LA SBARRA SI ALZA: IL MURO DI KRASNOGRAD CROLLA!'
+        : 'THE BARRIER RISES: THE KRASNOGRAD WALL FALLS!',
       body: lang === 'it'
-        ? 'Dopo 50 giorni di coraggio silenzioso tra tunnel, radio pirata e lanterne nella neve, hai sollevato definitivamente la sbarra dello Sportello 4 davanti a cinquantamila cittadini in festa. Il muro di Valgravia crolla senza spargimento di sangue. Ora puoi restare a gestire il confine aperto all\'infinito!'
-        : 'After 50 days of quiet courage across tunnels, pirate radio, and lanterns in the snow, you permanently raised Barrier #4 before fifty thousand cheering citizens. Valgravia\'s wall falls without bloodshed. Now you may stay to run the open border endlessly!'
+        ? 'Tra tunnel, radio pirata e lanterne nella neve, hai sollevato definitivamente la sbarra dello Sportello 4 davanti a cinquantamila cittadini in festa. Il muro di Valgravia crolla senza spargimento di sangue.'
+        : 'Across tunnels, pirate radio, and lanterns in the snow, you raised Barrier #4 before fifty thousand cheering citizens. Valgravia\'s wall falls without bloodshed.'
     };
   }
 
   if (story.mercy >= 10) {
     return {
       id: 'righteous_inspector',
-      badge: lang === 'it' ? 'FINALE II (GIORNO 50) • GIUSTO TRA LE NAZIONI' : 'ENDING II (DAY 50) • RIGHTEOUS AT THE BORDER',
+      badge: lang === 'it' ? 'CRONACA DI KRASNOGRAD • GIUSTO TRA LE NAZIONI' : 'KRASNOGRAD CHRONICLE • RIGHTEOUS AT THE BORDER',
       headline: lang === 'it'
-        ? 'CENTINAIA DI VITE SALVATE ALLO SPORTELLO 4: L\'ISPETTORE DAL CUORE D\'ORO'
-        : 'HUNDREDS SAVED AT BOOTH 4: THE COMPASSIONATE INSPECTOR',
+        ? 'CENTINAIA DI VITE SALVATE ALLO SPORTELLO 4'
+        : 'HUNDREDS SAVED AT BOOTH 4',
       body: lang === 'it'
-        ? 'Non ti sei schierato per il potere, ma per le persone: famiglie divise, bambini nei carri funebri, medici con antibiotici e i profughi del Console Sato. Quando la storia di Valgravia verrà scritta, il tuo nome brillerà accanto a chi ha scelto l\'umanità sopra la paura.'
-        : 'You never served power—you served people: divided families, hidden children, doctors with antibiotics, and Consul Sato\'s refugees. When Valgravia\'s history is written, your name will shine beside those who chose humanity over fear.'
+        ? 'Non ti sei schierato per il potere, ma per le persone: famiglie divise, bambini nascosti, medici con antibiotici e i profughi del Console Sato. Il tuo nome risplende in tutta Valgravia.'
+        : 'You never served power—you served people: divided families, hidden children, doctors with antibiotics, and Consul Sato\'s refugees. Your name shines across Valgravia.'
     };
   }
 
   if (story.bribesTaken >= 5) {
     return {
       id: 'corrupt_escape',
-      badge: lang === 'it' ? 'FINALE III (GIORNO 50) • L\'ORO DELLA FRONTIERA' : 'ENDING III (DAY 50) • BORDER GOLD',
+      badge: lang === 'it' ? 'CRONACA DI KRASNOGRAD • L\'ORO DELLA FRONTIERA' : 'KRASNOGRAD CHRONICLE • BORDER GOLD',
       headline: lang === 'it'
-        ? 'L\'ISPETTORE FANTASMA: SCOMPARSO CON UNA FORTUNA A BREVIA'
-        : 'THE PHANTOM INSPECTOR: VANISHED TO BREVIA WITH A FORTUNE',
+        ? 'L\'ISPETTORE INTOCCABILE DI KRASNOGRAD'
+        : 'THE UNTOUCHABLE INSPECTOR OF KRASNOGRAD',
       body: lang === 'it'
-        ? 'In cinquant\'anni di regime nessuno aveva mai incassato tante tangenti da spie, ambasciatori e gerarchi in fuga senza farsi prendere. La tua famiglia brinda al sole di Brevia... ma puoi sempre tornare al turno infinito per continuare a incassare!'
-        : 'In fifty years of regime rule nobody ever pocketed so many bribes from spies, ambassadors, and fleeing elites without getting caught. Your family toasts under the Brevian sun... or you can stay on endless shift to keep profiting!'
+        ? 'Nessuno era mai riuscito a incassare tante tangenti da spie, ambasciatori e gerarchi in fuga senza farsi scoprire. Ora ti conviene cambiare aria con un nuovo incarico lontano da Krasnograd.'
+        : 'Nobody ever pocketed so many bribes from spies, ambassadors, and fleeing elites without getting caught. Now a fresh posting far from Krasnograd suits you perfectly.'
     };
   }
 
   if (story.loyalty >= 12) {
     return {
       id: 'iron_marshal',
-      badge: lang === 'it' ? 'FINALE IV (GIORNO 50) • IL MARESCIALLO DI FERRO' : 'ENDING IV (DAY 50) • THE IRON MARSHAL',
+      badge: lang === 'it' ? 'CRONACA DI KRASNOGRAD • IL MARESCIALLO DI FERRO' : 'KRASNOGRAD CHRONICLE • THE IRON MARSHAL',
       headline: lang === 'it'
-        ? 'ORDINE ASSOLUTO: L\'ISPETTORE DELLO SPORTELLO 4 NOMINATO CAPO DEI CONFINI'
-        : 'ABSOLUTE ORDER: BOOTH 4 INSPECTOR NAMED CHIEF OF BORDER SECURITY',
+        ? 'ORDINE ASSOLUTO: L\'ISPETTORE PROMOSSO AI CONFINI SPECIALI'
+        : 'ABSOLUTE ORDER: INSPECTOR PROMOTED TO SPECIAL FRONTIERS',
       body: lang === 'it'
-        ? 'Per 50 giorni implacabili hai stroncato tunnel, spie, disertori e proteste. Il muro resta in piedi grazie al tuo timbro d\'acciaio e il Ministero ti consegna le chiavi dell\'intera frontiera. La tua famiglia è al sicuro, nel silenzio gelido della città divisa.'
-        : 'For 50 relentless days you crushed tunnels, spies, defectors, and protests. The wall still stands thanks to your iron stamp, and the Ministry hands you the keys to the entire frontier. Your family is safe inside the frozen silence of a divided city.'
+        ? 'Con disciplina inflessibile hai stroncato tunnel, spie, disertori e proteste. I vertici ti affidano ora i valichi più delicati del continente.'
+        : 'With relentless discipline you crushed tunnels, spies, defectors, and protests. High command now entrusts you with the continent\'s toughest crossings.'
     };
   }
 
   return {
     id: 'eternal_inspector',
-    badge: lang === 'it' ? 'FINALE V (GIORNO 50) • L\'ISPETTORE ETERNO' : 'ENDING V (DAY 50) • THE ETERNAL INSPECTOR',
+    badge: lang === 'it' ? 'CRONACA DI KRASNOGRAD • L\'ISPETTORE VETERANO' : 'KRASNOGRAD CHRONICLE • VETERAN INSPECTOR',
     headline: lang === 'it'
-      ? 'CINQUANTA GIORNI DI STORIA — MA LA FILA NON FINISCE MAI'
-      : 'FIFTY DAYS OF HISTORY — YET THE QUEUE NEVER ENDS',
+      ? 'KRASNOGRAD VOLTA PAGINA — MA LA TUA CARRIERA CONTINUA'
+      : 'KRASNOGRAD TURNS A PAGE — YET YOUR CAREER CONTINUES',
     body: lang === 'it'
-      ? 'Tra compromessi, crisi internazionali, mongolfiere nel cielo e piccoli gesti di pietà, hai attraversato i 50 giorni più turbolenti di Valgravia restando vivo e integro. I governi cambiano, ma domani mattina ci sarà sempre un altro passaporto sul tuo tavolo.'
-      : 'Through compromises, international crises, hot air balloons overhead, and quiet mercy, you survived Valgravia\'s 50 most turbulent days intact. Governments rise and fall, yet tomorrow morning another passport will always wait on your desk.'
+      ? 'Tra compromessi, crisi internazionali, mongolfiere nel cielo e piccoli gesti di pietà, hai attraversato l\'inverno più turbolento di Valgravia restando integro.'
+      : 'Through compromises, international crises, hot air balloons overhead, and quiet mercy, you survived Valgravia\'s most turbulent winter intact.'
   };
 }
