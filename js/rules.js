@@ -75,6 +75,8 @@ export function buildDayRules(day, runSeed = 1982) {
     requireWorkPass: day >= 5,
     banWorkToday: day >= 8 && day % 4 === 0,
     strictSealCheck: day >= 6,
+    allowDiplomatic: day >= 6,
+    allowFingerprints: day >= 4,
     highContrabandAlert: day >= 4,
     // Discrepancy probability scales gently so early shifts feel fair and late shifts tense
     discrepancyRate: Math.min(0.68, 0.36 + (day - 1) * 0.035),

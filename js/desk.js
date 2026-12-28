@@ -344,11 +344,13 @@ export class DeskController {
   _buildDocElement(doc) {
     if (doc.type === 'passport') return this._buildPassport(doc);
     if (doc.type === 'entry_permit') return this._buildEntryPermit(doc);
+    if (doc.type === 'diplomatic_pass') return this._buildDiplomaticPass(doc);
     if (doc.type === 'id_card') return this._buildIdCard(doc);
     if (doc.type === 'vaccine_cert') return this._buildVaccineCert(doc);
     if (doc.type === 'work_pass') return this._buildWorkPass(doc);
     if (doc.type === 'secret_note') return this._buildSecretNote(doc);
     if (doc.type === 'body_scan') return this._buildBodyScan(doc);
+    if (doc.type === 'fingerprint_card') return this._buildFingerprintCard(doc);
     return null;
   }
 
@@ -387,16 +389,18 @@ export class DeskController {
     const cardW = el.offsetWidth || 260;
     const cardH = el.offsetHeight || 220;
 
-    if (doc.type === 'body_scan') {
+    if (doc.type === 'body_scan' || doc.type === 'fingerprint_card') {
       // Position at the bottom-LEFT of the desk (always visible even when Rulebook is open on the right!)
       // so it physically prints UPWARD like a letter/slip from a printer slot!
-      const left = Math.max(14, Math.min(w - cardW - 14, 24));
+      const offsetX = doc.type === 'fingerprint_card' ? 42 : 24;
+      const left = Math.max(14, Math.min(w - cardW - 14, offsetX));
       const top = Math.max(12, h - cardH - 16);
       el.style.left = `${Math.round(left)}px`;
       el.style.top = `${Math.round(top)}px`;
       el.classList.add('printing-up');
       try {
-        audio.scanPrinter();
+        if (doc.type === 'body_scan') audio.scanPrinter();
+        else audio.paperRustle();
       } catch {
         // never block printout display if audio fails
       }
@@ -1162,6 +1166,141 @@ export class DeskController {
       kind: 'scan_contraband',
       value: doc.hasContraband ? (doc.contrabandType || 'contraband') : 'clean',
       label: `${t('docBodyScan')}: ${itemText}`
+    });
+
+    return el;
+  }
+
+  _renderFingerprintSvg(pattern, seed) {
+    // 3 distinct forensic ridge topologies: 0=Whorl, 1=Loop, 2=Arch (visibly unmistakable on mismatch!)
+    const pat = Math.abs(pattern) % 3;
+    const tilt = ((seed % 7) - 3) * 2.2;
+    if (pat === 0) {
+      // Concentric Whorl
+      return `<svg class="fp-svg" viewBox="0 0 60 72" aria-hidden="true">
+        <g fill="none" stroke="#1b1c20" stroke-width="1.6" stroke-linecap="round" transform="rotate(${tilt} 30 36)">
+          <ellipse cx="30" cy="36" rx="4" ry="6"/>
+          <ellipse cx="30" cy="36" rx="8.5" ry="12"/>
+          <ellipse cx="30" cy="36" rx="13" ry="18.5"/>
+          <path d="M12 36 C12 18 20 11 30 11 C40 11 48 18 48 36 C48 53 40 61 30 61 C20 61 12 53 12 36"/>
+          <path d="M8 42 C8 14 18 6 30 6 C42 6 52 14 52 42 C52 57 43 66 30 66"/>
+          <path d="M16 64 C23 68 37 68 44 64"/>
+        </g>
+      </svg>`;
+    }
+    if (pat === 1) {
+      // Slanted Ulnar Loop
+      return `<svg class="fp-svg" viewBox="0 0 60 72" aria-hidden="true">
+        <g fill="none" stroke="#1b1c20" stroke-width="1.6" stroke-linecap="round" transform="rotate(${tilt} 30 36)">
+          <path d="M14 60 L26 28 C28 22 35 23 34 30 L24 62"/>
+          <path d="M9 56 L22 22 C26 14 40 16 39 28 L29 63"/>
+          <path d="M7 46 L18 18 C24 8 45 11 44 27 L35 64"/>
+          <path d="M8 32 C14 10 30 4 42 10 C50 15 51 28 45 48 L41 64"/>
+          <path d="M12 20 C20 5 38 4 48 14 C54 22 53 38 48 58"/>
+          <path d="M18 66 C28 62 38 64 49 66"/>
+        </g>
+      </svg>`;
+    }
+    // Tented Arch
+    return `<svg class="fp-svg" viewBox="0 0 60 72" aria-hidden="true">
+      <g fill="none" stroke="#1b1c20" stroke-width="1.6" stroke-linecap="round" transform="rotate(${tilt} 30 36)">
+        <path d="M6 26 Q30 4 54 26"/>
+        <path d="M6 34 Q30 11 54 34"/>
+        <path d="M6 42 Q30 19 54 42"/>
+        <path d="M6 50 Q30 28 54 50"/>
+        <path d="M8 57 Q30 38 52 57"/>
+        <path d="M10 64 Q30 48 50 64"/>
+        <line x1="30" y1="30" x2="30" y2="54"/>
+      </g>
+    </svg>`;
+  }
+
+  _buildFingerprintCard(doc) {
+    const el = document.createElement('div');
+    el.className = 'doc-card doc-fingerprint';
+    const liveSvg = this._renderFingerprintSvg(doc.livePattern, doc.liveSeed || 11);
+    const fileSvg = this._renderFingerprintSvg(doc.filePattern, doc.fileSeed || 11);
+    const statusText = doc.matched ? t('fpMatch') : t('fpMismatch');
+    const codeText = doc.matched ? t('fpArchiveOk') : t('fpArchiveAlert');
+
+    el.innerHTML = `
+      <div class="doc-header fp-header">
+        <span>🔍 ${t('docFingerprint')}</span>
+        <span class="doc-ministry-tag">MOD. FP-82</span>
+      </div>
+      <div class="doc-body-pad fp-body">
+        <div class="field-row">
+          <span class="f-lbl">${t('lblName')}</span>
+          <span class="f-val f-strong">${doc.name}</span>
+        </div>
+        <div class="fp-compare-grid">
+          <div class="fp-box">
+            <div class="fp-box-lbl">${t('fpLivePrint')}</div>
+            ${liveSvg}
+          </div>
+          <div class="fp-box">
+            <div class="fp-box-lbl">${t('fpArchivePrint')}</div>
+            ${fileSvg}
+          </div>
+        </div>
+        <div class="fp-verdict-row ${doc.matched ? 'fp-ok' : 'fp-bad'}" data-field="fp_result">
+          <span class="fp-verdict-main">${statusText}</span>
+          <span class="fp-verdict-sub">${codeText}</span>
+        </div>
+      </div>
+    `;
+
+    this.registerInspectable(el.querySelector('[data-field="fp_result"]'), {
+      kind: 'fp_result',
+      value: doc.matched ? 'match' : 'mismatch',
+      label: `${t('docFingerprint')}: ${statusText}`,
+      meta: { matched: doc.matched }
+    });
+
+    return el;
+  }
+
+  _buildDiplomaticPass(doc) {
+    const nation = getNationById(doc.nationId);
+    const el = document.createElement('div');
+    el.className = 'doc-card doc-diplomatic';
+    el.innerHTML = `
+      <div class="doc-header diplo-header">
+        <span>⚜ ${t('docDiplomatic')}</span>
+        <span class="doc-ministry-tag">${nation.code}</span>
+      </div>
+      <div class="doc-body-pad">
+        <div class="diplo-note">${t('diploExemptNote')}</div>
+        <div class="field-row" data-field="name">
+          <span class="f-lbl">${t('lblName')}</span>
+          <span class="f-val f-strong">${doc.name}</span>
+        </div>
+        <div class="field-row" data-field="no">
+          <span class="f-lbl">${t('lblPassportNo')}</span>
+          <span class="f-mono">${doc.passportNo}</span>
+        </div>
+        <div class="doc-seal-box ${doc.seal.valid ? 'seal-ok' : 'seal-bad'}" data-field="seal">
+          <span class="seal-ring">◎</span>
+          <span>${doc.seal.label}</span>
+        </div>
+      </div>
+    `;
+
+    this.registerInspectable(el.querySelector('[data-field="name"]'), {
+      kind: 'permit_name',
+      value: doc.name,
+      label: `${t('docDiplomatic')}: ${doc.name}`
+    });
+    this.registerInspectable(el.querySelector('[data-field="no"]'), {
+      kind: 'permit_no',
+      value: doc.passportNo,
+      label: `${t('docDiplomatic')}: ${doc.passportNo}`
+    });
+    this.registerInspectable(el.querySelector('[data-field="seal"]'), {
+      kind: 'doc_seal',
+      value: doc.seal.id,
+      label: `${t('docDiplomatic')}: ${doc.seal.label}`,
+      meta: { seal: doc.seal }
     });
 
     return el;

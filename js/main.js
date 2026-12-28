@@ -12,6 +12,8 @@ import { CheckpointOverview } from './overview.js';
 import {
   APARTMENT_CLASSES,
   KEEPSAKES_CATALOG,
+  MEDALS_CATALOG,
+  evaluateMedals,
   createInitialStoryState,
   getPostingForDay,
   isTransferDay,
@@ -28,7 +30,9 @@ import {
   saveCampaign,
   clearCampaign,
   loadRecords,
-  updateRecords
+  updateRecords,
+  loadMedals,
+  unlockMedals
 } from './storage.js';
 
 const settings = loadSettings();
@@ -141,6 +145,20 @@ function pickRandom(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+function checkAndUnlockMedals(extraEvent = null) {
+  if (!state) return;
+  const candidateIds = evaluateMedals(state, loadRecords(), extraEvent);
+  const newly = unlockMedals(candidateIds, state.day || 1);
+  if (newly.length > 0) {
+    const first = MEDALS_CATALOG.find((m) => m.id === newly[0]);
+    if (first) {
+      audio.coinChime();
+      ui.showMedalToast(first);
+    }
+    updateToggleButtons();
+  }
+}
+
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
@@ -181,6 +199,13 @@ function updateToggleButtons() {
     hudMus.textContent = musOn ? '♫ ON' : '♫';
     hudMus.classList.toggle('chip-on-gold', musOn);
   }
+  const medBtn = document.getElementById('menu-medals-btn');
+  if (medBtn) {
+    const unlockedCount = Object.keys(loadMedals()).length;
+    medBtn.textContent = `${t('btnMedals')} (${unlockedCount}/${MEDALS_CATALOG.length})`;
+  }
+  const saveMenuBtn = document.getElementById('menu-save-btn');
+  if (saveMenuBtn) saveMenuBtn.textContent = t('btnSaveTransfer');
 }
 
 function createInitialCampaign() {
@@ -515,6 +540,7 @@ function resolveActiveEvent(actionId) {
       desk.showBanner(t('evtAttackSaved'), 'match');
       ui.showFloatingFeedback('+20 Kr 🛡', 'good');
       audio.coinChime();
+      checkAndUnlockMedals('attack_saved');
     } else {
       addCredits(-25, true);
       if (state.mode === 'campaign') state.timeLeft = Math.max(5, state.timeLeft - 10);
@@ -1000,6 +1026,44 @@ function refuseBribe() {
   ui.setSpeech(t('bribeRefused'), tr.voicePitch);
 }
 
+function runFingerprintCheck() {
+  const tr = state?.currentTraveler;
+  if (!tr) return;
+  if (tr.documents.some((d) => d.type === 'fingerprint_card')) {
+    audio.paperRustle();
+    desk.focusDocumentByType('fingerprint_card');
+    return;
+  }
+
+  const passport = tr.documents.find((d) => d.type === 'passport');
+  const name = passport?.name || '---';
+  const identityFraud = tr.discrepancies.some(
+    (d) => d.type === 'photo_mismatch' || d.type === 'wanted_criminal' || d.type === 'permit_name_mismatch'
+  );
+  const seed = ((tr.seqId || 7) * 17 + name.length * 13) % 97;
+  const livePattern = seed % 3;
+  const filePattern = identityFraud ? (livePattern + 1) % 3 : livePattern;
+
+  const fpDoc = {
+    type: 'fingerprint_card',
+    name,
+    livePattern,
+    filePattern,
+    liveSeed: seed,
+    fileSeed: identityFraud ? seed + 19 : seed,
+    matched: !identityFraud
+  };
+  tr.documents.push(fpDoc);
+  tr.fingerprinted = true;
+  audio.stamp(false);
+  desk.addDocument(fpDoc);
+  desk.showBanner(identityFraud ? t('fpMismatch') : t('fpScanningToast'), identityFraud ? 'mismatch' : 'info');
+  if (identityFraud) {
+    ui.setBoothMood(tr, 'nervous');
+    checkAndUnlockMedals('fingerprint_caught');
+  }
+}
+
 function runXrayScan() {
   const tr = state?.currentTraveler;
   if (!tr || isScanning) return;
@@ -1108,6 +1172,9 @@ function resolveTraveler(decision) {
     if (tr.requiredAction === 'DETAIN' || tr.requiredAction === 'DETAIN_OR_DENY') {
       isCorrect = true;
       bonus = (tr.isWanted || tr.hasContraband) ? state.rules.detainBonus : 5;
+      if (tr.isWanted || tr.hasContraband) {
+        checkAndUnlockMedals('detained_threat');
+      }
       if (tr.wantedRef) {
         tr.wantedRef.caught = true;
         ui.renderRulebook(state.rules, state.story);
@@ -1280,6 +1347,8 @@ function resolveTraveler(decision) {
   document.getElementById('btn-interrogate').disabled = true;
   const askBtnEl = document.getElementById('btn-ask-doc');
   if (askBtnEl) askBtnEl.disabled = true;
+  const fpBtnEl = document.getElementById('btn-fingerprint');
+  if (fpBtnEl) fpBtnEl.disabled = true;
   document.getElementById('btn-scan').disabled = true;
   document.getElementById('btn-detain').disabled = true;
   ui.renderHUD(state);
@@ -1404,6 +1473,7 @@ function triggerEndOfDay() {
 
   ui.renderEndOfDay(state, summary, (endingBalance, expenses) => {
     state.credits = endingBalance;
+    checkAndUnlockMedals('eod_complete');
     const warmProtected = !!(
       APARTMENT_CLASSES[state.apartmentClass || 8]?.warmShield ||
       state.upgrades?.winterGear
@@ -1450,6 +1520,7 @@ function triggerEndOfDay() {
       campaignBestDays: state.day,
       campaignBestProcessed: state.totalProcessed
     });
+    checkAndUnlockMedals();
 
     // Official Regional/National Transfer Orders on Day 51, 76, 101, 126, 151... infinitely!
     if (isTransferDay(state.day) && state.story) {
@@ -1644,6 +1715,25 @@ function bindEvents() {
   document.getElementById('btn-mus')?.addEventListener('click', handleMusToggle);
 
   // Menu buttons
+  document.getElementById('menu-medals-btn')?.addEventListener('click', () => {
+    audio.buttonClick();
+    ui.openMedalsModal(loadMedals());
+  });
+  const handleOpenSaveTransfer = () => {
+    audio.buttonClick();
+    if (state?.mode === 'campaign' && !state.gameOver) {
+      saveCampaign({ ...state, rules: null, currentTraveler: null });
+    }
+    ui.openSaveTransferModal((payload) => {
+      if (payload?.settings?.lang) {
+        setLang(payload.settings.lang);
+      }
+      updateToggleButtons();
+      ui.renderMenu(loadCampaign(), loadRecords());
+    });
+  };
+  document.getElementById('menu-save-btn')?.addEventListener('click', handleOpenSaveTransfer);
+  document.getElementById('btn-pause-save')?.addEventListener('click', handleOpenSaveTransfer);
   document.getElementById('btn-continue-campaign').addEventListener('click', continueCampaign);
   document.getElementById('btn-new-campaign').addEventListener('click', () => startNewGame('campaign'));
   document.getElementById('btn-start-endless').addEventListener('click', () => startNewGame('endless'));
@@ -1669,6 +1759,7 @@ function bindEvents() {
   document.getElementById('btn-interrogate').addEventListener('click', interrogateTraveler);
   const askBtn = document.getElementById('btn-ask-doc');
   if (askBtn) askBtn.addEventListener('click', askMissingDocument);
+  document.getElementById('btn-fingerprint')?.addEventListener('click', runFingerprintCheck);
   document.getElementById('btn-scan').addEventListener('click', runXrayScan);
   document.getElementById('btn-detain').addEventListener('click', detainTraveler);
   document.getElementById('btn-accept-bribe').addEventListener('click', acceptBribe);
@@ -1679,6 +1770,10 @@ function bindEvents() {
   document.getElementById('btn-rulebook').addEventListener('click', () => {
     ui.toggleRulebook();
     if (ui.rulebookOpen && tutorialStep === 2) advanceTutorial(3);
+  });
+  document.getElementById('btn-wanted-pin')?.addEventListener('click', () => {
+    audio.buttonClick();
+    ui.toggleWantedPin(undefined, state?.rules);
   });
   document.getElementById('btn-rb-close').addEventListener('click', () => ui.toggleRulebook(false));
   document.getElementById('btn-stamps').addEventListener('click', () => desk.toggleStampRack());
@@ -1779,6 +1874,8 @@ function bindEvents() {
       desk.applyStampToPassport('DENY');
     } else if (k === 'x' && state.currentTraveler && !document.getElementById('btn-scan').disabled) {
       runXrayScan();
+    } else if (k === 'f' && state.currentTraveler && !document.getElementById('btn-fingerprint')?.disabled) {
+      runFingerprintCheck();
     } else if (k === 'q' && state.currentTraveler) {
       askMissingDocument();
     } else if (k === 'o') {

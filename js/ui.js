@@ -4,7 +4,15 @@ import { t, getLang } from './i18n.js';
 import { NATIONS, getNationById, formatDate } from './lore.js';
 import { renderPortrait } from './portrait.js';
 import { audio } from './audio.js';
-import { getActInfo, getPostingForDay, APARTMENT_CLASSES, KEEPSAKES_CATALOG } from './story.js';
+import {
+  getActInfo,
+  getPostingForDay,
+  APARTMENT_CLASSES,
+  KEEPSAKES_CATALOG,
+  MEDALS_CATALOG,
+  getFamilyEveningNote
+} from './story.js';
+import { exportFullSaveCode, exportFullSavePayload, importFullSaveCode } from './storage.js';
 
 // Physical wall mounting coordinates inside #booth-wall-backdrop (clearly visible around & behind citizens!)
 const WALL_SLOTS = {
@@ -213,6 +221,7 @@ export class UIController {
     this.currentMood = 'neutral';
     this.showXray = false;
     this.shutterOpen = false;
+    this.wantedPinOpen = false;
   }
 
   initShutterControls(onToggle) {
@@ -418,6 +427,7 @@ export class UIController {
     const btnReturn = document.getElementById('btn-return');
     const btnInterrogate = document.getElementById('btn-interrogate');
     const btnAskDoc = document.getElementById('btn-ask-doc');
+    const btnFp = document.getElementById('btn-fingerprint');
     const btnScan = document.getElementById('btn-scan');
     const btnDetain = document.getElementById('btn-detain');
     const bribeBar = document.getElementById('bribe-bar');
@@ -449,6 +459,7 @@ export class UIController {
       btnReturn.disabled = true;
       btnInterrogate.disabled = true;
       if (btnAskDoc) btnAskDoc.disabled = true;
+      if (btnFp) btnFp.disabled = true;
       btnScan.disabled = true;
       btnDetain.disabled = true;
       bribeBar.style.display = 'none';
@@ -497,6 +508,7 @@ export class UIController {
     btnReturn.disabled = false;
     btnInterrogate.disabled = false;
     if (btnAskDoc) btnAskDoc.disabled = false;
+    if (btnFp) btnFp.disabled = !(state?.rules?.allowFingerprints || state?.mode === 'endless');
     btnScan.disabled = false;
     btnDetain.disabled = false;
 
@@ -829,6 +841,9 @@ export class UIController {
       if (rules.strictSealCheck) {
         items.push({ text: t('rbDirectiveStrictSeals'), kind: 'rule_seal', highlight: true });
       }
+      if (rules.allowDiplomatic) {
+        items.push({ text: t('rbDirectiveDiplomatic'), kind: 'rule_permit', highlight: false });
+      }
 
       const splitAt = Math.max(2, Math.ceil(items.length / 2));
       const appendList = (page, slice) => {
@@ -1014,6 +1029,72 @@ export class UIController {
       content.appendChild(leftPage);
       content.appendChild(rightPage);
     }
+
+    this.renderWantedPinBar(rules);
+  }
+
+  toggleWantedPin(force, rules = null) {
+    this.wantedPinOpen = force !== undefined ? !!force : !this.wantedPinOpen;
+    const btn = document.getElementById('btn-wanted-pin');
+    if (btn) btn.classList.toggle('active', this.wantedPinOpen);
+    if (rules) this.renderWantedPinBar(rules);
+    else {
+      const bar = document.getElementById('wanted-pin-bar');
+      if (bar) bar.style.display = this.wantedPinOpen ? 'flex' : 'none';
+    }
+  }
+
+  renderWantedPinBar(rules) {
+    const btn = document.getElementById('btn-wanted-pin');
+    const badge = document.getElementById('wanted-pin-badge');
+    const bar = document.getElementById('wanted-pin-bar');
+    if (!btn || !bar) return;
+
+    const list = rules?.wanted || [];
+    const uncaught = list.filter((w) => !w.caught).length;
+    if (list.length === 0) {
+      btn.style.display = 'none';
+      bar.style.display = 'none';
+      this.wantedPinOpen = false;
+      btn.classList.remove('active');
+      return;
+    }
+
+    btn.style.display = 'inline-flex';
+    if (badge) badge.textContent = String(uncaught);
+    btn.classList.toggle('has-active', uncaught > 0);
+    btn.classList.toggle('active', this.wantedPinOpen);
+
+    if (!this.wantedPinOpen) {
+      bar.style.display = 'none';
+      return;
+    }
+
+    bar.style.display = 'flex';
+    bar.innerHTML = `<span class="wanted-pin-hint">${t('wantedPinHint')}</span><div class="wanted-pin-cards"></div>`;
+    const cardsWrap = bar.querySelector('.wanted-pin-cards');
+    const lang = getLang();
+
+    list.forEach((w) => {
+      const chip = document.createElement('div');
+      chip.className = `wanted-pin-card ${w.caught ? 'caught' : ''}`;
+      chip.innerHTML = `
+        <canvas class="wanted-pin-canvas" width="36" height="40"></canvas>
+        <div class="wanted-pin-info">
+          <div class="wanted-pin-name">${w.name}</div>
+          <div class="wanted-pin-crime">${lang === 'it' ? w.crime.it : w.crime.en}</div>
+        </div>
+      `;
+      const c = chip.querySelector('.wanted-pin-canvas');
+      renderPortrait(c, w.face, { mode: 'wanted' });
+      this.desk.registerInspectable(chip, {
+        kind: 'rule_wanted',
+        value: w.id,
+        label: `${t('rbTabWanted')}: ${w.name}`,
+        meta: { wantedId: w.id }
+      });
+      cardsWrap.appendChild(chip);
+    });
   }
 
   renderBoothWall(state) {
@@ -1374,6 +1455,20 @@ export class UIController {
               }).join('')}
             </div>
 
+            ${(() => {
+              const note = getFamilyEveningNote(state, daySummary);
+              if (!note) return '';
+              return `
+                <div class="family-evening-note tone-${note.tone}">
+                  <div class="fen-head">
+                    <span>✉ ${t('familyNoteHeader')}</span>
+                    <strong>${note.author} (${note.relation})</strong>
+                  </div>
+                  <p class="fen-text">“${note.text}”</p>
+                </div>
+              `;
+            })()}
+
             <div class="eod-section-title">${t('upgradesTitle')}</div>
             <div class="upgrades-list compact">
               ${upgDefs.map((u) => {
@@ -1575,6 +1670,178 @@ export class UIController {
     if (boothEl) boothEl.textContent = posting.boothTitle;
     const ovEl = document.getElementById('overview-title-label');
     if (ovEl) ovEl.textContent = posting.overviewTitle;
+    const wrapEl = document.getElementById('booth-portrait-wrap');
+    if (wrapEl) wrapEl.dataset.biome = posting.id || 'valgravia_east';
+  }
+
+  showMedalToast(medal) {
+    const el = document.getElementById('medal-toast');
+    if (!el || !medal) return;
+    const lang = getLang();
+    const name = lang === 'it' ? medal.nameIt : medal.nameEn;
+    el.innerHTML = `<span class="mt-icon">${medal.icon}</span><div><div class="mt-lbl">${t('medalToastPrefix')}</div><div class="mt-name">${name}</div></div>`;
+    el.classList.add('show');
+    clearTimeout(this._medalToastTimer);
+    this._medalToastTimer = setTimeout(() => el.classList.remove('show'), 3600);
+  }
+
+  openMedalsModal(unlockedMap) {
+    const modal = document.getElementById('medals-modal');
+    const body = document.getElementById('medals-body');
+    if (!modal || !body) return;
+    const lang = getLang();
+    const map = unlockedMap || {};
+    const unlockedCount = MEDALS_CATALOG.filter((m) => !!map[m.id]).length;
+
+    body.innerHTML = `
+      <div class="wall-header-row">
+        <h2 class="eod-title" style="margin:0;border:none;padding:0;">🏅 ${t('medalsTitle')}</h2>
+        <button id="btn-medals-close" class="btn-chip" type="button">${t('rbClose')}</button>
+      </div>
+      <p class="wall-desc">${t('medalsSubtitle', { count: unlockedCount, total: MEDALS_CATALOG.length })}</p>
+      <div class="medals-grid">
+        ${MEDALS_CATALOG.map((m) => {
+          const info = map[m.id];
+          const unlocked = !!info;
+          const name = lang === 'it' ? m.nameIt : m.nameEn;
+          const desc = lang === 'it' ? m.descIt : m.descEn;
+          return `
+            <div class="medal-card ${unlocked ? 'unlocked' : 'locked'}">
+              <div class="medal-emblem">${m.icon}</div>
+              <div class="medal-body">
+                <div class="medal-name">${name}</div>
+                <div class="medal-desc">${desc}</div>
+                <div class="medal-status">${unlocked ? t('medalsUnlockedDay', { day: info.day || 1 }) : t('medalsLocked')}</div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    body.querySelector('#btn-medals-close').addEventListener('click', () => {
+      audio.buttonClick();
+      modal.classList.remove('open');
+    });
+    modal.onclick = (e) => {
+      if (e.target === modal) {
+        audio.buttonClick();
+        modal.classList.remove('open');
+      }
+    };
+    modal.classList.add('open');
+  }
+
+  openSaveTransferModal(onImported) {
+    const modal = document.getElementById('save-modal');
+    const body = document.getElementById('save-body');
+    if (!modal || !body) return;
+    const code = exportFullSaveCode();
+
+    body.innerHTML = `
+      <div class="wall-header-row">
+        <h2 class="eod-title" style="margin:0;border:none;padding:0;">💾 ${t('saveTitle')}</h2>
+        <button id="btn-save-close" class="btn-chip" type="button">${t('rbClose')}</button>
+      </div>
+      <p class="wall-desc">${t('saveDesc')}</p>
+
+      <div class="save-section">
+        <div class="eod-section-title">${t('saveExportTitle')}</div>
+        <textarea id="save-export-box" class="save-textarea" readonly rows="3">${code}</textarea>
+        <div class="save-btn-row">
+          <button id="btn-save-copy" class="btn-primary" type="button">${t('saveCopyBtn')}</button>
+          <button id="btn-save-download" class="btn-chip" type="button">${t('saveDownloadBtn')}</button>
+        </div>
+      </div>
+
+      <div class="save-section">
+        <div class="eod-section-title">${t('saveImportTitle')}</div>
+        <textarea id="save-import-box" class="save-textarea" rows="3" placeholder="${t('savePlaceholder')}"></textarea>
+        <div class="save-btn-row">
+          <button id="btn-save-import" class="btn-accent" type="button">${t('saveImportBtn')}</button>
+          <label class="btn-chip save-file-lbl">
+            ${t('saveImportFileBtn')}
+            <input id="save-file-input" type="file" accept=".json,.txt" style="display:none;" />
+          </label>
+        </div>
+      </div>
+
+      <div id="save-feedback" class="save-feedback"></div>
+    `;
+
+    const fb = body.querySelector('#save-feedback');
+    const showFb = (msg, ok = true) => {
+      fb.textContent = msg;
+      fb.className = `save-feedback visible ${ok ? 'ok' : 'err'}`;
+    };
+
+    body.querySelector('#btn-save-close').addEventListener('click', () => {
+      audio.buttonClick();
+      modal.classList.remove('open');
+    });
+
+    body.querySelector('#btn-save-copy').addEventListener('click', async () => {
+      audio.buttonClick();
+      const box = body.querySelector('#save-export-box');
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(box.value);
+        } else {
+          box.select();
+          document.execCommand('copy');
+        }
+        showFb(t('saveCopied'), true);
+      } catch {
+        box.select();
+        showFb(t('saveCopied'), true);
+      }
+    });
+
+    body.querySelector('#btn-save-download').addEventListener('click', () => {
+      audio.buttonClick();
+      const blob = new Blob([JSON.stringify(exportFullSavePayload(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `valgravia-save-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showFb(t('saveDownloaded'), true);
+    });
+
+    const doImport = (rawText) => {
+      try {
+        const payload = importFullSaveCode(rawText);
+        audio.coinChime();
+        showFb(t('saveImportedOk'), true);
+        if (onImported) onImported(payload);
+      } catch {
+        audio.inspectMismatch();
+        showFb(t('saveImportedErr'), false);
+      }
+    };
+
+    body.querySelector('#btn-save-import').addEventListener('click', () => {
+      doImport(body.querySelector('#save-import-box').value);
+    });
+
+    body.querySelector('#save-file-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => doImport(String(reader.result || ''));
+      reader.readAsText(file);
+    });
+
+    modal.onclick = (e) => {
+      if (e.target === modal) {
+        audio.buttonClick();
+        modal.classList.remove('open');
+      }
+    };
+    modal.classList.add('open');
   }
 
   _getNewspaperArtwork(mood) {

@@ -2914,3 +2914,283 @@ export function evaluateDay50Ending(story) {
       : 'Through compromises, international crises, hot air balloons overhead, and quiet mercy, you survived Valgravia\'s most turbulent winter intact.'
   };
 }
+
+// ==================== JAN NOVAK CAREER MEDALS CATALOG (12 PERSISTENT MEDALS) ====================
+export const MEDALS_CATALOG = [
+  {
+    id: 'first_shift',
+    icon: '🎖',
+    nameIt: 'Primo Turno',
+    nameEn: 'First Shift',
+    descIt: 'Completa il tuo primo turno di servizio allo Sportello #4.',
+    descEn: 'Complete your very first shift at Booth #4.'
+  },
+  {
+    id: 'flawless_day',
+    icon: '⭐',
+    nameIt: 'Turno Impeccabile',
+    nameEn: 'Flawless Shift',
+    descIt: 'Termina una giornata lavorativa con zero sanzioni disciplinari (almeno 5 esaminati).',
+    descEn: 'Finish a shift with zero citations (at least 5 travelers processed).'
+  },
+  {
+    id: 'shield_valgravia',
+    icon: '🛡',
+    nameIt: 'Scudo di Acciaio',
+    nameEn: 'Steel Shield',
+    descIt: 'Sopravvivi a un attentato abbassando la serranda blindata in tempo.',
+    descEn: 'Survive a border attack by slamming the steel shutter shut in time.'
+  },
+  {
+    id: 'eagle_eye',
+    icon: '🦅',
+    nameIt: 'Occhio di Falco',
+    nameEn: 'Eagle Eye',
+    descIt: 'Arresta un ricercato latitante o un contrabbandiere armato.',
+    descEn: 'Detain a wanted fugitive or armed smuggler at the booth.'
+  },
+  {
+    id: 'fingerprint_pro',
+    icon: '🔍',
+    nameIt: 'Dattiloscopista',
+    nameEn: 'Fingerprint Expert',
+    descIt: 'Smacherare un impostore o latitante usando la Scheda Impronte.',
+    descEn: 'Expose an imposter or wanted alias using the Fingerprint Card.'
+  },
+  {
+    id: 'lantern_bearer',
+    icon: '🏮',
+    nameIt: 'Custode della Lanterna',
+    nameEn: 'Lantern Bearer',
+    descIt: 'Guadagna almeno 6 punti Fiducia con la rete clandestina delle Lanterne.',
+    descEn: 'Earn at least 6 Trust points with the underground Lantern network.'
+  },
+  {
+    id: 'golden_heart',
+    icon: '♥',
+    nameIt: 'Cuore di Frontiera',
+    nameEn: 'Heart of the Border',
+    descIt: 'Raggiungi 6 punti Umanità aiutando profughi e famiglie divise.',
+    descEn: 'Reach 6 Humanity points helping refugees and divided families.'
+  },
+  {
+    id: 'iron_stamp',
+    icon: '⚖',
+    nameIt: 'Timbro di Ferro',
+    nameEn: 'Iron Stamp',
+    descIt: 'Raggiungi 8 punti Lealtà verso il Ministero dell\'Ammissione.',
+    descEn: 'Reach 8 Loyalty points with the Ministry of Admission.'
+  },
+  {
+    id: 'warm_home',
+    icon: '🏠',
+    nameIt: 'Casa Calda per i Novak',
+    nameEn: 'Warm Novak Home',
+    descIt: 'Trasferisci Aneta, Lukas e Berta in un appartamento di Classe 5.',
+    descEn: 'Move Aneta, Lukas, and Berta into a Class 5 luxury apartment.'
+  },
+  {
+    id: 'clean_hands',
+    icon: '🕊',
+    nameIt: 'Mani Pulite',
+    nameEn: 'Clean Hands',
+    descIt: 'Raggiungi il Giorno 15 senza aver mai accettato una singola tangente.',
+    descEn: 'Reach Day 15 without accepting a single bribe.'
+  },
+  {
+    id: 'alpine_transfer',
+    icon: '🏔',
+    nameIt: 'Ordine di Trasferimento',
+    nameEn: 'Transfer Orders',
+    descIt: 'Supera i primi 50 giorni e assumi servizio al Valico Alpino di Ostrava.',
+    descEn: 'Complete 50 days and take command at Ostrava\'s Drava Alpine Pass.'
+  },
+  {
+    id: 'centennial_vet',
+    icon: '👑',
+    nameIt: 'Leggenda del Confine',
+    nameEn: 'Border Legend',
+    descIt: 'Raggiungi il Giorno 100 o una serie di 30 controlli corretti consecutivi.',
+    descEn: 'Reach Day 100 or a streak of 30 consecutive correct inspections.'
+  }
+];
+
+export function evaluateMedals(state, records, extraEvent = null) {
+  const earned = [];
+  if (!state) return earned;
+  const story = state.story || {};
+
+  if (extraEvent === 'eod_complete' && state.day >= 1) earned.push('first_shift');
+  if (extraEvent === 'eod_complete' && state.citationsToday === 0 && (state.dayCorrect || 0) >= 5) {
+    earned.push('flawless_day');
+  }
+  if (extraEvent === 'attack_saved') earned.push('shield_valgravia');
+  if (extraEvent === 'detained_threat') earned.push('eagle_eye');
+  if (extraEvent === 'fingerprint_caught') earned.push('fingerprint_pro');
+  if ((story.lantern || 0) >= 6) earned.push('lantern_bearer');
+  if ((story.mercy || 0) >= 6) earned.push('golden_heart');
+  if ((story.loyalty || 0) >= 8) earned.push('iron_stamp');
+  if ((state.apartmentClass || 8) <= 5) earned.push('warm_home');
+  if (state.mode === 'campaign' && state.day >= 15 && (story.bribesTaken || 0) === 0) {
+    earned.push('clean_hands');
+  }
+  if (state.mode === 'campaign' && state.day >= 51) earned.push('alpine_transfer');
+  if (
+    state.day >= 100 ||
+    (state.bestStreak || 0) >= 30 ||
+    (records?.endlessBestStreak || 0) >= 30 ||
+    (records?.campaignBestDays || 0) >= 100
+  ) {
+    earned.push('centennial_vet');
+  }
+  return earned;
+}
+
+// ==================== LIVING FAMILY NOVAK EVENING NOTES ====================
+export function getFamilyEveningNote(state, daySummary) {
+  const lang = getLang();
+  const family = state?.family || [];
+  const aneta = family[0];
+  const lukas = family[1];
+  const berta = family[2];
+  const day = state?.day || 1;
+  const story = state?.story || {};
+  const nextDay = day + 1;
+
+  const pickNote = (author, relIt, relEn, textIt, textEn, tone = 'warm') => ({
+    author,
+    relation: lang === 'it' ? relIt : relEn,
+    text: lang === 'it' ? textIt : textEn,
+    tone
+  });
+
+  // Priority 1: Transfer tomorrow!
+  if (isTransferDay(nextDay)) {
+    const nextPosting = getPostingForDay(nextDay);
+    if (aneta?.alive) {
+      return pickNote(
+        'Aneta', 'Moglie', 'Wife',
+        `Jan, ho già preparato le valigie per ${nextPosting.shortIt}! Lukas è emozionatissimo di vedere un nuovo posto, e mamma dice che finché stiamo insieme è sempre casa.`,
+        `Jan, I already packed our suitcases for ${nextPosting.shortEn}! Lukas is thrilled to see a new border town, and Mother says anywhere together is home.`,
+        'milestone'
+      );
+    }
+  }
+
+  // Priority 2: Someone sick, hungry, or cold
+  const anySick = family.some((m) => m.alive && m.sick);
+  const anyHungry = family.some((m) => m.alive && m.hungry);
+  const anyCold = family.some((m) => m.alive && m.cold);
+
+  if (anySick && aneta?.alive) {
+    return pickNote(
+      'Aneta', 'Moglie', 'Wife',
+      'Jan, la febbre non scende stasera... se puoi spunta le medicine nel bilancio, altrimenti rischiamo grosso con questo gelo.',
+      'Jan, the fever won\'t break tonight... please check off medicine in the ledger if you can, this frost is unforgiving.',
+      'urgent'
+    );
+  }
+  if (anyHungry && lukas?.alive) {
+    return pickNote(
+      'Lukas', 'Figlio', 'Son',
+      'Papà, oggi a scuola avevo ancora fame... stasera ce l\'abbiamo un po\' di pane caldo e zuppa?',
+      'Dad, my stomach kept growling at school today... do we have warm bread and soup tonight?',
+      'urgent'
+    );
+  }
+  if (anyCold && berta?.alive) {
+    return pickNote(
+      'Berta', 'Madre', 'Mother',
+      'Ho messo due coperte sulle ginocchia, figlio mio, ma il vento passa dagli infissi. Un po\' di riscaldamento ci rimetterebbe in sesto.',
+      'I wrapped two blankets around my knees, my son, yet the draft cuts right through the window. Some heating would save our bones.',
+      'urgent'
+    );
+  }
+
+  // Priority 3: Big apartment upgrade or bribe tension
+  if ((state?.apartmentClass || 8) <= 6 && day % 3 === 0 && aneta?.alive) {
+    return pickNote(
+      'Aneta', 'Moglie', 'Wife',
+      'Non sai quanto è bello finalmente guardare la neve da finestre che non spifferano. Hai lavorato sodo per noi, Jan.',
+      'You have no idea how wonderful it feels to watch the snow through draft-free windows. You worked so hard for us, Jan.',
+      'warm'
+    );
+  }
+  if ((daySummary?.bribes || 0) > 0 && berta?.alive) {
+    return pickNote(
+      'Berta', 'Madre', 'Mother',
+      'Jan... ho visto quelle banconote piegate sul tavolo. Capisco che lo fai per sfamarci, ma fai molta attenzione agli occhi del Ministero.',
+      'Jan... I saw those folded bills on the table. I know you do it to feed us, just please watch out for Ministry eyes.',
+      'caution'
+    );
+  }
+
+  // Priority 4: Rotating warm slice-of-life notes based on shift performance & story alignment
+  const pool = [];
+  if (lukas?.alive) {
+    pool.push(pickNote(
+      'Lukas', 'Figlio', 'Son',
+      'Papà! Oggi ho disegnato lo Sportello #4 col tuo timbro verde e la sbarra rossa. Da grande voglio essere preciso come te!',
+      'Dad! Today I drew Booth #4 with your green stamp and the red barrier. When I grow up I want to be as sharp as you!',
+      'warm'
+    ));
+    pool.push(pickNote(
+      'Lukas', 'Figlio', 'Son',
+      'La maestra mi ha dato un ottimo in geografia: conoscevo già tutte le città di Ostrava e Koldaria grazie ai tuoi racconti!',
+      'My teacher gave me top marks in geography: I already knew every city in Ostrava and Koldaria from your stories!',
+      'warm'
+    ));
+  }
+  if (aneta?.alive) {
+    if ((state?.citationsToday || 0) === 0) {
+      pool.push(pickNote(
+        'Aneta', 'Moglie', 'Wife',
+        'Nessuna sanzione oggi! Ti ho tenuto in caldo il brodo di cavolo e un bicchierino di tè al miele. Riposati, Jan.',
+        'Zero citations today! I kept cabbage broth and honey tea warm for you. Rest your eyes tonight, Jan.',
+        'warm'
+      ));
+    }
+    if ((story.mercy || 0) >= 3) {
+      pool.push(pickNote(
+        'Aneta', 'Moglie', 'Wife',
+        'Al mercato una signora mi ha stretto la mano dicendo che allo Sportello #4 c\'è un ispettore col cuore d\'oro. Sono fiera di te.',
+        'At the market a woman squeezed my hand and said Booth #4 has an inspector with a heart of gold. I am proud of you.',
+        'warm'
+      ));
+    }
+    if ((story.lantern || 0) >= 3) {
+      pool.push(pickNote(
+        'Aneta', 'Moglie', 'Wife',
+        'Stamattina qualcuno ha lasciato una piccola lanterna di carta sul nostro pianerottolo. Spero solo che tu sappia cosa stai facendo...',
+        'Someone left a tiny paper lantern on our doorstep this morning. I just pray you know what you are doing...',
+        'caution'
+      ));
+    }
+  }
+  if (berta?.alive) {
+    pool.push(pickNote(
+      'Berta', 'Madre', 'Mother',
+      'Ti ho rammendato i guanti di lana per domani mattina alle sei. Non toglierli mentre controlli i passaporti nel gelo!',
+      'I mended your wool gloves for six o\'clock tomorrow morning. Don\'t take them off while stamping passports in the frost!',
+      'warm'
+    ));
+    if (state?.upgrades?.winterGear) {
+      pool.push(pickNote(
+        'Berta', 'Madre', 'Mother',
+        'Questa stufa a carbone è una benedizione dal cielo! L\'appartamento profuma di pane tostato e finalmente dormiamo al caldo.',
+        'That coal stove is a blessing from heaven! The flat smells like toasted bread and we finally sleep warm.',
+        'warm'
+      ));
+    }
+  }
+
+  if (pool.length === 0) {
+    return pickNote(
+      'Jan Novak', 'Diario', 'Journal',
+      'Un altro turno agli archivi. Domani alle 06:00 la fila sarà di nuovo lì fuori.',
+      'Another shift logged. At 06:00 tomorrow the queue will be waiting outside again.',
+      'warm'
+    );
+  }
+  return pool[day % pool.length];
+}

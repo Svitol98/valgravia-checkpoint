@@ -23,6 +23,7 @@ export class CheckpointOverview {
 
     this.mood = 'normal'; // 'normal' | 'dawn' | 'tank' | 'crowd'
     this.posting = {
+      id: 'valgravia_east',
       eastLabel: 'VALGRAVIA',
       boothCode: '#4',
       flagPrimary: '#7a2323',
@@ -122,6 +123,7 @@ export class CheckpointOverview {
   setPosting(posting) {
     if (!posting) return;
     this.posting = {
+      id: posting.id || 'valgravia_east',
       eastLabel: posting.eastLabel || 'VALGRAVIA',
       boothCode: posting.boothCode || '#4',
       flagPrimary: posting.flagPrimary || '#7a2323',
@@ -335,10 +337,26 @@ export class CheckpointOverview {
       }
     });
 
+    const biome = this.posting?.id || 'valgravia_east';
     this.snow.forEach((s) => {
-      s.y += s.speed;
-      s.x += s.drift;
+      if (biome === 'tarkistan_fort') {
+        s.x += s.speed * 2.1 + 0.45;
+        s.y += s.drift * 0.5 + 0.08;
+      } else if (biome === 'ostrava_drava') {
+        s.y += s.speed * 1.9;
+        s.x += s.drift - 0.55;
+      } else if (biome === 'brevia_bridge') {
+        s.y += s.speed * 2.4;
+        s.x += -0.18;
+      } else if (biome === 'solennya_peace') {
+        s.y += s.speed * 0.65;
+        s.x += Math.sin(this.time + s.y * 0.04) * 0.25;
+      } else {
+        s.y += s.speed;
+        s.x += s.drift;
+      }
       if (s.y > this.H) { s.y = 0; s.x = Math.random() * this.W; }
+      if (s.y < 0) s.y = this.H;
       if (s.x < 0) s.x = this.W;
       if (s.x > this.W) s.x = 0;
     });
@@ -435,29 +453,112 @@ export class CheckpointOverview {
     ctx.scale(this.dpr, this.dpr);
     ctx.imageSmoothingEnabled = true;
 
-    // 1. Courtyard concrete/asphalt backdrop tinted by story mood
-    if (this.mood === 'dawn') ctx.fillStyle = '#1d242d';
-    else if (this.mood === 'tank') ctx.fillStyle = '#26211d';
-    else ctx.fillStyle = '#1f231e';
+    const biome = this.posting?.id || 'valgravia_east';
+    const biomeGround = {
+      valgravia_east: { bg: '#1f231e', apron: '#2a2f28', road: '#282d26', pad: '#242922', wall: '#3d4339', wallHi: '#5d6557' },
+      ostrava_drava:  { bg: '#222b33', apron: '#32414f', road: '#2b343d', pad: '#2a343d', wall: '#4a5763', wallHi: '#8598a8' },
+      koldaria_port:  { bg: '#18242e', apron: '#153147', road: '#25313a', pad: '#202b33', wall: '#3c4a54', wallHi: '#6d8291' },
+      tarkistan_fort: { bg: '#3b2f1f', apron: '#544229', road: '#4a3b25', pad: '#453621', wall: '#705838', wallHi: '#a18258' },
+      brevia_bridge:  { bg: '#1f1d28', apron: '#2c2938', road: '#2b2a36', pad: '#262430', wall: '#494557', wallHi: '#746e87' },
+      solennya_peace: { bg: '#262f26', apron: '#354534', road: '#363c33', pad: '#31382e', wall: '#556151', wallHi: '#869680' }
+    }[biome] || { bg: '#1f231e', apron: '#2a2f28', road: '#282d26', pad: '#242922', wall: '#3d4339', wallHi: '#5d6557' };
+
+    // 1. Courtyard concrete/asphalt backdrop tinted by biome & story mood
+    if (biome === 'valgravia_east' && this.mood === 'dawn') ctx.fillStyle = '#1d242d';
+    else if (biome === 'valgravia_east' && this.mood === 'tank') ctx.fillStyle = '#26211d';
+    else ctx.fillStyle = biomeGround.bg;
     ctx.fillRect(0, 0, W, H);
 
-    // Upper concrete wall apron stretching edge-to-edge
-    ctx.fillStyle = this.mood === 'dawn' ? '#29323e' : '#2a2f28';
+    // Upper apron / horizon scenery specific to the active regional biome
+    ctx.fillStyle = biome === 'valgravia_east' && this.mood === 'dawn' ? '#29323e' : biomeGround.apron;
     ctx.fillRect(0, 0, W, 34);
     ctx.fillStyle = '#141713';
     ctx.fillRect(0, 34, W, 2);
 
-    // Main crossing road (West -> Booth #4 -> Barrier -> Valgravia East)
-    ctx.fillStyle = '#282d26';
+    if (biome === 'ostrava_drava') {
+      // Alpine mountain ridge & pine silhouettes along upper pass
+      ctx.fillStyle = '#475c6e';
+      ctx.beginPath();
+      ctx.moveTo(0, 34); ctx.lineTo(38, 8); ctx.lineTo(82, 34);
+      ctx.lineTo(136, 4); ctx.lineTo(192, 34); ctx.lineTo(240, 12); ctx.lineTo(284, 34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(235, 245, 255, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(38, 8); ctx.lineTo(26, 17); ctx.lineTo(50, 17); ctx.closePath();
+      ctx.moveTo(136, 4); ctx.lineTo(122, 16); ctx.lineTo(150, 16); ctx.closePath();
+      ctx.fill();
+      for (const px of [16, 62, 108, 176, 224]) {
+        ctx.fillStyle = '#1e3329';
+        ctx.beginPath();
+        ctx.moveTo(px, 16); ctx.lineTo(px - 6, 33); ctx.lineTo(px + 6, 33); ctx.closePath();
+        ctx.fill();
+      }
+    } else if (biome === 'koldaria_port') {
+      // Icy Baltic water ripples + wooden dock bollards along the pier
+      ctx.fillStyle = '#10273b';
+      ctx.fillRect(0, 0, 284, 24);
+      ctx.fillStyle = 'rgba(170, 220, 250, 0.22)';
+      for (let wx = 6; wx < 276; wx += 26) {
+        const shift = Math.sin(this.time * 1.4 + wx * 0.08) * 3;
+        ctx.fillRect(wx + shift, 8 + (wx % 11), 14, 1.5);
+      }
+      ctx.fillStyle = '#5c4631';
+      ctx.fillRect(0, 24, 284, 10);
+      ctx.fillStyle = '#2d3740';
+      for (let bx = 18; bx < 268; bx += 42) {
+        ctx.fillRect(bx, 26, 4, 4);
+      }
+    } else if (biome === 'tarkistan_fort') {
+      // Sun-baked adobe fortress crenellations & oasis palms
+      ctx.fillStyle = '#6b5333';
+      for (let cx = 4; cx < 276; cx += 20) {
+        ctx.fillRect(cx, 2, 12, 7);
+      }
+      for (const px of [36, 178, 412]) {
+        ctx.fillStyle = '#4f3820';
+        ctx.fillRect(px, 14, 3, 18);
+        ctx.fillStyle = '#3d6334';
+        ctx.beginPath();
+        ctx.ellipse(px - 4, 14, 6, 2.2, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(px + 6, 14, 6, 2.2, 0.3, 0, Math.PI * 2);
+        ctx.ellipse(px + 1, 11, 5, 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (biome === 'brevia_bridge') {
+      // Dark river canal flowing under the rail bridge + steel railway sleepers on East side
+      ctx.fillStyle = '#142030';
+      ctx.fillRect(298, 0, 26, H);
+      ctx.fillStyle = 'rgba(130, 175, 220, 0.16)';
+      for (let ry = 8; ry < H; ry += 20) {
+        const wy = (ry + this.time * 10) % H;
+        ctx.fillRect(302, wy, 14, 1.5);
+      }
+      ctx.fillStyle = '#3c394a';
+      ctx.fillRect(294, 58, 34, 38); // stone bridge span over canal
+    } else if (biome === 'solennya_peace') {
+      // Sunlit cypress & flowering trees along Peace Corridor
+      for (const tx of [24, 88, 162, 226]) {
+        ctx.fillStyle = '#473628';
+        ctx.fillRect(tx, 20, 3, 13);
+        ctx.fillStyle = tx % 4 === 0 ? '#5c824c' : '#c9889a';
+        ctx.beginPath();
+        ctx.arc(tx + 1.5, 16, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Main crossing road (West -> Booth -> Barrier -> East)
+    ctx.fillStyle = biomeGround.road;
     ctx.fillRect(0, 62, W, 30);
-    // Dashed golden center lane marks on Valgravia East Avenue
-    ctx.fillStyle = 'rgba(212, 170, 87, 0.3)';
+    // Dashed golden center lane marks on East Avenue
+    ctx.fillStyle = biome === 'solennya_peace' ? 'rgba(245, 225, 145, 0.42)' : 'rgba(212, 170, 87, 0.3)';
     for (let x = 310; x < W - 4; x += 16) {
       ctx.fillRect(x, 76, 8, 1.2);
     }
 
     // Zig-zag concrete queue pad (wide West side: x=8..252)
-    ctx.fillStyle = '#242922';
+    ctx.fillStyle = biomeGround.pad;
     ctx.fillRect(8, 98, 244, 64);
 
     // Warm glowing coal-barrel brazier on West waiting plaza
@@ -530,11 +631,11 @@ export class CheckpointOverview {
       ctx.fillRect(364, 142, 7, 2);
     }
 
-    // 3. Vertical Border Wall dividing West (x<284) & Valgravia East (x>294)
-    ctx.fillStyle = '#3d4339';
+    // 3. Vertical Border Wall dividing West (x<284) & East (x>294)
+    ctx.fillStyle = biomeGround.wall;
     ctx.fillRect(284, 0, 10, 60);
     ctx.fillRect(284, 94, 10, H - 94);
-    ctx.fillStyle = '#5d6557';
+    ctx.fillStyle = biomeGround.wallHi;
     ctx.fillRect(286, 0, 2, 60);
     ctx.fillRect(286, 94, 2, H - 94);
 
@@ -639,13 +740,43 @@ export class CheckpointOverview {
     ctx.closePath();
     ctx.fill();
 
-    // 7. Falling Winter Snow
-    ctx.fillStyle = 'rgba(235, 240, 232, 0.48)';
-    this.snow.forEach((s) => {
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, 0.85, 0, Math.PI * 2);
-      ctx.fill();
-    });
+    // 7. Biome-specific Weather Particles (snow / blizzard / sea mist / golden desert dust / rain / blossoms)
+    if (biome === 'tarkistan_fort') {
+      ctx.fillStyle = 'rgba(235, 195, 125, 0.36)';
+      this.snow.forEach((s) => {
+        ctx.fillRect(s.x, s.y, 2.8, 0.9);
+      });
+    } else if (biome === 'brevia_bridge') {
+      ctx.strokeStyle = 'rgba(175, 205, 235, 0.42)';
+      ctx.lineWidth = 0.8;
+      this.snow.forEach((s) => {
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(s.x - 1.2, s.y + 4.2);
+        ctx.stroke();
+      });
+    } else if (biome === 'solennya_peace') {
+      ctx.fillStyle = 'rgba(248, 198, 212, 0.58)';
+      this.snow.forEach((s) => {
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y, 1.3, 0.75, 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (biome === 'ostrava_drava') {
+      ctx.fillStyle = 'rgba(238, 247, 255, 0.68)';
+      this.snow.forEach((s) => {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 1.15, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else {
+      ctx.fillStyle = biome === 'koldaria_port' ? 'rgba(205, 230, 245, 0.42)' : 'rgba(235, 240, 232, 0.48)';
+      this.snow.forEach((s) => {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
     ctx.restore();
   }
 

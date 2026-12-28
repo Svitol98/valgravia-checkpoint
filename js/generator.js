@@ -198,7 +198,25 @@ export function generateTraveler(rules, options = {}) {
   const documents = [passport];
 
   let entryPermit = null;
-  if (isForeign && rules.requireEntryPermit) {
+  let diplomaticPass = null;
+  const isDiplomat =
+    isForeign &&
+    !spawnWanted &&
+    rules.allowDiplomatic &&
+    purpose !== 'WORK' &&
+    Math.random() < 0.11;
+
+  if (isDiplomat) {
+    diplomaticPass = {
+      type: 'diplomatic_pass',
+      nationId: nation.id,
+      nationName: nation.name,
+      name: fullName,
+      passportNo,
+      seal: pick(OFFICIAL_SEALS)
+    };
+    documents.push(diplomaticPass);
+  } else if (isForeign && rules.requireEntryPermit) {
     const enterBy = addDays(today, randInt(3, 60));
     entryPermit = {
       type: 'entry_permit',
@@ -313,6 +331,9 @@ export function generateTraveler(rules, options = {}) {
       'photo_mismatch',
       'sex_mismatch'
     ];
+    if (diplomaticPass) {
+      pool.push('forged_seal', 'forged_seal', 'permit_name_mismatch', 'permit_id_mismatch');
+    }
     if (entryPermit) {
       pool.push('missing_entry_permit', 'expired_permit', 'permit_id_mismatch', 'permit_name_mismatch');
       if (rules.strictSealCheck) pool.push('forged_seal');
@@ -376,19 +397,25 @@ export function generateTraveler(rules, options = {}) {
         break;
       }
       case 'permit_id_mismatch': {
-        entryPermit.passportNo = mutatePassportNumber(passportNo);
-        discrepancies.push({ type: chosen, reasonKey: 'disc_permit_id_mismatch', expectedAction: 'DENY' });
+        const target = entryPermit || diplomaticPass;
+        if (target) {
+          target.passportNo = mutatePassportNumber(passportNo);
+          discrepancies.push({ type: chosen, reasonKey: 'disc_permit_id_mismatch', expectedAction: 'DENY' });
+        }
         break;
       }
       case 'permit_name_mismatch': {
-        const altFirst = pick(sex === 'M' ? nation.firstNamesM : nation.firstNamesF);
-        const altLast = pick(nation.lastNames.filter((l) => l !== lastName));
-        entryPermit.name = `${altLast}, ${altFirst}`;
-        discrepancies.push({ type: chosen, reasonKey: 'disc_permit_name_mismatch', expectedAction: 'DENY' });
+        const target = entryPermit || diplomaticPass;
+        if (target) {
+          const altFirst = pick(sex === 'M' ? nation.firstNamesM : nation.firstNamesF);
+          const altLast = pick(nation.lastNames.filter((l) => l !== lastName));
+          target.name = `${altLast}, ${altFirst}`;
+          discrepancies.push({ type: chosen, reasonKey: 'disc_permit_name_mismatch', expectedAction: 'DENY' });
+        }
         break;
       }
       case 'forged_seal': {
-        const target = entryPermit || vaccineCert;
+        const target = diplomaticPass || entryPermit || vaccineCert;
         if (target) {
           target.seal = pick(FORGED_SEALS);
           discrepancies.push({ type: chosen, reasonKey: 'disc_forged_seal', expectedAction: 'DENY' });
@@ -713,6 +740,23 @@ export function evaluateInspectionPair(a, b, traveler, rules) {
     return isMatchWanted
       ? { status: 'mismatch', reasonKey: 'disc_wanted_criminal', type: 'wanted_criminal' }
       : { status: 'match' };
+  }
+
+  // 15. Fingerprint Card vs Booth Face / Passport Name / Passport Photo / Rulebook
+  if (
+    kinds === 'booth_face+fp_result' ||
+    kinds === 'fp_result+passport_name' ||
+    kinds === 'fp_result+passport_photo' ||
+    kinds === 'fp_result+rule_passport'
+  ) {
+    const fp = getByKind('fp_result');
+    if (fp.meta && fp.meta.matched === false) {
+      const wanted = traveler.isWanted || traveler.discrepancies.some((d) => d.type === 'wanted_criminal');
+      return wanted
+        ? { status: 'mismatch', reasonKey: 'disc_wanted_criminal', type: 'wanted_criminal' }
+        : { status: 'mismatch', reasonKey: 'disc_fp_mismatch', type: 'photo_mismatch' };
+    }
+    return { status: 'match' };
   }
 
   return { status: 'unrelated' };
