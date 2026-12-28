@@ -215,7 +215,7 @@ export class CheckpointOverview {
       skin: '#f0c7a2',
       hat: '#1a2330',
       phase: 0,
-      speed: 1.05,
+      speed: 0.54,
       walking: true,
       waypoints: [
         { x: 316, y: 76 },
