@@ -583,62 +583,224 @@ class SoundEngine {
     });
   }
 
-  // 6. Deliberate muffled analog intercom voice cadence
-  voiceBurst(basePitch = 140, count = 5) {
+  // 6. Natural 1982 Eastern-Bloc muffled intercom & booth speech synthesis
+  // Distinct acoustics for 'inspector' (close warm booth baritone), 'citizen' (through frosted glass grille,
+  // with male/female formant scaling), and 'supervisor' (stern gravelly low intercom voice).
+  voiceBurst(basePitch = 140, count = 4, speaker = 'citizen', text = '') {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const t = ctx.currentTime;
-    const totalDur = count * 0.13 + 0.14;
 
-    const hiss = ctx.createBufferSource();
-    hiss.buffer = this._noise(ctx, totalDur);
-    const hbp = ctx.createBiquadFilter();
-    hbp.type = 'bandpass';
-    hbp.frequency.value = 1450;
-    hbp.Q.value = 1.4;
-    const hg = ctx.createGain();
-    hg.gain.setValueAtTime(0.024, t);
-    hg.gain.exponentialRampToValueAtTime(0.001, t + totalDur - 0.02);
-    hiss.connect(hbp).connect(hg);
-    this._out(hg, 0.12);
-    hiss.start(t);
+    const isInspector = speaker === 'inspector';
+    const isSupervisor = speaker === 'supervisor';
+    const isFemale = !isInspector && !isSupervisor && basePitch >= 200;
+    const isQuestion = typeof text === 'string' && text.trim().endsWith('?');
+    const isExclaim = typeof text === 'string' && text.trim().endsWith('!');
 
-    const formants = [
-      [500, 1150], [420, 1700], [620, 1300], [370, 940], [490, 1480]
+    // Clamp pitch into realistic human speech ranges (avoid robotic/chipmunk extremes)
+    let f0Base;
+    if (isInspector) {
+      f0Base = 104 + Math.random() * 10;
+    } else if (isSupervisor) {
+      f0Base = 92 + Math.random() * 10;
+    } else if (isFemale) {
+      f0Base = 188 + ((basePitch - 200) / 120) * 42;
+    } else {
+      f0Base = 102 + ((Math.max(100, basePitch) - 100) / 100) * 34;
+    }
+
+    // Shared acoustic channel per speaker
+    const busIn = ctx.createGain();
+    busIn.gain.value = 1.0;
+
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = isInspector ? 130 : (isSupervisor ? 310 : 260);
+    hp.Q.value = 0.7;
+
+    const grillePeak = ctx.createBiquadFilter();
+    grillePeak.type = 'peaking';
+    grillePeak.frequency.value = isInspector ? 900 : (isFemale ? 1450 : 1180);
+    grillePeak.Q.value = 1.6;
+    grillePeak.gain.value = isInspector ? 2.0 : (isSupervisor ? 6.5 : 4.8);
+
+    const shaper = ctx.createWaveShaper();
+    const drive = isSupervisor ? 2.4 : (isInspector ? 1.35 : 1.75);
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i * 2) / 255 - 1;
+      curve[i] = Math.tanh(x * drive);
+    }
+    shaper.curve = curve;
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = isInspector ? 2250 : (isFemale ? 2750 : 2350);
+    lp.Q.value = 0.85;
+
+    const busOut = ctx.createGain();
+    busOut.gain.value = isInspector ? 0.24 : (isSupervisor ? 0.28 : 0.25);
+
+    busIn.connect(hp).connect(grillePeak).connect(shaper).connect(lp).connect(busOut);
+    this._out(busOut, isInspector ? 0.14 : 0.24);
+
+    // Build natural rhythmic Eastern-European syllable schedule (word groupings + micro-pause)
+    const totalSyl = Math.max(3, Math.min(6, count + 1));
+    const syllables = [];
+    let cursor = isInspector ? 0.01 : 0.025;
+    // Slavic-inspired vowel formant palette [F1, F2, F3] (dark back vowels + soft front vowels)
+    const vowelBank = [
+      [520, 1020, 2380], // dark 'a/o'
+      [410, 880,  2280], // deep 'o/u'
+      [580, 1180, 2440], // open 'a'
+      [460, 1520, 2500], // Slav 'e'
+      [340, 1880, 2650], // soft 'i/y'
+      [380, 1280, 2360]  // central 'ɨ'
     ];
+    const formantScale = isFemale ? 1.18 : (isSupervisor ? 0.94 : 1.0);
 
-    for (let i = 0; i < count; i++) {
-      const st = t + i * 0.128 + Math.random() * 0.02;
-      const dur = 0.105;
-      const pitch = Math.max(78, basePitch * (0.9 + Math.random() * 0.18));
-      const [f1Freq, f2Freq] = formants[Math.floor(Math.random() * formants.length)];
+    for (let i = 0; i < totalSyl; i++) {
+      const isLast = i === totalSyl - 1;
+      const isStress = i === 1 || (isLast && (isQuestion || isExclaim));
+      const dur = (isStress ? 0.115 : 0.082) + Math.random() * 0.028;
+      const v1 = vowelBank[Math.floor(Math.random() * vowelBank.length)];
+      const v2 = vowelBank[Math.floor(Math.random() * vowelBank.length)];
 
-      const osc = ctx.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(pitch, st);
-      osc.frequency.linearRampToValueAtTime(pitch * (0.93 + Math.random() * 0.1), st + dur);
+      // Natural sentence pitch contour
+      const progress = i / Math.max(1, totalSyl - 1);
+      let pStart = f0Base * (1.04 - progress * 0.12 + (Math.random() - 0.5) * 0.06);
+      let pEnd = pStart * 0.94;
+      if (isStress) pStart *= 1.09;
+      if (isLast && isQuestion) {
+        pEnd = pStart * 1.24;
+      } else if (isLast && isExclaim) {
+        pStart *= 1.12;
+        pEnd = pStart * 0.78;
+      } else if (isLast) {
+        pEnd = pStart * 0.82;
+      }
 
+      syllables.push({
+        start: cursor,
+        dur,
+        pStart,
+        pEnd,
+        f1Start: v1[0] * formantScale,
+        f1End: (v1[0] * 0.7 + v2[0] * 0.3) * formantScale,
+        f2Start: v1[1] * formantScale,
+        f2End: (v1[1] * 0.7 + v2[1] * 0.3) * formantScale,
+        f3: v1[2] * formantScale,
+        amp: isStress ? 0.92 : 0.68,
+        hasCons: i === 0 || Math.random() < 0.65,
+        consFreq: [1550, 2100, 2650][Math.floor(Math.random() * 3)] * (isFemale ? 1.12 : 1.0)
+      });
+
+      // Tiny natural gap between words mid-phrase
+      const wordBreak = (i === 1 && totalSyl >= 4) || (i === 3 && totalSyl >= 6) ? 0.068 : 0.022;
+      cursor += dur + wordBreak + Math.random() * 0.014;
+    }
+
+    const totalDur = cursor + 0.08;
+
+    // Subtle booth intercom air bed for external speakers (citizens & supervisor behind glass)
+    if (!isInspector) {
+      const air = ctx.createBufferSource();
+      air.buffer = this._noise(ctx, totalDur);
+      const abp = ctx.createBiquadFilter();
+      abp.type = 'bandpass';
+      abp.frequency.value = 1450;
+      abp.Q.value = 1.4;
+      const ag = ctx.createGain();
+      ag.gain.setValueAtTime(0.001, t);
+      ag.gain.linearRampToValueAtTime(isSupervisor ? 0.055 : 0.032, t + 0.02);
+      ag.gain.setValueAtTime(isSupervisor ? 0.045 : 0.026, t + totalDur - 0.04);
+      ag.gain.exponentialRampToValueAtTime(0.001, t + totalDur);
+      air.connect(abp).connect(ag).connect(busIn);
+      air.start(t);
+    }
+
+    syllables.forEach((syl) => {
+      const st = t + syl.start;
+      const en = st + syl.dur;
+
+      // Soft Slavic consonant onset ('sh'/'v'/'k'/'d')
+      if (syl.hasCons) {
+        const cDur = 0.024 + Math.random() * 0.014;
+        const cb = ctx.createBufferSource();
+        cb.buffer = this._noise(ctx, cDur + 0.008);
+        const cbp = ctx.createBiquadFilter();
+        cbp.type = 'bandpass';
+        cbp.frequency.value = syl.consFreq;
+        cbp.Q.value = 2.0;
+        const cg = ctx.createGain();
+        const cStart = Math.max(t, st - cDur * 0.65);
+        cg.gain.setValueAtTime(0.001, cStart);
+        cg.gain.linearRampToValueAtTime(isSupervisor ? 0.28 : 0.2, cStart + cDur * 0.35);
+        cg.gain.exponentialRampToValueAtTime(0.001, cStart + cDur);
+        cb.connect(cbp).connect(cg).connect(busIn);
+        cb.start(cStart);
+      }
+
+      // Dual detuned glottal oscillators + light breath aspiration
+      const osc1 = ctx.createOscillator();
+      osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(syl.pStart, st);
+      osc1.frequency.linearRampToValueAtTime(syl.pEnd, en);
+
+      const osc2 = ctx.createOscillator();
+      osc2.type = 'sawtooth';
+      osc2.frequency.setValueAtTime(syl.pStart * 1.007, st);
+      osc2.frequency.linearRampToValueAtTime(syl.pEnd * 1.006, en);
+
+      const asp = ctx.createBufferSource();
+      asp.buffer = this._noise(ctx, syl.dur + 0.015);
+      const aspG = ctx.createGain();
+      aspG.gain.value = isFemale ? 0.22 : 0.14;
+
+      const glot = ctx.createGain();
+      glot.gain.setValueAtTime(0.001, st);
+      glot.gain.linearRampToValueAtTime(syl.amp, st + 0.018);
+      glot.gain.setValueAtTime(syl.amp * 0.85, Math.max(st + 0.022, en - 0.024));
+      glot.gain.exponentialRampToValueAtTime(0.001, en + 0.012);
+
+      osc1.connect(glot);
+      osc2.connect(glot);
+      asp.connect(aspG).connect(glot);
+
+      // 3 parallel gliding vocal tract formants (F1, F2, F3)
       const f1 = ctx.createBiquadFilter();
       f1.type = 'bandpass';
-      f1.frequency.value = f1Freq;
-      f1.Q.value = 5.0;
+      f1.frequency.setValueAtTime(syl.f1Start, st);
+      f1.frequency.linearRampToValueAtTime(syl.f1End, en);
+      f1.Q.value = 5.2;
+      const g1 = ctx.createGain();
+      g1.gain.value = 1.0;
 
       const f2 = ctx.createBiquadFilter();
       f2.type = 'bandpass';
-      f2.frequency.value = f2Freq;
-      f2.Q.value = 6.0;
+      f2.frequency.setValueAtTime(syl.f2Start, st);
+      f2.frequency.linearRampToValueAtTime(syl.f2End, en);
+      f2.Q.value = 6.8;
+      const g2 = ctx.createGain();
+      g2.gain.value = 0.68;
 
-      const env = ctx.createGain();
-      env.gain.setValueAtTime(0.001, st);
-      env.gain.linearRampToValueAtTime(0.22, st + 0.022);
-      env.gain.exponentialRampToValueAtTime(0.001, st + dur);
+      const f3 = ctx.createBiquadFilter();
+      f3.type = 'bandpass';
+      f3.frequency.setValueAtTime(syl.f3, st);
+      f3.Q.value = 8.5;
+      const g3 = ctx.createGain();
+      g3.gain.value = 0.3;
 
-      osc.connect(f1).connect(env);
-      osc.connect(f2).connect(env);
-      this._out(env, 0.25);
-      osc.start(st);
-      osc.stop(st + dur + 0.015);
-    }
+      glot.connect(f1).connect(g1).connect(busIn);
+      glot.connect(f2).connect(g2).connect(busIn);
+      glot.connect(f3).connect(g3).connect(busIn);
+
+      osc1.start(st);
+      osc2.start(st);
+      asp.start(st);
+      osc1.stop(en + 0.018);
+      osc2.stop(en + 0.018);
+    });
   }
 
   // 7. Inspect select

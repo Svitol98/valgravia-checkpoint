@@ -648,14 +648,15 @@ export class UIController {
     }
     speechEl.appendChild(line);
 
-    // Keep transcript neat (last 6 exchanges) and auto-scroll to newest line
-    while (speechEl.children.length > 6) {
+    // Keep transcript neat (last 10 exchanges) and auto-scroll to newest line
+    while (speechEl.children.length > 10) {
       speechEl.removeChild(speechEl.firstChild);
     }
     speechEl.scrollTop = speechEl.scrollHeight;
 
     if (pitch > 0) {
-      audio.voiceBurst(pitch, Math.min(4, Math.max(2, Math.floor(text.length / 22))));
+      const sylCount = Math.min(5, Math.max(2, Math.floor(text.length / 20)));
+      audio.voiceBurst(pitch, sylCount, speaker, text);
     }
   }
 
