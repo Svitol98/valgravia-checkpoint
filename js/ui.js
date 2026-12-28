@@ -630,13 +630,14 @@ export class UIController {
   }
 
   clearDialogue() {
+    audio.stopVoice();
     const speechEl = document.getElementById('booth-speech');
     if (speechEl) speechEl.innerHTML = '';
   }
 
   addDialogue(speaker, text, pitch = 0) {
     const speechEl = document.getElementById('booth-speech');
-    if (!speechEl || !text) return;
+    if (!speechEl || !text) return 0;
 
     // Remove pure system hint lines once real conversation starts
     if (speaker !== 'system') {
@@ -667,9 +668,10 @@ export class UIController {
     speechEl.scrollTop = speechEl.scrollHeight;
 
     if (pitch > 0) {
-      const sylCount = Math.min(5, Math.max(2, Math.floor(text.length / 20)));
-      audio.voiceBurst(pitch, sylCount, speaker, text);
+      const approxSyl = Math.max(2, Math.round(text.length / 4));
+      return audio.voiceBurst(pitch, approxSyl, speaker, text) || 0;
     }
+    return 0;
   }
 
   setSpeech(text, pitch = 180, speaker = 'citizen') {

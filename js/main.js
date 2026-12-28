@@ -781,7 +781,7 @@ function callNextTraveler() {
 
   // Animate the citizen physically walking into the booth window (natural pace)
   ui.clearDialogue();
-  ui.addDialogue('inspector', isSupervisor ? t('inspGreetSupervisor') : t('inspCallNext'), 108);
+  const callDur = ui.addDialogue('inspector', isSupervisor ? t('inspGreetSupervisor') : t('inspCallNext'), 108);
   ui.renderBooth(traveler, state, '', 'walk-in');
   ui.renderHUD(state);
 
@@ -789,7 +789,7 @@ function callNextTraveler() {
     isTransitioning = false;
     if (state?.currentTraveler !== traveler) return;
     const spk = traveler.storyId?.startsWith('supervisor_') ? 'supervisor' : 'citizen';
-    ui.addDialogue(spk, greeting, traveler.voicePitch);
+    const greetDur = ui.addDialogue(spk, greeting, traveler.voicePitch);
     desk.renderDocuments(traveler);
     if (traveler.storySecondLine) {
       const second = traveler.storySecondLine[getLang()] || traveler.storySecondLine.it;
@@ -797,7 +797,7 @@ function callNextTraveler() {
         if (state?.currentTraveler === traveler) {
           ui.addDialogue(spk, second, traveler.voicePitch);
         }
-      }, 1150);
+      }, Math.max(1150, greetDur + 260));
     } else if (!traveler.storyId && !traveler.isMilo && !traveler.isPlea && Math.random() < 0.72) {
       // Spontaneous human life-story small talk (500 gender- & age-coherent 1982 stories, zero repeats until exhausted!)
       const stories = getLifeStories(getLang());
@@ -840,15 +840,15 @@ function callNextTraveler() {
           if (isWarm) {
             ui.setBoothMood(traveler, 'happy');
           }
-          ui.addDialogue('citizen', citLine, traveler.voicePitch);
+          const storyDur = ui.addDialogue('citizen', citLine, traveler.voicePitch);
           setTimeout(() => {
             if (state?.currentTraveler !== traveler || isPaused) return;
             ui.addDialogue('inspector', applyGender(inspReply, sex), 108);
-          }, 1350);
-        }, 1650);
+          }, Math.max(1350, storyDur + 260));
+        }, Math.max(1650, greetDur + 420));
       }
     }
-  }, 1050);
+  }, Math.max(1050, callDur + 140));
 }
 
 function confrontDiscrepancy(tr, discType, isFollowUp = false) {
@@ -857,16 +857,17 @@ function confrontDiscrepancy(tr, discType, isFollowUp = false) {
   tr.interrogated = true;
   ui.setBoothMood(tr, 'nervous');
 
+  let inspDur = 0;
   if (!isFollowUp) {
     tr.confrontedDiscrepancies.add(discType);
     const inspKey = `inspConfront_${discType}`;
     const inspLine = applyGender(t(inspKey) !== inspKey ? t(inspKey) : t('inspConfrontGeneric'), tr.trueSex);
-    ui.addDialogue('inspector', inspLine, 108);
+    inspDur = ui.addDialogue('inspector', inspLine, 108);
   } else {
     const pressLines = t('inspPressHarder');
     const idx = (tr.pressCount || 0) % pressLines.length;
     tr.pressCount = (tr.pressCount || 0) + 1;
-    ui.addDialogue('inspector', applyGender(pressLines[idx], tr.trueSex), 108);
+    inspDur = ui.addDialogue('inspector', applyGender(pressLines[idx], tr.trueSex), 108);
   }
 
   setTimeout(() => {
@@ -895,7 +896,7 @@ function confrontDiscrepancy(tr, discType, isFollowUp = false) {
       const replyLine = applyGender(t(replyKey) !== replyKey ? t(replyKey) : pickRandom(t('interrogateExcuses')), tr.trueSex);
       ui.addDialogue('citizen', replyLine, tr.voicePitch);
     }
-  }, 460);
+  }, Math.max(560, inspDur + 180));
 }
 
 function interrogateTraveler() {
@@ -911,12 +912,12 @@ function interrogateTraveler() {
   }
 
   if (tr.discrepancies.length === 0) {
-    ui.addDialogue('inspector', t('inspCheckValid'), 108);
+    const askDur = ui.addDialogue('inspector', t('inspCheckValid'), 108);
     setTimeout(() => {
       if (state?.currentTraveler === tr) {
         ui.addDialogue('citizen', t('interrogateDefaultValid'), tr.voicePitch);
       }
-    }, 320);
+    }, Math.max(480, askDur + 160));
     return;
   }
 
@@ -959,7 +960,7 @@ function askMissingDocument() {
     const doc = tr.pocketDocs.shift();
     const mType = missingTypeMap[doc.type];
     const askKey = mType ? `inspAskDoc_${mType}` : 'inspAskDocGeneric';
-    ui.addDialogue('inspector', t(askKey), 108);
+    const askDur = ui.addDialogue('inspector', t(askKey), 108);
 
     tr.documents.push(doc);
     if (mType) {
@@ -973,7 +974,7 @@ function askMissingDocument() {
       desk.addDocument(doc);
       ui.addDialogue('citizen', t('askDocHanded', { doc: docLabel }), tr.voicePitch);
       ui.showFloatingFeedback(t('toastDocHanded', { doc: docLabel }), 'info');
-    }, 340);
+    }, Math.max(480, askDur + 160));
     return;
   }
 
@@ -981,7 +982,7 @@ function askMissingDocument() {
   const missingDisc = tr.discrepancies.find((d) => d.type.startsWith('missing_'));
   if (missingDisc) {
     const askKey = `inspAskDoc_${missingDisc.type}`;
-    ui.addDialogue('inspector', t(askKey) !== askKey ? t(askKey) : t('inspAskDocGeneric'), 108);
+    const askDur = ui.addDialogue('inspector', t(askKey) !== askKey ? t(askKey) : t('inspAskDocGeneric'), 108);
     setTimeout(() => {
       if (state?.currentTraveler !== tr) return;
       ui.setBoothMood(tr, 'nervous');
@@ -991,17 +992,17 @@ function askMissingDocument() {
         tr.bribeOffered = true;
         ui.updateBribeBar(tr);
       }
-    }, 340);
+    }, Math.max(480, askDur + 160));
     return;
   }
 
   // Case 3: No required documents are missing
-  ui.addDialogue('inspector', t('inspAskDocGeneric'), 108);
+  const askDur = ui.addDialogue('inspector', t('inspAskDocGeneric'), 108);
   setTimeout(() => {
     if (state?.currentTraveler === tr) {
       ui.addDialogue('citizen', t('askDocAllPresent'), tr.voicePitch);
     }
-  }, 300);
+  }, Math.max(450, askDur + 160));
 }
 
 function acceptBribe() {
@@ -1341,7 +1342,7 @@ function resolveTraveler(decision) {
   state.currentTraveler = null;
   isTransitioning = true;
   desk.clearDesk();
-  ui.addDialogue('inspector', inspLine1, 108);
+  const d1 = ui.addDialogue('inspector', inspLine1, 108);
   document.getElementById('btn-next').disabled = true;
   document.getElementById('btn-return').disabled = true;
   document.getElementById('btn-interrogate').disabled = true;
@@ -1363,17 +1364,18 @@ function resolveTraveler(decision) {
     }, clearDelay);
   }
 
-  // Beat 1: Citizen/Supervisor responds naturally while still at the window (or yelling behind shutter)
+  // Beat 1: Citizen/Supervisor responds naturally right after Inspector finishes speaking
   setTimeout(() => {
     if (!state || state.gameOver) return;
-    ui.addDialogue(replySpeaker, citizenReply, tr.voicePitch);
+    const d2 = ui.addDialogue(replySpeaker, citizenReply, tr.voicePitch);
 
-    // Beat 2: Inspector delivers closing retort (extra reading time for key story characters!)
-    const nextDelay = storyConv ? 1550 : (inspClosing ? 1150 : 1200);
+    // Beat 2: Inspector delivers closing retort after Citizen finishes speaking
+    const nextDelay = Math.max(storyConv ? 1550 : (inspClosing ? 1150 : 1200), d2 + 240);
     setTimeout(() => {
       if (!state || state.gameOver) return;
+      let d3 = 0;
       if (inspClosing) {
-        ui.addDialogue('inspector', inspClosing, 108);
+        d3 = ui.addDialogue('inspector', inspClosing, 108);
       }
 
       const finishTransition = () => {
@@ -1404,17 +1406,18 @@ function resolveTraveler(decision) {
 
       if (decision === 'DETAIN') {
         // Citizen already hauled away behind the steel shutter — no ghost walk-out needed!
-        setTimeout(finishTransition, storyConv ? 950 : 520);
+        setTimeout(finishTransition, Math.max(storyConv ? 950 : 520, d3 > 0 ? d3 + 180 : 0));
       } else {
+        const baseWalkWait = storyConv ? 1150 : (inspClosing ? 720 : 0);
         setTimeout(() => {
           if (!state || state.gameOver) return;
           overview.onDecision(decision);
           ui.playExitAnimation(decision);
           setTimeout(finishTransition, 1550);
-        }, storyConv ? 1150 : (inspClosing ? 720 : 0));
+        }, Math.max(baseWalkWait, d3 > 0 ? d3 + 180 : 0));
       }
     }, nextDelay);
-  }, 880);
+  }, Math.max(880, d1 + 200));
 
   // Update high-score records
   if (state.mode === 'endless') {

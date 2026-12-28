@@ -18,6 +18,7 @@ class SoundEngine {
     this.musicTimer = null;
     this.musicStep = 0;
 
+    this.activeVoice = null;
     this.suspended = false;
 
     this._bindIOSUnlock();
@@ -55,6 +56,7 @@ class SoundEngine {
       this.masterGain.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.03);
     }
     if (this.muted) {
+      this.stopVoice();
       this._stopAmbienceNodes();
       this._stopMusicLoop();
     } else if (!this.suspended) {
@@ -66,11 +68,35 @@ class SoundEngine {
   setSuspended(paused) {
     this.suspended = !!paused;
     if (this.suspended) {
+      this.stopVoice();
       this._stopAmbienceNodes();
       this._stopMusicLoop();
     } else if (!this.muted) {
       if (this.ambienceOn) this._startAmbienceNodes();
       if (this.musicOn) this._startMusicLoop();
+    }
+  }
+
+  stopVoice() {
+    if (!this.activeVoice || !this.ctx) {
+      this.activeVoice = null;
+      return;
+    }
+    const prev = this.activeVoice;
+    this.activeVoice = null;
+    const now = this.ctx.currentTime;
+    try {
+      prev.busOut.gain.cancelScheduledValues(now);
+      prev.busOut.gain.setValueAtTime(Math.max(0.001, prev.busOut.gain.value || 0.22), now);
+      prev.busOut.gain.exponentialRampToValueAtTime(0.0008, now + 0.035);
+      setTimeout(() => {
+        prev.sources.forEach((s) => {
+          try { s.stop(); } catch { /* already stopped */ }
+        });
+        try { prev.busOut.disconnect(); } catch { /* ignore */ }
+      }, 55);
+    } catch {
+      // ignore cleanup errors
     }
   }
 
@@ -584,30 +610,237 @@ class SoundEngine {
   }
 
   // 6. Natural 1982 Eastern-Bloc muffled intercom & booth speech synthesis
-  // Distinct acoustics for 'inspector' (close warm booth baritone), 'citizen' (through frosted glass grille,
-  // with male/female formant scaling), and 'supervisor' (stern gravelly low intercom voice).
+  // Dynamically scales duration, word rhythm, vowel formants, and breath pauses to the exact message length!
+  // Returns the spoken utterance duration in milliseconds.
   voiceBurst(basePitch = 140, count = 4, speaker = 'citizen', text = '') {
-    const ctx = this._ensureCtx();
-    if (!ctx) return;
-    const t = ctx.currentTime;
+    // Estimate realistic speech duration even when muted so dialogue pacing stays consistent
+    const rawStr = typeof text === 'string' ? text : '';
+    const cleaned = rawStr.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim() || rawStr.trim();
+
+    // Parse words, vowel groups, and punctuation into natural syllable units
+    const vowelMap = {
+      a: [565, 1140, 2420],
+      o: [455, 920,  2320],
+      u: [370, 820,  2260],
+      e: [465, 1540, 2500],
+      i: [335, 1890, 2650],
+      y: [365, 1420, 2410]
+    };
+    const fallbackVowels = [
+      [520, 1020, 2380],
+      [430, 900,  2300],
+      [465, 1520, 2500],
+      [350, 1840, 2620]
+    ];
+    const normVowel = (grp) => {
+      const ch = (grp || 'a')[0].toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      return vowelMap[ch] || vowelMap.a;
+    };
+
+    const rawUnits = [];
+    if (cleaned.length > 0) {
+      const tokens = cleaned.split(/\s+/).filter(Boolean);
+      tokens.forEach((tok) => {
+        const isEllipsis = /(\.\.\.|…)+["'»)]*$/.test(tok);
+        const isQ = /\?+["'»)]*$/.test(tok);
+        const isEx = !isQ && /!+["'»)]*$/.test(tok);
+        const isDot = !isEllipsis && !isQ && !isEx && /\.+["'»)]*$/.test(tok);
+        const isComma = !isEllipsis && !isQ && !isEx && !isDot && /[,;:—–•]+["'»)]*$/.test(tok);
+
+        const bare = tok.replace(/[^a-zA-ZàèéìòóùáíúÀÈÉÌÒÓÙÁÍÚyY0-9]/g, '');
+        if (!bare) {
+          // Standalone bullet or dash adds a natural clause pause to the preceding syllable
+          if (rawUnits.length > 0) {
+            rawUnits[rawUnits.length - 1].pauseAfter = Math.max(rawUnits[rawUnits.length - 1].pauseAfter, 0.13);
+            rawUnits[rawUnits.length - 1].clauseEnd = 'comma';
+          }
+          return;
+        }
+
+        let vGroups;
+        if (/^\d+$/.test(bare)) {
+          const n = Math.min(3, Math.max(1, bare.length <= 2 ? 2 : 3));
+          vGroups = Array.from({ length: n }, (_, k) => ['o', 'a', 'e'][k % 3]);
+        } else {
+          const m = bare.match(/[aeiouyàèéìòóùáíú]+/gi);
+          vGroups = m && m.length > 0 ? m.slice(0, 4) : ['e'];
+        }
+
+        const hasPunct = isEllipsis || isQ || isEx || isDot || isComma;
+        const isClitic = bare.length <= 2 && vGroups.length === 1 && !hasPunct;
+        const stressIdx = vGroups.length >= 2 ? vGroups.length - 2 : (isClitic ? -1 : 0);
+
+        vGroups.forEach((vg, idx) => {
+          const isWordEnd = idx === vGroups.length - 1;
+          let pauseAfter = 0.014;
+          let clauseEnd = null;
+          if (isWordEnd) {
+            if (isEllipsis) { pauseAfter = 0.21; clauseEnd = 'ellipsis'; }
+            else if (isQ)   { pauseAfter = 0.19; clauseEnd = 'question'; }
+            else if (isEx)  { pauseAfter = 0.18; clauseEnd = 'exclaim'; }
+            else if (isDot) { pauseAfter = 0.18; clauseEnd = 'period'; }
+            else if (isComma) { pauseAfter = 0.125; clauseEnd = 'comma'; }
+            else if (isClitic) { pauseAfter = 0.016; }
+            else { pauseAfter = 0.046; }
+          }
+
+          rawUnits.push({
+            vFormant: normVowel(vg),
+            stressed: idx === stressIdx,
+            clitic: isClitic,
+            wordStart: idx === 0,
+            pauseAfter,
+            clauseEnd
+          });
+        });
+      });
+    }
+
+    if (rawUnits.length === 0) {
+      const n = Math.max(2, Math.min(8, count));
+      for (let i = 0; i < n; i++) {
+        rawUnits.push({
+          vFormant: fallbackVowels[i % fallbackVowels.length],
+          stressed: i % 2 === 0,
+          clitic: false,
+          wordStart: i % 2 === 0,
+          pauseAfter: i % 2 === 1 ? 0.045 : 0.015,
+          clauseEnd: i === n - 1 ? 'period' : null
+        });
+      }
+    } else if (rawUnits.length === 1) {
+      // Give single-syllable interjections ("Sì!", "No!", "Eh?") a natural 2-part vocal glide
+      const only = rawUnits[0];
+      rawUnits.unshift({
+        vFormant: only.vFormant,
+        stressed: true,
+        clitic: false,
+        wordStart: true,
+        pauseAfter: 0.01,
+        clauseEnd: null
+      });
+    }
+
+    // Cap very long paragraphs smoothly at 36 syllables while preserving clause endings & final inflection
+    let units = rawUnits;
+    const MAX_SYL = 36;
+    if (rawUnits.length > MAX_SYL) {
+      const sampled = [];
+      for (let i = 0; i < MAX_SYL - 1; i++) {
+        const srcIdx = Math.min(rawUnits.length - 2, Math.round((i * (rawUnits.length - 1)) / (MAX_SYL - 1)));
+        const u = { ...rawUnits[srcIdx] };
+        // Carry over any clause pause skipped between samples
+        const nextSrcIdx = Math.min(rawUnits.length - 1, Math.round(((i + 1) * (rawUnits.length - 1)) / (MAX_SYL - 1)));
+        for (let k = srcIdx; k < nextSrcIdx; k++) {
+          if (rawUnits[k].clauseEnd) {
+            u.clauseEnd = rawUnits[k].clauseEnd;
+            u.pauseAfter = Math.max(u.pauseAfter, rawUnits[k].pauseAfter);
+          }
+        }
+        sampled.push(u);
+      }
+      sampled.push({ ...rawUnits[rawUnits.length - 1] });
+      units = sampled;
+    }
+
+    // Natural conversational tempo: short 1-2 word replies are deliberate; long multi-clause stories flow briskly
+    const totalSyl = units.length;
+    const pace = totalSyl <= 5 ? 1.02 : totalSyl <= 14 ? 0.91 : totalSyl <= 24 ? 0.83 : 0.77;
+
+    // Group units into clauses so pitch resets naturally after each period / question / comma
+    let clauseIdx = 0;
+    const clauseCounts = [0];
+    units.forEach((u) => {
+      u.clauseIdx = clauseIdx;
+      clauseCounts[clauseIdx] = (clauseCounts[clauseIdx] || 0) + 1;
+      if (u.clauseEnd) {
+        clauseIdx++;
+        clauseCounts[clauseIdx] = 0;
+      }
+    });
 
     const isInspector = speaker === 'inspector';
     const isSupervisor = speaker === 'supervisor';
     const isFemale = !isInspector && !isSupervisor && basePitch >= 200;
-    const isQuestion = typeof text === 'string' && text.trim().endsWith('?');
-    const isExclaim = typeof text === 'string' && text.trim().endsWith('!');
 
-    // Clamp pitch into realistic human speech ranges (avoid robotic/chipmunk extremes)
     let f0Base;
     if (isInspector) {
-      f0Base = 104 + Math.random() * 10;
+      f0Base = 104 + Math.random() * 8;
     } else if (isSupervisor) {
-      f0Base = 92 + Math.random() * 10;
+      f0Base = 92 + Math.random() * 8;
     } else if (isFemale) {
       f0Base = 188 + ((basePitch - 200) / 120) * 42;
     } else {
       f0Base = 102 + ((Math.max(100, basePitch) - 100) / 100) * 34;
     }
+
+    const formantScale = isFemale ? 1.18 : (isSupervisor ? 0.94 : 1.0);
+    const syllables = [];
+    let cursor = isInspector ? 0.012 : 0.024;
+    const seenInClause = {};
+
+    for (let i = 0; i < totalSyl; i++) {
+      const u = units[i];
+      const cIdx = u.clauseIdx;
+      const posInClause = seenInClause[cIdx] || 0;
+      seenInClause[cIdx] = posInClause + 1;
+      const cLen = Math.max(1, clauseCounts[cIdx] || 1);
+      const clauseProgress = posInClause / Math.max(1, cLen - 1);
+
+      const baseDur = u.clitic ? 0.060 : (u.stressed ? 0.106 : 0.076);
+      const dur = (baseDur + Math.random() * 0.018) * pace;
+      const v1 = u.vFormant;
+      const nextU = units[Math.min(totalSyl - 1, i + 1)];
+      const v2 = nextU ? nextU.vFormant : v1;
+
+      // Clause-level pitch declination + word stress + punctuation intonation
+      let pStart = f0Base * (1.05 - clauseProgress * 0.13 + (Math.random() - 0.5) * 0.045);
+      let pEnd = pStart * 0.95;
+      if (u.stressed) {
+        pStart *= 1.08;
+        pEnd = pStart * 0.96;
+      }
+      if (u.clauseEnd === 'question') {
+        pEnd = pStart * 1.24;
+      } else if (u.clauseEnd === 'exclaim') {
+        pStart *= 1.12;
+        pEnd = pStart * 0.79;
+      } else if (u.clauseEnd === 'comma') {
+        pEnd = pStart * 1.05; // continuation rise at comma
+      } else if (u.clauseEnd === 'period' || u.clauseEnd === 'ellipsis' || i === totalSyl - 1) {
+        pEnd = pStart * 0.83;
+      }
+
+      syllables.push({
+        start: cursor,
+        dur,
+        pStart,
+        pEnd,
+        f1Start: v1[0] * formantScale,
+        f1End: (v1[0] * 0.72 + v2[0] * 0.28) * formantScale,
+        f2Start: v1[1] * formantScale,
+        f2End: (v1[1] * 0.72 + v2[1] * 0.28) * formantScale,
+        f3: v1[2] * formantScale,
+        amp: u.stressed ? 0.92 : (u.clitic ? 0.56 : 0.70),
+        hasCons: u.wordStart ? (Math.random() < 0.82) : (Math.random() < 0.38),
+        consFreq: [1550, 2100, 2650][Math.floor(Math.random() * 3)] * (isFemale ? 1.12 : 1.0)
+      });
+
+      const gap = (i === totalSyl - 1 ? 0.02 : u.pauseAfter) * pace;
+      cursor += dur + gap + Math.random() * 0.008;
+    }
+
+    const totalDur = cursor + 0.06;
+    const estMs = Math.round(totalDur * 1000);
+
+    const ctx = this._ensureCtx();
+    if (!ctx) return estMs;
+
+    // Cleanly stop any prior voice line still speaking so two voices never overlap
+    this.stopVoice();
+    const t = ctx.currentTime;
+    const trackedSources = [];
 
     // Shared acoustic channel per speaker
     const busIn = ctx.createGain();
@@ -644,64 +877,6 @@ class SoundEngine {
     busIn.connect(hp).connect(grillePeak).connect(shaper).connect(lp).connect(busOut);
     this._out(busOut, isInspector ? 0.14 : 0.24);
 
-    // Build natural rhythmic Eastern-European syllable schedule (word groupings + micro-pause)
-    const totalSyl = Math.max(3, Math.min(6, count + 1));
-    const syllables = [];
-    let cursor = isInspector ? 0.01 : 0.025;
-    // Slavic-inspired vowel formant palette [F1, F2, F3] (dark back vowels + soft front vowels)
-    const vowelBank = [
-      [520, 1020, 2380], // dark 'a/o'
-      [410, 880,  2280], // deep 'o/u'
-      [580, 1180, 2440], // open 'a'
-      [460, 1520, 2500], // Slav 'e'
-      [340, 1880, 2650], // soft 'i/y'
-      [380, 1280, 2360]  // central 'ɨ'
-    ];
-    const formantScale = isFemale ? 1.18 : (isSupervisor ? 0.94 : 1.0);
-
-    for (let i = 0; i < totalSyl; i++) {
-      const isLast = i === totalSyl - 1;
-      const isStress = i === 1 || (isLast && (isQuestion || isExclaim));
-      const dur = (isStress ? 0.115 : 0.082) + Math.random() * 0.028;
-      const v1 = vowelBank[Math.floor(Math.random() * vowelBank.length)];
-      const v2 = vowelBank[Math.floor(Math.random() * vowelBank.length)];
-
-      // Natural sentence pitch contour
-      const progress = i / Math.max(1, totalSyl - 1);
-      let pStart = f0Base * (1.04 - progress * 0.12 + (Math.random() - 0.5) * 0.06);
-      let pEnd = pStart * 0.94;
-      if (isStress) pStart *= 1.09;
-      if (isLast && isQuestion) {
-        pEnd = pStart * 1.24;
-      } else if (isLast && isExclaim) {
-        pStart *= 1.12;
-        pEnd = pStart * 0.78;
-      } else if (isLast) {
-        pEnd = pStart * 0.82;
-      }
-
-      syllables.push({
-        start: cursor,
-        dur,
-        pStart,
-        pEnd,
-        f1Start: v1[0] * formantScale,
-        f1End: (v1[0] * 0.7 + v2[0] * 0.3) * formantScale,
-        f2Start: v1[1] * formantScale,
-        f2End: (v1[1] * 0.7 + v2[1] * 0.3) * formantScale,
-        f3: v1[2] * formantScale,
-        amp: isStress ? 0.92 : 0.68,
-        hasCons: i === 0 || Math.random() < 0.65,
-        consFreq: [1550, 2100, 2650][Math.floor(Math.random() * 3)] * (isFemale ? 1.12 : 1.0)
-      });
-
-      // Tiny natural gap between words mid-phrase
-      const wordBreak = (i === 1 && totalSyl >= 4) || (i === 3 && totalSyl >= 6) ? 0.068 : 0.022;
-      cursor += dur + wordBreak + Math.random() * 0.014;
-    }
-
-    const totalDur = cursor + 0.08;
-
     // Subtle booth intercom air bed for external speakers (citizens & supervisor behind glass)
     if (!isInspector) {
       const air = ctx.createBufferSource();
@@ -712,11 +887,12 @@ class SoundEngine {
       abp.Q.value = 1.4;
       const ag = ctx.createGain();
       ag.gain.setValueAtTime(0.001, t);
-      ag.gain.linearRampToValueAtTime(isSupervisor ? 0.055 : 0.032, t + 0.02);
-      ag.gain.setValueAtTime(isSupervisor ? 0.045 : 0.026, t + totalDur - 0.04);
+      ag.gain.linearRampToValueAtTime(isSupervisor ? 0.052 : 0.030, t + 0.02);
+      ag.gain.setValueAtTime(isSupervisor ? 0.044 : 0.024, t + Math.max(0.03, totalDur - 0.04));
       ag.gain.exponentialRampToValueAtTime(0.001, t + totalDur);
       air.connect(abp).connect(ag).connect(busIn);
       air.start(t);
+      trackedSources.push(air);
     }
 
     syllables.forEach((syl) => {
@@ -725,7 +901,7 @@ class SoundEngine {
 
       // Soft Slavic consonant onset ('sh'/'v'/'k'/'d')
       if (syl.hasCons) {
-        const cDur = 0.024 + Math.random() * 0.014;
+        const cDur = 0.022 + Math.random() * 0.012;
         const cb = ctx.createBufferSource();
         cb.buffer = this._noise(ctx, cDur + 0.008);
         const cbp = ctx.createBiquadFilter();
@@ -735,10 +911,11 @@ class SoundEngine {
         const cg = ctx.createGain();
         const cStart = Math.max(t, st - cDur * 0.65);
         cg.gain.setValueAtTime(0.001, cStart);
-        cg.gain.linearRampToValueAtTime(isSupervisor ? 0.28 : 0.2, cStart + cDur * 0.35);
+        cg.gain.linearRampToValueAtTime(isSupervisor ? 0.26 : 0.19, cStart + cDur * 0.35);
         cg.gain.exponentialRampToValueAtTime(0.001, cStart + cDur);
         cb.connect(cbp).connect(cg).connect(busIn);
         cb.start(cStart);
+        trackedSources.push(cb);
       }
 
       // Dual detuned glottal oscillators + light breath aspiration
@@ -759,8 +936,8 @@ class SoundEngine {
 
       const glot = ctx.createGain();
       glot.gain.setValueAtTime(0.001, st);
-      glot.gain.linearRampToValueAtTime(syl.amp, st + 0.018);
-      glot.gain.setValueAtTime(syl.amp * 0.85, Math.max(st + 0.022, en - 0.024));
+      glot.gain.linearRampToValueAtTime(syl.amp, st + 0.016);
+      glot.gain.setValueAtTime(syl.amp * 0.85, Math.max(st + 0.02, en - 0.022));
       glot.gain.exponentialRampToValueAtTime(0.001, en + 0.012);
 
       osc1.connect(glot);
@@ -800,7 +977,18 @@ class SoundEngine {
       asp.start(st);
       osc1.stop(en + 0.018);
       osc2.stop(en + 0.018);
+      trackedSources.push(osc1, osc2, asp);
     });
+
+    const voiceSession = { busOut, sources: trackedSources };
+    this.activeVoice = voiceSession;
+    setTimeout(() => {
+      if (this.activeVoice === voiceSession) {
+        this.activeVoice = null;
+      }
+    }, estMs + 80);
+
+    return estMs;
   }
 
   // 7. Inspect select
