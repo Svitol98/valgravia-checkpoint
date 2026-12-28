@@ -1,6 +1,7 @@
 // Main game state machine, shift loop, verdict evaluator, and event bindings
 
 import { initLang, setLang, getLang, t, onLangChange } from './i18n.js';
+import { getLifeStories } from './life_stories.js';
 import { getNationById } from './lore.js';
 import { audio } from './audio.js';
 import { buildDayRules } from './rules.js';
@@ -765,9 +766,9 @@ function callNextTraveler() {
           ui.addDialogue(spk, second, traveler.voicePitch);
         }
       }, 1150);
-    } else if (!traveler.storyId && !traveler.isMilo && !traveler.isPlea && Math.random() < 0.62) {
-      // Spontaneous human life-story small talk (60 gender- & age-coherent 1982 stories, zero repeats until exhausted!)
-      const stories = t('lifeStories');
+    } else if (!traveler.storyId && !traveler.isMilo && !traveler.isPlea && Math.random() < 0.72) {
+      // Spontaneous human life-story small talk (500 gender- & age-coherent 1982 stories, zero repeats until exhausted!)
+      const stories = getLifeStories(getLang());
       if (Array.isArray(stories) && stories.length > 0) {
         const sex = traveler.trueSex === 'F' ? 'F' : 'M';
         const passDoc = traveler.documents?.find((d) => d.type === 'passport');
