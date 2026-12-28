@@ -12,6 +12,7 @@ export class DeskController {
     this.surfaceEl = document.getElementById('desk-surface');
     this.statusEl = document.getElementById('inspect-banner');
     this.stampRackEl = document.getElementById('stamp-rack');
+    this.stampGhostEl = document.getElementById('stamp-drag-ghost');
     this.citationSlotEl = document.getElementById('citation-slot');
 
     this.topZ = 10;
@@ -20,9 +21,11 @@ export class DeskController {
     this.firstSelection = null;
     this.stampRackOpen = false;
     this.armedStamp = null; // 'APPROVE' | 'DENY' | null
+    this.justDraggedStamp = false;
     this.inspectRegistry = new WeakMap();
 
     this._bindGlobalInspectClicks();
+    this._bindPhysicalStampDrag();
   }
 
   clearDesk() {
@@ -79,9 +82,166 @@ export class DeskController {
   }
 
   armStamp(type) {
+    if (this.justDraggedStamp) {
+      this.justDraggedStamp = false;
+      return;
+    }
     audio.buttonClick();
     this.armedStamp = this.armedStamp === type ? null : type;
     this.updateStampUI();
+  }
+
+  _getFloatingStampSvg(type) {
+    const isApp = type === 'APPROVE';
+    const band = isApp ? '#2d7a38' : '#a82a24';
+    const bandDark = isApp ? '#183f1d' : '#4d110e';
+    const wood = isApp ? '#6b4729' : '#633a27';
+    const woodTop = isApp ? '#704a2b' : '#693c28';
+    const woodNeck = isApp ? '#5c3b20' : '#542e1e';
+    const rubber = isApp ? '#276e32' : '#99231d';
+    const label = isApp ? t('stampApprove') : t('stampDeny');
+    return `
+      <svg class="ghost-stamp-svg" viewBox="0 0 112 56" width="118" height="59" aria-hidden="true">
+        <ellipse cx="56" cy="9" rx="14" ry="7.5" fill="${woodTop}" stroke="#26150a" stroke-width="1.6"/>
+        <ellipse cx="53" cy="7.5" rx="6" ry="2.6" fill="#a87549" opacity="0.65"/>
+        <path d="M47 14 C48 21 48 25 44 29 L68 29 C64 25 64 21 65 14 Z" fill="${woodNeck}" stroke="#26150a" stroke-width="1.6"/>
+        <rect x="44" y="24" width="24" height="4.5" rx="1" fill="${band}" stroke="${bandDark}" stroke-width="1"/>
+        <rect x="42" y="28.5" width="28" height="4" rx="1" fill="#cfa955" stroke="#5a471d" stroke-width="1"/>
+        <rect x="16" y="32.5" width="80" height="12" rx="2" fill="${wood}" stroke="#26150a" stroke-width="1.6"/>
+        <rect x="19" y="34" width="74" height="3" fill="#9a6b44" opacity="0.5"/>
+        <rect x="20" y="44.5" width="72" height="6" rx="1" fill="${rubber}" stroke="${bandDark}" stroke-width="1.2"/>
+      </svg>
+      <div class="ghost-stamp-tag ${isApp ? 'approve' : 'deny'}">${label}</div>
+    `;
+  }
+
+  _playStampSlamAt(stampType, clientX, clientY) {
+    if (!this.stampGhostEl) return;
+    this.stampGhostEl.innerHTML = this._getFloatingStampSvg(stampType);
+    this.stampGhostEl.className = `stamp-drag-ghost visible slamming ${stampType === 'APPROVE' ? 'approve' : 'deny'}`;
+    this.stampGhostEl.style.left = `${clientX}px`;
+    this.stampGhostEl.style.top = `${clientY}px`;
+    clearTimeout(this._slamTimer);
+    this._slamTimer = setTimeout(() => {
+      if (this.stampGhostEl) {
+        this.stampGhostEl.className = 'stamp-drag-ghost';
+      }
+    }, 260);
+  }
+
+  _bindPhysicalStampDrag() {
+    const tools = [
+      document.getElementById('stamp-arm-approve'),
+      document.getElementById('stamp-arm-deny')
+    ].filter(Boolean);
+
+    tools.forEach((btn) => {
+      const stampType = btn.dataset.stamp || (btn.id.includes('approve') ? 'APPROVE' : 'DENY');
+      let dragging = false;
+      let moved = false;
+      let startX = 0;
+      let startY = 0;
+
+      const getPassportEntry = () => this.docElements.find((d) => d.doc.type === 'passport');
+
+      const isOverPassport = (cx, cy) => {
+        const entry = getPassportEntry();
+        if (!entry) return false;
+        const r = entry.el.getBoundingClientRect();
+        const pad = 22;
+        return cx >= r.left - pad && cx <= r.right + pad && cy >= r.top - pad && cy <= r.bottom + pad;
+      };
+
+      const clearTargetHighlight = () => {
+        const entry = getPassportEntry();
+        if (entry) entry.el.classList.remove('stamp-drop-target', 'approve', 'deny');
+      };
+
+      btn.addEventListener('pointerdown', (e) => {
+        if (e.button && e.button !== 0) return;
+        dragging = true;
+        moved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        try {
+          btn.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+      });
+
+      btn.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) > 7) {
+          moved = true;
+          this.justDraggedStamp = true;
+          btn.classList.add('lifted');
+          if (this.stampGhostEl) {
+            this.stampGhostEl.innerHTML = this._getFloatingStampSvg(stampType);
+            this.stampGhostEl.className = `stamp-drag-ghost visible ${stampType === 'APPROVE' ? 'approve' : 'deny'}`;
+          }
+        }
+        if (!moved) return;
+        if (this.stampGhostEl) {
+          this.stampGhostEl.style.left = `${e.clientX}px`;
+          this.stampGhostEl.style.top = `${e.clientY}px`;
+        }
+        const entry = getPassportEntry();
+        if (entry) {
+          const over = isOverPassport(e.clientX, e.clientY);
+          entry.el.classList.toggle('stamp-drop-target', over);
+          entry.el.classList.toggle('approve', over && stampType === 'APPROVE');
+          entry.el.classList.toggle('deny', over && stampType === 'DENY');
+        }
+      });
+
+      const finish = (e, cancelled = false) => {
+        if (!dragging) return;
+        dragging = false;
+        btn.classList.remove('lifted');
+        clearTargetHighlight();
+        try {
+          btn.releasePointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+        if (moved) {
+          if (!cancelled && isOverPassport(e.clientX, e.clientY)) {
+            this.applyStampToPassport(stampType, e.clientX, e.clientY);
+          } else if (this.stampGhostEl) {
+            this.stampGhostEl.className = 'stamp-drag-ghost';
+          }
+          setTimeout(() => {
+            this.justDraggedStamp = false;
+          }, 60);
+        }
+      };
+
+      btn.addEventListener('pointerup', (e) => finish(e, false));
+      btn.addEventListener('pointercancel', (e) => finish(e, true));
+    });
+
+    // When a stamp is armed via click (desktop mouse), hover the physical rubber stamp over the desk!
+    this.surfaceEl.addEventListener('pointermove', (e) => {
+      if (!this.armedStamp || e.pointerType !== 'mouse' || !this.stampGhostEl) return;
+      if (this.stampGhostEl.classList.contains('slamming')) return;
+      if (!this.stampGhostEl.classList.contains('visible') || this.stampGhostEl.dataset.armed !== this.armedStamp) {
+        this.stampGhostEl.innerHTML = this._getFloatingStampSvg(this.armedStamp);
+        this.stampGhostEl.dataset.armed = this.armedStamp;
+        this.stampGhostEl.className = `stamp-drag-ghost visible ${this.armedStamp === 'APPROVE' ? 'approve' : 'deny'}`;
+      }
+      this.stampGhostEl.style.left = `${e.clientX}px`;
+      this.stampGhostEl.style.top = `${e.clientY}px`;
+    });
+
+    this.surfaceEl.addEventListener('pointerleave', () => {
+      if (this.stampGhostEl && !this.stampGhostEl.classList.contains('slamming')) {
+        this.stampGhostEl.className = 'stamp-drag-ghost';
+        this.stampGhostEl.dataset.armed = '';
+      }
+    });
   }
 
   updateStampUI() {
@@ -91,6 +251,10 @@ export class DeskController {
     if (denBtn) denBtn.classList.toggle('armed', this.armedStamp === 'DENY');
     this.surfaceEl.classList.toggle('stamp-armed-approve', this.armedStamp === 'APPROVE');
     this.surfaceEl.classList.toggle('stamp-armed-deny', this.armedStamp === 'DENY');
+    if (!this.armedStamp && this.stampGhostEl && !this.stampGhostEl.classList.contains('slamming')) {
+      this.stampGhostEl.className = 'stamp-drag-ghost';
+      this.stampGhostEl.dataset.armed = '';
+    }
   }
 
   showBanner(msg, tone = 'info') {
@@ -311,7 +475,7 @@ export class DeskController {
     const padY = 12;
     const gapX = 14;
     const gapY = 12;
-    const slotW = 282; // Compact left-aligned columns so papers stay close together & never hide behind Rulebook!
+    const slotW = 294; // Compact left-aligned columns so papers (incl. 1982 ID booklet) never hide behind Rulebook!
 
     const maxColsByWidth = Math.max(1, Math.floor((w - padX * 2 + gapX) / (slotW + gapX)));
     const cols = Math.min(3, count, maxColsByWidth);
@@ -361,25 +525,37 @@ export class DeskController {
     doc.stamp = stampType;
     audio.stamp(stampType === 'APPROVE');
 
-    // Remove previous stamp mark and draw fresh one
+    // Remove previous stamp mark and draw fresh 1982 bordered ink seal
     el.querySelectorAll('.ink-stamp').forEach((s) => s.remove());
     const mark = document.createElement('div');
     mark.className = `ink-stamp ${stampType === 'APPROVE' ? 'approve' : 'deny'}`;
-    mark.textContent = stampType === 'APPROVE' ? t('stampApprove') : t('stampDeny');
-    const rot = -10 + Math.random() * 14;
+    const rules = this.cb.getRules ? this.cb.getRules() : null;
+    const dateStr = rules?.todayDate ? formatDate(rules.todayDate) : '23.11.1982';
+    mark.innerHTML = `
+      <div class="ink-stamp-top">${t('stampMinistryTop')}</div>
+      <div class="ink-stamp-word">${stampType === 'APPROVE' ? t('stampApprove') : t('stampDeny')}</div>
+      <div class="ink-stamp-foot">${dateStr} • ${t('stampBoothFoot')}</div>
+    `;
+    const rot = -9 + Math.random() * 14;
     mark.style.setProperty('--stamp-rot', `${rot.toFixed(1)}deg`);
 
+    const box = el.getBoundingClientRect();
+    let slamClientX = box.left + box.width - 78;
+    let slamClientY = box.top + box.height - 44;
+
     if (clickX !== null && clickY !== null) {
-      const box = el.getBoundingClientRect();
-      const relX = Math.max(22, Math.min(box.width - 110, clickX - box.left - 48));
-      const relY = Math.max(24, Math.min(box.height - 46, clickY - box.top - 18));
+      const relX = Math.max(14, Math.min(box.width - 134, clickX - box.left - 62));
+      const relY = Math.max(24, Math.min(box.height - 58, clickY - box.top - 24));
       mark.style.left = `${relX}px`;
       mark.style.top = `${relY}px`;
+      slamClientX = box.left + relX + 62;
+      slamClientY = box.top + relY + 24;
     } else {
-      mark.style.right = '14px';
-      mark.style.bottom = '16px';
+      mark.style.right = '12px';
+      mark.style.bottom = '14px';
     }
 
+    this._playStampSlamAt(stampType, slamClientX, slamClientY);
     el.appendChild(mark);
     el.style.zIndex = String(++this.topZ);
 
@@ -662,38 +838,83 @@ export class DeskController {
   _buildIdCard(doc) {
     const el = document.createElement('div');
     el.className = 'doc-card doc-idcard';
+
+    // Deterministic 1982 archival booklet serial number & handwritten signature
+    const rawKey = `${doc.name || ''}${doc.dob || ''}${doc.district || ''}`;
+    let hash = 1982;
+    for (let i = 0; i < rawKey.length; i++) {
+      hash = ((hash * 31) + rawKey.charCodeAt(i)) % 99999;
+    }
+    const serial = `CI-82/${String(10000 + hash).slice(-5)}`;
+    const parts = (doc.name || '').split(',').map((s) => s.trim());
+    const sigText = parts.length >= 2 ? `${parts[1].charAt(0)}. ${parts[0]}` : (doc.name || '---');
+
     el.innerHTML = `
-      <div class="doc-header idcard-header">
-        <span>${t('docIdCard')}</span>
-        <span>${doc.district}</span>
-      </div>
-      <div class="doc-body-pad">
-        <div class="field-row">
-          <span class="f-lbl">${t('lblName')}</span>
-          <span class="f-val f-strong">${doc.name}</span>
+      <div class="idcard-booklet">
+        <div class="idcard-page idcard-page-left">
+          <div class="idcard-crest-bar">
+            <span class="idcard-eagle">🦅</span>
+            <div>
+              <div class="idcard-republic">${t('idCardRepublic')}</div>
+              <div class="idcard-form-code">${t('idCardMinistry')}</div>
+            </div>
+          </div>
+          <div class="idcard-photo-frame">
+            <span class="idcard-staple top-l" aria-hidden="true"></span>
+            <span class="idcard-staple top-r" aria-hidden="true"></span>
+            <canvas class="idcard-photo-canvas" width="72" height="80"></canvas>
+            <div class="idcard-photo-seal" aria-hidden="true">★ 82 ★</div>
+          </div>
+          <div class="idcard-sig-block">
+            <div class="idcard-sig-hand">${sigText}</div>
+            <div class="idcard-sig-lbl">${t('idCardSignature')}</div>
+          </div>
+          <div class="idcard-serial">${serial}</div>
         </div>
-        <div class="field-grid-2">
-          <div class="field-row">
-            <span class="f-lbl">${t('lblDob')}</span>
-            <span class="f-val">${doc.dob}</span>
+        <div class="idcard-crease" aria-hidden="true"></div>
+        <div class="idcard-page idcard-page-right">
+          <div class="idcard-title-strip">
+            <div class="idcard-title-main">${t('idCardPersonal')}</div>
+            <div class="idcard-district-val">${doc.district}</div>
           </div>
-          <div class="field-row" data-field="sex">
-            <span class="f-lbl">${t('lblSex')}</span>
-            <span class="f-val">${doc.sex}</span>
+          <div class="idcard-fields">
+            <div class="idcard-field">
+              <span class="f-lbl">${t('lblName')}</span>
+              <span class="f-val f-strong idcard-typed">${doc.name}</span>
+            </div>
+            <div class="idcard-field-row2">
+              <div class="idcard-field">
+                <span class="f-lbl">${t('lblDob')}</span>
+                <span class="f-val idcard-typed">${doc.dob}</span>
+              </div>
+              <div class="idcard-field" data-field="sex">
+                <span class="f-lbl">${t('lblSex')}</span>
+                <span class="f-val f-strong idcard-typed">${doc.sex}</span>
+              </div>
+            </div>
+            <div class="idcard-field-row2">
+              <div class="idcard-field" data-field="height">
+                <span class="f-lbl">${t('lblHeight')}</span>
+                <span class="f-val f-strong idcard-typed">${doc.height} cm</span>
+              </div>
+              <div class="idcard-field" data-field="weight">
+                <span class="f-lbl">${t('lblWeight')}</span>
+                <span class="f-val f-strong idcard-typed">${doc.weight} kg</span>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="field-grid-2">
-          <div class="field-row" data-field="height">
-            <span class="f-lbl">${t('lblHeight')}</span>
-            <span class="f-val f-strong">${doc.height} cm</span>
-          </div>
-          <div class="field-row" data-field="weight">
-            <span class="f-lbl">${t('lblWeight')}</span>
-            <span class="f-val f-strong">${doc.weight} kg</span>
+          <div class="idcard-round-stamp" aria-hidden="true">
+            <span>${t('idCardTownStamp')}</span>
           </div>
         </div>
       </div>
     `;
+
+    const traveler = this.cb.getTraveler ? this.cb.getTraveler() : null;
+    const photoCanvas = el.querySelector('.idcard-photo-canvas');
+    if (photoCanvas && (doc.face || traveler?.trueFace)) {
+      renderPortrait(photoCanvas, doc.face || traveler.trueFace, { mode: 'photo' });
+    }
 
     this.registerInspectable(el.querySelector('[data-field="sex"]'), {
       kind: 'id_sex',

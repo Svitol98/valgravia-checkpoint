@@ -232,21 +232,56 @@
         <!-- Random Emergency Event Alert Banner -->
         <div id="event-banner" class="event-banner" style="display:none;"></div>
 
-        <!-- Sliding Stamp Rack -->
+        <!-- Sliding Physical Rubber Stamp Tray (1982 wooden stamps — drag onto passport or click!) -->
         <div id="stamp-rack" class="stamp-rack">
           <div class="stamp-rack-inner">
             <div class="stamp-hint" data-i18n="stampHint"></div>
-            <div class="stamp-buttons">
-              <button id="stamp-arm-approve" class="stamp-pad approve" type="button">
-                <span class="stamp-pad-label" data-i18n="stampApprove">APPROVATO</span>
-              </button>
-              <button id="stamp-arm-deny" class="stamp-pad deny" type="button">
-                <span class="stamp-pad-label" data-i18n="stampDeny">NEGATO</span>
-              </button>
-            </div>
-            <div class="stamp-quick-row">
-              <button id="btn-quick-approve" class="btn-quick approve" type="button" data-i18n="stampDirectApprove"></button>
-              <button id="btn-quick-deny" class="btn-quick deny" type="button" data-i18n="stampDirectDeny"></button>
+            <div class="stamp-tray-slots">
+              <div class="stamp-unit approve">
+                <button id="stamp-arm-approve" class="rubber-stamp-tool approve" type="button" data-stamp="APPROVE" aria-label="Timbro Approvato">
+                  <svg class="rubber-stamp-svg" viewBox="0 0 112 62" width="112" height="62" aria-hidden="true">
+                    <!-- Ink pad base -->
+                    <rect x="6" y="47" width="100" height="12" rx="2" fill="#172c1a" stroke="#487d4f" stroke-width="1.5"/>
+                    <rect x="11" y="49" width="90" height="6" rx="1" fill="#23572b"/>
+                    <!-- Wooden handle (turned walnut + green band) -->
+                    <ellipse cx="56" cy="9" rx="14" ry="7.5" fill="#704a2b" stroke="#2c1a0d" stroke-width="1.5"/>
+                    <ellipse cx="53" cy="7.5" rx="6" ry="2.6" fill="#996a41" opacity="0.65"/>
+                    <path d="M47 14 C48 21 48 25 44 29 L68 29 C64 25 64 21 65 14 Z" fill="#5c3b20" stroke="#2c1a0d" stroke-width="1.5"/>
+                    <!-- Green painted ring + brass collar -->
+                    <rect x="44" y="24" width="24" height="4.5" rx="1" fill="#2d7a38" stroke="#183f1d" stroke-width="1"/>
+                    <rect x="42" y="28.5" width="28" height="4" rx="1" fill="#c7a554" stroke="#5a471d" stroke-width="1"/>
+                    <!-- Stamp wooden block + rubber die -->
+                    <rect x="18" y="32.5" width="76" height="10.5" rx="2" fill="#6b4729" stroke="#2c1a0d" stroke-width="1.5"/>
+                    <rect x="21" y="34" width="70" height="3" fill="#8f623c" opacity="0.5"/>
+                    <rect x="22" y="43" width="68" height="4.5" rx="1" fill="#276e32" stroke="#143819" stroke-width="1"/>
+                  </svg>
+                  <span class="stamp-pad-label" data-i18n="stampApprove">APPROVATO</span>
+                </button>
+                <button id="btn-quick-approve" class="btn-quick approve" type="button" data-i18n="stampDirectApprove"></button>
+              </div>
+
+              <div class="stamp-unit deny">
+                <button id="stamp-arm-deny" class="rubber-stamp-tool deny" type="button" data-stamp="DENY" aria-label="Timbro Negato">
+                  <svg class="rubber-stamp-svg" viewBox="0 0 112 62" width="112" height="62" aria-hidden="true">
+                    <!-- Ink pad base -->
+                    <rect x="6" y="47" width="100" height="12" rx="2" fill="#331514" stroke="#993b35" stroke-width="1.5"/>
+                    <rect x="11" y="49" width="90" height="6" rx="1" fill="#70221e"/>
+                    <!-- Wooden handle (turned dark mahogany + red band) -->
+                    <ellipse cx="56" cy="9" rx="14" ry="7.5" fill="#693c28" stroke="#29140c" stroke-width="1.5"/>
+                    <ellipse cx="53" cy="7.5" rx="6" ry="2.6" fill="#945a40" opacity="0.65"/>
+                    <path d="M47 14 C48 21 48 25 44 29 L68 29 C64 25 64 21 65 14 Z" fill="#542e1e" stroke="#29140c" stroke-width="1.5"/>
+                    <!-- Crimson painted ring + brass collar -->
+                    <rect x="44" y="24" width="24" height="4.5" rx="1" fill="#a82a24" stroke="#4d110e" stroke-width="1"/>
+                    <rect x="42" y="28.5" width="28" height="4" rx="1" fill="#c7a554" stroke="#5a471d" stroke-width="1"/>
+                    <!-- Stamp wooden block + rubber die -->
+                    <rect x="18" y="32.5" width="76" height="10.5" rx="2" fill="#633a27" stroke="#29140c" stroke-width="1.5"/>
+                    <rect x="21" y="34" width="70" height="3" fill="#8c543b" opacity="0.5"/>
+                    <rect x="22" y="43" width="68" height="4.5" rx="1" fill="#99231d" stroke="#4a100d" stroke-width="1"/>
+                  </svg>
+                  <span class="stamp-pad-label" data-i18n="stampDeny">NEGATO</span>
+                </button>
+                <button id="btn-quick-deny" class="btn-quick deny" type="button" data-i18n="stampDirectDeny"></button>
+              </div>
             </div>
           </div>
         </div>
@@ -256,6 +291,8 @@
           <!-- Documents injected dynamically here -->
           <div id="citation-slot" class="citation-slot"></div>
         </div>
+        <!-- Floating physical rubber stamp ghost while dragging or slamming onto passport -->
+        <div id="stamp-drag-ghost" class="stamp-drag-ghost" aria-hidden="true"></div>
       </section>
     </main>
 

@@ -1299,76 +1299,166 @@ body.booth-blackout .desk-surface {
   100% { transform: translate(0, 0); }
 }
 
-/* Sliding Stamp Rack */
+/* Sliding Physical Wooden Rubber Stamp Tray */
 .stamp-rack {
   max-height: 0;
   overflow: hidden;
-  transition: max-height 0.2s ease-out;
-  background: #2e2922;
-  border-bottom: 0 solid #544b3e;
+  transition: max-height 0.22s ease-out;
+  background:
+    linear-gradient(180deg, #27221c 0%, #1c1813 100%);
+  border-bottom: 0 solid #594e3f;
   flex-shrink: 0;
+  box-shadow: inset 0 -6px 14px rgba(0, 0, 0, 0.45);
 }
 .stamp-rack.open {
-  max-height: 120px;
+  max-height: 162px;
   border-bottom-width: 3px;
 }
 .stamp-rack-inner {
-  padding: 6px 10px;
+  padding: 6px 10px 8px;
   display: flex;
   flex-direction: column;
   gap: 5px;
-  max-width: 460px;
+  max-width: 470px;
 }
 .stamp-hint {
   font-size: 10px;
-  color: var(--text-dim);
+  color: #c9be9f;
 }
-.stamp-buttons {
+.stamp-tray-slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stamp-unit {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
+  background: #14120f;
+  border: 2px solid #42392d;
+  padding: 5px 6px 5px;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65);
 }
-.stamp-pad {
-  flex: 1;
-  padding: 6px 12px;
+.rubber-stamp-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 6px 5px;
   border-width: 2px;
-  font-size: 13px;
-  letter-spacing: 1.5px;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
-.stamp-pad.approve {
-  background: #1e3d23;
-  border-color: #53a65e;
-  color: #9bf0a6;
+.rubber-stamp-tool:hover {
+  transform: translateY(-2px);
 }
-.stamp-pad.approve.armed {
-  background: #2f6638;
-  box-shadow: 0 0 0 2px #c8ffcf;
+.rubber-stamp-tool.lifted {
+  opacity: 0.35;
+  transform: scale(0.95);
+  cursor: grabbing;
 }
-.stamp-pad.deny {
-  background: #471c19;
-  border-color: #c9473e;
-  color: #ff9c96;
+.rubber-stamp-svg {
+  display: block;
+  width: 104px;
+  height: 56px;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.72));
+  pointer-events: none;
 }
-.stamp-pad.deny.armed {
-  background: #732924;
-  box-shadow: 0 0 0 2px #ffd0cd;
+.stamp-pad-label {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.8px;
+  pointer-events: none;
+}
+.rubber-stamp-tool.approve {
+  background: linear-gradient(180deg, #1d3221 0%, #142417 100%);
+  border-color: #4b8f55;
+  color: #a6f2b0;
+}
+.rubber-stamp-tool.approve.armed {
+  background: linear-gradient(180deg, #2b5933 0%, #1b3a20 100%);
+  box-shadow: 0 0 0 2px #c8ffcf, 0 4px 12px rgba(83, 196, 102, 0.35);
+  transform: translateY(-3px);
+}
+.rubber-stamp-tool.deny {
+  background: linear-gradient(180deg, #3c1917 0%, #291110 100%);
+  border-color: #b8423b;
+  color: #ffa59e;
+}
+.rubber-stamp-tool.deny.armed {
+  background: linear-gradient(180deg, #692622 0%, #441614 100%);
+  box-shadow: 0 0 0 2px #ffd0cd, 0 4px 12px rgba(214, 71, 62, 0.35);
+  transform: translateY(-3px);
 }
 
-.stamp-quick-row {
-  display: flex;
-  gap: 8px;
-}
 .btn-quick {
-  flex: 1;
-  padding: 4px 8px;
+  width: 100%;
+  padding: 4px 6px;
   font-size: 10px;
+  letter-spacing: 0.8px;
 }
 .btn-quick.approve {
-  background: #29472e;
-  border-color: #6ab574;
+  background: #233c27;
+  border-color: #5ca666;
+  color: #b7f5be;
 }
 .btn-quick.deny {
-  background: #522320;
-  border-color: #d1645c;
+  background: #461e1b;
+  border-color: #c2554e;
+  color: #ffb8b3;
+}
+
+/* Floating physical stamp ghost during drag / slam */
+.stamp-drag-ghost {
+  position: fixed;
+  left: -999px;
+  top: -999px;
+  transform: translate(-50%, -72%) rotate(-6deg);
+  pointer-events: none;
+  z-index: 9500;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.78));
+}
+.stamp-drag-ghost.visible {
+  display: flex;
+}
+.stamp-drag-ghost.slamming {
+  animation: physicalStampSlam 0.24s cubic-bezier(0.22, 0.9, 0.36, 1) forwards;
+}
+@keyframes physicalStampSlam {
+  0%   { transform: translate(-50%, -115%) scale(1.12) rotate(-8deg); opacity: 0.95; }
+  42%  { transform: translate(-50%, -62%) scale(0.92) rotate(-2deg); opacity: 1; }
+  75%  { transform: translate(-50%, -78%) scale(1.0) rotate(-4deg); opacity: 0.9; }
+  100% { transform: translate(-50%, -95%) scale(0.95) rotate(-6deg); opacity: 0; }
+}
+.ghost-stamp-tag {
+  margin-top: -3px;
+  padding: 1px 6px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  border: 1px solid;
+  background: rgba(15, 13, 10, 0.9);
+}
+.ghost-stamp-tag.approve {
+  color: #9bf0a6;
+  border-color: #53a65e;
+}
+.ghost-stamp-tag.deny {
+  color: #ff9c96;
+  border-color: #c9473e;
+}
+
+/* Passport highlight when hovering a physical rubber stamp over it */
+.doc-passport.stamp-drop-target.approve {
+  box-shadow: 0 0 0 3px #67d476, 0 8px 24px rgba(62, 189, 81, 0.45);
+}
+.doc-passport.stamp-drop-target.deny {
+  box-shadow: 0 0 0 3px #e35c54, 0 8px 24px rgba(214, 65, 58, 0.45);
 }
 
 /* Desk Surface (warm desk lamp pool over rich dark wood grain) */
@@ -1502,14 +1592,206 @@ body.booth-blackout .desk-surface {
   background: #354734;
   color: #e0f0d8;
 }
+/* Authentic 1982 Folded Paper Identity Booklet (Cartacea / Papers, Please style) */
 .doc-idcard {
-  width: 238px;
-  background: #dde4eb;
-  border-color: #3a4f66;
+  width: 288px;
+  background:
+    repeating-linear-gradient(0deg, rgba(105, 92, 68, 0.04) 0 1px, transparent 1px 4px),
+    linear-gradient(135deg, #e5dec9 0%, #d8d1bc 52%, #cfc7af 100%);
+  border: 2px solid #6b614b;
+  box-shadow:
+    inset 0 0 0 2px rgba(107, 97, 75, 0.22),
+    4px 6px 14px rgba(0, 0, 0, 0.58);
+  color: #241f18;
 }
-.idcard-header {
-  background: #2c4359;
-  color: #d6eafc;
+.idcard-booklet {
+  display: grid;
+  grid-template-columns: 112px 4px 1fr;
+  min-height: 174px;
+  position: relative;
+}
+.idcard-crease {
+  background: linear-gradient(
+    90deg,
+    rgba(60, 50, 35, 0.08) 0%,
+    rgba(42, 34, 22, 0.34) 48%,
+    rgba(255, 250, 236, 0.55) 60%,
+    rgba(60, 50, 35, 0.06) 100%
+  );
+  border-left: 1px dashed rgba(94, 82, 60, 0.35);
+}
+.idcard-page {
+  padding: 7px 7px 6px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.idcard-page-left {
+  align-items: center;
+  gap: 5px;
+  background: rgba(120, 108, 82, 0.06);
+}
+.idcard-crest-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1.5px double #756950;
+  padding-bottom: 4px;
+}
+.idcard-eagle {
+  font-size: 13px;
+  line-height: 1;
+  filter: sepia(0.8) contrast(1.2);
+}
+.idcard-republic {
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  color: #3a3123;
+  line-height: 1.1;
+}
+.idcard-form-code {
+  font-size: 6.5px;
+  color: #6b5f49;
+  letter-spacing: 0.3px;
+}
+.idcard-photo-frame {
+  position: relative;
+  width: 68px;
+  height: 76px;
+  background: #bdb59f;
+  border: 1.5px solid #594f3c;
+  padding: 2px;
+  box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.25);
+}
+.idcard-photo-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: grayscale(0.88) sepia(0.28) contrast(1.1);
+}
+.idcard-staple {
+  position: absolute;
+  top: 4px;
+  width: 9px;
+  height: 2px;
+  background: linear-gradient(90deg, #555, #d4d4d4, #444);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+  z-index: 2;
+}
+.idcard-staple.top-l {
+  left: 3px;
+  transform: rotate(-32deg);
+}
+.idcard-staple.top-r {
+  right: 3px;
+  transform: rotate(32deg);
+}
+.idcard-photo-seal {
+  position: absolute;
+  right: -8px;
+  bottom: -6px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(68, 58, 118, 0.62);
+  color: rgba(68, 58, 118, 0.68);
+  font-size: 6px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-18deg);
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.idcard-sig-block {
+  width: 100%;
+  text-align: center;
+  margin-top: 1px;
+}
+.idcard-sig-hand {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 10.5px;
+  color: #243354;
+  border-bottom: 1px dotted #786d57;
+  padding-bottom: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.idcard-sig-lbl {
+  font-size: 6.5px;
+  letter-spacing: 0.4px;
+  color: #6b5f4a;
+  margin-top: 1px;
+}
+.idcard-serial {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  color: #822b26;
+  margin-top: auto;
+}
+
+.idcard-page-right {
+  gap: 5px;
+}
+.idcard-title-strip {
+  border-bottom: 2px solid #594f3c;
+  padding-bottom: 4px;
+}
+.idcard-title-main {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  color: #2d251b;
+}
+.idcard-district-val {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #463a2a;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.idcard-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.idcard-field {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.idcard-field-row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.idcard-typed {
+  border-bottom: 1px dotted #7d725c;
+  padding-bottom: 1px;
+  color: #1c1914;
+  font-size: 11px;
+}
+.idcard-round-stamp {
+  position: absolute;
+  right: 7px;
+  bottom: 6px;
+  padding: 2px 5px;
+  border: 1.5px solid rgba(71, 61, 125, 0.45);
+  color: rgba(71, 61, 125, 0.55);
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  transform: rotate(-11deg);
+  pointer-events: none;
+  mix-blend-mode: multiply;
 }
 .doc-vaccine {
   width: 244px;
@@ -1704,33 +1986,55 @@ body.uv-lamp-on .doc-passport.fake-crayon {
   font-weight: 700;
 }
 
-/* Ink Stamp Mark on Passport */
+/* Ink Stamp Mark on Passport (authentic 1982 Ministry border seal) */
 .ink-stamp {
   position: absolute;
-  padding: 4px 10px;
+  padding: 3px 8px 4px;
   border: 3px double;
+  border-radius: 2px;
+  text-align: center;
+  transform: rotate(var(--stamp-rot, -6deg));
+  pointer-events: none;
+  opacity: 0.92;
+  mix-blend-mode: multiply;
+  animation: stampPop 0.16s cubic-bezier(0.2, 0.9, 0.3, 1);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.ink-stamp-top {
+  font-size: 6.5px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  opacity: 0.85;
+  line-height: 1.1;
+}
+.ink-stamp-word {
   font-size: 14px;
   font-weight: 900;
   letter-spacing: 2px;
-  transform: rotate(var(--stamp-rot, -6deg));
-  pointer-events: none;
-  opacity: 0.9;
-  mix-blend-mode: multiply;
-  animation: stampPop 0.14s ease-out;
+  line-height: 1.15;
+  padding: 1px 0;
+}
+.ink-stamp-foot {
+  font-size: 6.5px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  border-top: 1px solid currentColor;
+  padding-top: 1px;
+  opacity: 0.85;
 }
 .ink-stamp.approve {
-  color: #1d702a;
-  border-color: #1d702a;
-  background: rgba(46, 150, 62, 0.12);
+  color: #196b27;
+  border-color: #196b27;
+  background: rgba(34, 138, 52, 0.11);
 }
 .ink-stamp.deny {
-  color: #a61e19;
-  border-color: #a61e19;
-  background: rgba(186, 39, 34, 0.12);
+  color: #9e1b16;
+  border-color: #9e1b16;
+  background: rgba(176, 32, 27, 0.11);
 }
 @keyframes stampPop {
-  0% { transform: scale(1.6) rotate(var(--stamp-rot, -6deg)); opacity: 0.2; }
-  100% { transform: scale(1) rotate(var(--stamp-rot, -6deg)); opacity: 0.9; }
+  0% { transform: scale(1.45) rotate(var(--stamp-rot, -6deg)); opacity: 0.25; }
+  100% { transform: scale(1) rotate(var(--stamp-rot, -6deg)); opacity: 0.92; }
 }
 
 /* ==================== INSPECTION MODE HIGHLIGHTS ==================== */
