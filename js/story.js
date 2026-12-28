@@ -2096,6 +2096,707 @@ export function recordStoryOutcome(story, traveler, decision, day) {
   return { giftCredits, healFamily, giftedKeepsake };
 }
 
+/**
+ * Returns a tailored 3-beat post-stamp conversation [inspectorLine1, characterReply, inspectorClosing]
+ * (plus portrait mood & optional booth shake) for EVERY key story character on APPROVE, DENY, or DETAIN!
+ */
+export function getStoryPostDecisionConv(traveler, decision, story) {
+  if (!traveler || !traveler.storyId || traveler.storyId.startsWith('supervisor_')) return null;
+  const lang = getLang();
+  const pickLang = (itArr, enArr, mood = 'neutral', shake = false) => ({
+    lines: lang === 'it' ? itArr : enArr,
+    mood,
+    shake
+  });
+
+  const id = traveler.storyId;
+  const d = decision; // 'APPROVE' | 'DENY' | 'DETAIN'
+
+  // Infinite procedural story archetypes (Day 51+)
+  if (id.startsWith('inf_lantern_courier_')) {
+    if (d === 'APPROVE') return pickLang(
+      ['Timbro apposto. Vada subito, prima che cambino le guardie.', 'Le Lanterne ricorderanno questo gesto anche oltre questo confine. Grazie, ispettore.', 'Scompaia in fretta tra la folla.'],
+      ['Stamped. Go now before the guards rotate.', 'The Lanterns will remember this even past this border. Thank you, inspector.', 'Disappear into the crowd quickly.'],
+      'happy'
+    );
+    if (d === 'DENY') return pickLang(
+      ['Questo sigillo è contraffatto. Non posso lasciarla passare.', 'Speravo che anche qui avesse conservato il coraggio... me ne vado.', 'Qui comando il regolamento, non le speranze. Indietro.'],
+      ['This seal is forged. I cannot let you pass.', 'I hoped you still carried courage at this post... I am leaving.', 'The rulebook governs here, not hope. Step back.'],
+      'pleading'
+    );
+    return pickLang(
+      ['Documenti falsi e attività clandestina. Guardie, arrestatelo subito!', 'Puoi fermare un corriere, ispettore, ma non fermerai mai il messaggio!', 'Lo spiegherà agli interrogatori. Portatelo via.'],
+      ['Forged papers and underground activity. Guards, detain them now!', 'You can stop one courier, inspector, never the message!', 'Explain it to interrogation. Take them away.'],
+      'angry', true
+    );
+  }
+
+  if (id.startsWith('inf_corrupt_magnate_')) {
+    if (d === 'APPROVE') return pickLang(
+      ['Ecco il suo passaporto timbrato. Può procedere.', 'Ah! Finalmente un funzionario che capisce il valore dei soldi. Ottimo affare.', 'Si allontani subito prima che qualcuno faccia domande.'],
+      ['Here is your stamped passport. You may proceed.', 'Ah! Finally an official who understands the value of gold. Pleasure doing business.', 'Move along before anyone asks questions.'],
+      'happy'
+    );
+    if (d === 'DENY') return pickLang(
+      ['Il suo passaporto è scaduto e i suoi soldi non cambiano nulla. Respinto.', 'Rifiuta i miei Koroni?! Farò una telefonata al Ministero, vedrà chi comanda!', 'Chiami pure chi vuole. Da qui non passa.'],
+      ['Your passport is expired and your money changes nothing. Denied.', 'Turning down my Koroni?! One phone call to the Ministry and you are finished!', 'Call whoever you like. You are not crossing.'],
+      'angry', true
+    );
+    return pickLang(
+      ['Tentata corruzione e documenti irregolari. Guardie, trattenetelo!', 'GIÙ LE MANI! Non avete idea di chi state arrestando!', 'In cella siete tutti uguali. Portatelo via.'],
+      ['Attempted bribery and invalid papers. Guards, hold them!', 'HANDS OFF! You have no idea who you are detaining!', 'Inside a cell everyone is equal. Take them away.'],
+      'angry', true
+    );
+  }
+
+  if (id.startsWith('inf_smuggler_spy_')) {
+    if (d === 'APPROVE') return pickLang(
+      ['Tutto registrato. Può attraversare il confine.', 'Saggia scelta guardare altrove, ispettore. Ci rivedremo nell\'ombra.', 'Avanti il prossimo...'],
+      ['All logged. You may cross the border.', 'Wise choice looking the other way, inspector. We will meet again in the shadows.', 'Next in line...'],
+      'happy'
+    );
+    if (d === 'DENY') return pickLang(
+      ['So cosa nasconde sotto quel cappotto. Torni indietro immediatamente.', 'Hai fiuto, burocrate... ma questa partita non finisce oggi.', 'Sparisca prima che prema il pulsante rosso.'],
+      ['I know what you hide under that coat. Turn back immediately.', 'Sharp nose, bureaucrat... yet this game does not end today.', 'Vanish before I hit the red button.'],
+      'angry', true
+    );
+    return pickLang(
+      ['Contrabbando confermato allo Scanner X! Guardie, disarmatelo subito!', 'Maledetto scanner! I miei superiori ti faranno pentire di questo arresto!', 'Ottimo lavoro, guardie. Portatelo dritto in cella!'],
+      ['Contraband confirmed on X-Ray! Guards, disarm them immediately!', 'Curse that scanner! My superiors will make you regret this arrest!', 'Good work, guards. Straight to the holding cell!'],
+      'angry', true
+    );
+  }
+
+  const TABLE = {
+    tomas_day1: {
+      APPROVE: pickLang(
+        ['I suoi documenti sono in regola, signor Varga. Può passare.', 'Grazie, ispettore! La prego, mia moglie Clara è proprio dietro di me... guardi col cuore!', 'Esaminerò anche i suoi documenti quando arriverà allo sportello.'],
+        ['Your papers are in order, Mr. Varga. You may pass.', 'Thank you, inspector! Please, my wife Clara is right behind me... look with your heart!', 'I will inspect her papers when she steps up.'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Mi spiace signor Varga, oggi non posso autorizzare il suo ingresso.', 'Cosa?! Ma le mie carte erano perfette! E mia moglie?! Cosa le dirò?!', 'La decisione è presa. Faccia spazio al prossimo.'],
+        ['I am sorry Mr. Varga, I cannot clear your entry today.', 'What?! My papers were spotless! What about my wife?!', 'Decision is final. Step aside for the next person.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Fermo lì! Guardie, trattenete quest\'uomo!', 'Ma sono innocente! Clara! CLARA, SCAPPA!', 'Portatelo dentro.'],
+        ['Hold it! Guards, detain this man!', 'I am innocent! Clara! CLARA, RUN!', 'Take him inside.'],
+        'angry', true
+      )
+    },
+    clara_day1: {
+      APPROVE: pickLang(
+        ['Ecco il suo passaporto, signora Varga. Corra a raggiungere suo marito.', 'Oh Dio... grazie! Grazie con tutto il cuore! Non dimenticheremo mai il suo volto!', 'Vada in fretta, prima che qualcuno controlli il registro...'],
+        ['Here is your passport, Mrs. Varga. Run and catch up with your husband.', 'Oh God... thank you! Thank you with all my heart! We will never forget your face!', 'Hurry along before anyone checks the ledger...'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Il passaporto è scaduto, signora Varga. Non posso farla passare.', 'No, la scongiuro! Tomas è appena passato di là! Non può separarci così!', 'Mi dispiace davvero... ma gli ordini non ammettono eccezioni.'],
+        ['Your passport is expired, Mrs. Varga. I cannot let you cross.', 'No, I beg you! Tomas just crossed to the other side! Don\'t tear us apart!', 'I truly am sorry... orders allow no exceptions.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Documento irregolare. Guardie, scortate via la signora.', 'NO! Volevo solo riabbracciare mio marito! Siete dei mostri!', 'Portatela via...'],
+        ['Irregular document. Guards, escort this woman away.', 'NO! I only wanted to hold my husband again! You are monsters!', 'Take her away...'],
+        'angry', true
+      )
+    },
+    viktor_day2: {
+      APPROVE: pickLang(
+        ['Le sue carte tornano, signor Orlov. Può andare.', 'Bene. Legga bene quella nota quando sarà solo... Elena arriverà tra poco.', 'Tenga bassa la voce e proceda.'],
+        ['Your papers check out, Mr. Orlov. Go ahead.', 'Good. Read that note carefully when you are alone... Elena arrives shortly.', 'Keep your voice down and move along.'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Oggi non la faccio passare, signor Orlov. Torni indietro.', 'Capisco. Ma quella nota resta sulla sua scrivania... decida chi vuole essere.', 'Non ho bisogno di prediche. Fuori dalla fila.'],
+        ['I am turning you back today, Mr. Orlov.', 'Understood. Yet that note stays on your desk... decide who you want to be.', 'I don\'t need lectures. Out of line.'],
+        'nervous'
+      ),
+      DETAIN: pickLang(
+        ['Cospirazione contro il Ministero! Guardie, arrestatelo!', 'Arresti pure me, ispettore: ci sono centinaia di Lanterne già accese in città!', 'Chiudete la cella.'],
+        ['Conspiracy against the Ministry! Guards, detain him!', 'Arrest me all you want, inspector: hundreds of Lanterns are already lit across the city!', 'Lock the cell.'],
+        'angry', true
+      )
+    },
+    elena_day2: {
+      APPROVE: pickLang(
+        ['Permesso registrato. Può attraversare il confine, signora Solis.', 'Le Lanterne non dimenticano chi accende una luce nel buio, ispettore. Ci rivedremo presto.', 'Sparisca in fretta prima che arrivino i controlli.'],
+        ['Permit logged. You may cross the border, Ms. Solis.', 'The Lanterns never forget those who light a flame in the dark, inspector. We will meet again.', 'Disappear quickly before audits arrive.'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Il numero sul permesso non coincide con il passaporto. Non può entrare.', 'Capisco... la paura vince ancora una volta. Speravo che lei fosse diverso.', 'Sto solo facendo il mio dovere. Avanti il prossimo.'],
+        ['The permit number does not match your passport. Entry denied.', 'I see... fear wins once again. I hoped you were different.', 'I am only doing my duty. Next in line.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Permesso contraffatto e appartenenza alle Lanterne. Guardie, arrestatela!', 'Potete chiudere me in cella, ma non spegnerete mai la nostra voce!', 'Portatela dentro.'],
+        ['Forged permit and Lantern ties. Guards, detain her!', 'You can lock me in a cell, yet you will never silence our voice!', 'Take her inside.'],
+        'angry', true
+      )
+    },
+    frost_day3: {
+      APPROVE: pickLang(
+        ['Passaporto timbrato. Può procedere.', 'Un ispettore che non legge il bollettino dei ricercati... affascinante. Arrivederci.', 'Vada pure...'],
+        ['Passport stamped. You may proceed.', 'An inspector who ignores the wanted bulletin... fascinating. Farewell.', 'Move along...'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Oggi da qui non entra. Si allontani subito dallo sportello.', 'Troppo cauto per arrestarmi, troppo vigliacco per farmi passare. Ci rivedremo.', 'Non sfidi la sorte. Indietro!'],
+        ['You are not entering today. Step away from the booth immediately.', 'Too timid to arrest me, too scared to let me pass. We will meet again.', 'Don\'t push your luck. Step back!'],
+        'angry', true
+      ),
+      DETAIN: pickLang(
+        ['"Frost"... la riconosco dal bollettino del Ponte Grigio. Guardie, arrestatelo!', 'Maledizione! Hai l\'occhio lungo, ispettore... ma la mia rete è ovunque!', 'È finita per lei, Frost. Portatelo in cella!'],
+        ['"Frost"... I recognize you from the Grey Bridge bulletin. Guards, detain him!', 'Damn it! Sharp eyes, inspector... yet my network is everywhere!', 'It\'s over for you, Frost. Lock him up!'],
+        'angry', true
+      )
+    },
+    mira_day5: {
+      APPROVE: pickLang(
+        ['Faccia attenzione a quel cappotto, dottoressa. Può attraversare.', 'Lei ha appena salvato un intero reparto pediatrico! Ho lasciato degli antibiotici anche per la sua famiglia.', 'Grazie, dottoressa. Ora corra in ospedale!'],
+        ['Watch that heavy coat, doctor. You may cross.', 'You just saved an entire children\'s ward! I slipped antibiotics on the ledge for your family too.', 'Thank you, doctor. Now hurry to the hospital!'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Non posso chiudere un occhio sulle fiale non dichiarate. Deve tornare indietro.', 'Ma quei bambini moriranno stanotte mentre i carri armati bloccano le strade!', 'Ho le mani legate, dottoressa. Torni indietro.'],
+        ['I cannot look past undeclared vials. You must turn back.', 'Those children will die tonight while tanks block the roads!', 'My hands are tied, doctor. Turn back.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Contrabbando rilevato allo Scanner X. Guardie, sequestrate le fiale!', 'State arrestando un medico che porta antibiotici?! Che Dio vi perdoni!', 'Portatela negli uffici del Ministero.'],
+        ['Contraband detected on X-Ray. Guards, seize the vials!', 'You are arresting a doctor carrying antibiotics?! God forgive you!', 'Escort her to Ministry detention.'],
+        'angry', true
+      )
+    },
+    tomas_day7: {
+      APPROVE: story?.flags?.claraApproved
+        ? pickLang(
+          ['Tutto in ordine, signor Varga. Saluti Clara da parte mia.', 'Lo farò, ispettore! Tenga stretto quei 25 Koroni — ci ha ridato la vita!', 'Buon rientro a casa, Tomas.'],
+          ['All in order, Mr. Varga. Give Clara my regards.', 'I will, inspector! Keep those 25 Koroni safe—you gave us our lives back!', 'Safe journey home, Tomas.'],
+          'happy'
+        )
+        : pickLang(
+          ['I documenti sono regolari. Può passare.', 'Spero che dorma bene la notte col suo regolamento perfetto, ispettore.', 'Avanti il prossimo...'],
+          ['Your documents are valid. You may pass.', 'I hope you sleep soundly with your spotless rulebook, inspector.', 'Next in line...'],
+          'angry'
+        ),
+      DENY: pickLang(
+        ['Non posso autorizzare il passaggio oggi, signor Varga.', 'Prima mia moglie, ora me?! Che razza di uomo siete diventato?!', 'Torni indietro.'],
+        ['I cannot authorize your crossing today, Mr. Varga.', 'First my wife, now me?! What kind of man have you become?!', 'Turn back.'],
+        'angry', true
+      ),
+      DETAIN: pickLang(
+        ['Guardie, trattenete questo cittadino!', 'NON HO FATTO NIENTE! Siete impazzito?!', 'Portatelo via.'],
+        ['Guards, detain this citizen!', 'I DID NOTHING WRONG! Have you lost your mind?!', 'Take him away.'],
+        'angry', true
+      )
+    },
+    sofia_day8: {
+      APPROVE: pickLang(
+        ['Passaporto timbrato, "Granduchessa". Può attraversare.', 'Un vero gentiluomo! La corte di Solennya non dimentica mai chi la serve con grazia.', 'Si allontani prima che controlli di nuovo la mappa...'],
+        ['Passport stamped, "Grand Duchess". You may cross.', 'A true gentleman! The court of Solennya never forgets gracious service.', 'Move along before I check the map again...'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['"Solvakia" non esiste su nessuna mappa ufficiale. Respinta.', 'Insolente! Un giorno quando tornerò sul trono ricorderò questo affronto!', 'Nel frattempo si faccia stampare un passaporto vero.'],
+        ['"Solvakia" exists on no official map. Denied.', 'Insolent clerk! When I reclaim my throne I shall remember this insult!', 'Until then, get a real passport printed.'],
+        'angry'
+      ),
+      DETAIN: pickLang(
+        ['Passaporto falso e tentata corruzione. Guardie, arrestatela!', 'OSATE TOCCARE SANGUE REALE?! Scatenerò uno scandalo diplomatico!', 'Portate via "Sua Altezza".'],
+        ['Forged passport and attempted bribery. Guards, arrest her!', 'YOU DARE TOUCH ROYAL BLOOD?! I will spark a diplomatic crisis!', 'Escort "Her Highness" away.'],
+        'angry', true
+      )
+    },
+    konrad_day10: {
+      APPROVE: pickLang(
+        ['Vai, Konrad. Non voltarti indietro.', 'Grazie, fratello... prendi questa vecchia toppa della mia divisa. Non ti scorderò mai.', 'Corri prima che arrivi la pattuglia!'],
+        ['Go, Konrad. Don\'t look back.', 'Thank you, brother... take my old uniform patch. I will never forget you.', 'Run before the patrol spots you!'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Senza Carta d\'Identità non posso farti passare, Konrad.', 'Allora per me è finita... mi prenderanno prima di sera. Addio.', 'Mi dispiace, soldato. Non posso rischiare la mia famiglia.'],
+        ['Without an Identity Card I cannot clear you, Konrad.', 'Then I am finished... they will catch me before nightfall. Farewell.', 'I am sorry, soldier. I cannot risk my family.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Disertore del Settore 1! Guardie, bloccatelo subito!', 'Traditore! Anche tu obbedisci ciecamente a chi ci manda a sparare sui civili!', 'Portatelo alla corte marziale.'],
+        ['Sector 1 defector! Guards, seize him immediately!', 'Traitor! You blindly obey the very men ordering us to shoot civilians!', 'Take him to military detention.'],
+        'angry', true
+      )
+    },
+    reinhard_day12: {
+      APPROVE: pickLang(
+        ['Tutto registrato, ingegner Falk. Buona fortuna sotto il panificio.', 'Cinquanta famiglie ti dovranno la libertà! Tieni uno schizzo del tunnel come promessa.', 'Faccia presto e non si faccia notare.'],
+        ['All logged, Engineer Falk. Good luck beneath the bakery.', 'Fifty families will owe you their freedom! Keep a sketch of the tunnel as my promise.', 'Hurry and stay out of sight.'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Non posso far passare quei microfilm. Torni indietro, ingegnere.', 'Senza i piani il tunnel crollerà... cinquanta persone restano intrappolate!', 'Non è una mia responsabilità. Indietro.'],
+        ['I cannot let those microfilms through. Turn back, engineer.', 'Without the plans the tunnel will collapse... fifty people stay trapped!', 'Not my responsibility. Step back.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Piani clandestini rilevati allo Scanner X! Guardie, arrestatelo!', 'NO! Se prendete i progetti scoprirete l\'intero Tunnel 47!', 'Ottimo colpo. Portatelo al Ministero!'],
+        ['Clandestine blueprints found on X-Ray! Guards, arrest him!', 'NO! If you take the plans you will expose all of Tunnel 47!', 'Major catch. Haul him to the Ministry!'],
+        'angry', true
+      )
+    },
+    blanc_day13: {
+      APPROVE: pickLang(
+        ['Può procedere, Signor Ambasciatore.', 'Finalmente qualcuno che conosce il proprio posto. Ottimo lavoro.', 'Buon proseguimento...'],
+        ['You may proceed, Mr. Ambassador.', 'Finally someone who knows their place. Splendid work.', 'Safe travels...'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Immunità o no, con quei pacchi addosso da qui non passa, Ambasciatore.', 'Scandaloso! Il mio governo chiederà la sua testa entro stasera!', 'Scriva pure la sua protesta formale. Indietro.'],
+        ['Immunity or not, you are not crossing with those packets, Ambassador.', 'Outrageous! My government will demand your head by tonight!', 'File your formal protest then. Step back.'],
+        'angry', true
+      ),
+      DETAIN: pickLang(
+        ['Nessuna immunità copre il contrabbando! Guardie, arrestatelo!', 'COME OSATE AMMANETTARE UN AMBASCIATORE?! È UN INCIDENTE INTERNAZIONALE!', 'Lo spiegherà al Ministro. Portatelo via!'],
+        ['No immunity covers smuggling! Guards, arrest him!', 'HOW DARE YOU CUFF AN AMBASSADOR?! THIS IS AN INTERNATIONAL INCIDENT!', 'Tell it to the Minister. Take him away!'],
+        'angry', true
+      )
+    },
+    nadia_day14: {
+      APPROVE: pickLang(
+        ['Vada pure dai suoi piccioni, Nonna Nadia.', 'Che caro ragazzo! Tieni una piuma portafortuna, i miei nipoti pregheranno per te.', 'Stia attenta al ghiaccio, signora.'],
+        ['Go tend your pigeons, Grandma Nadia.', 'What a sweet boy! Keep a lucky feather—my grandchildren will pray for you.', 'Watch the ice outside, ma\'am.'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Sappiamo entrambi che non è solo mangime, signora Petrov. Torni a casa.', 'Ah, voi giovani burocrati non capite l\'amore di una nonna... pazienza.', 'Torni a casa al caldo, signora.'],
+        ['We both know that isn\'t just birdseed, Mrs. Petrov. Go home.', 'Ah, you young bureaucrats never understand a grandmother\'s love... so be it.', 'Head home to the warmth, ma\'am.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Microfilm nascosti! Guardie, accompagnate la signora negli uffici.', 'Arrestate una povera vecchia per qualche piccione?! Vergognatevi!', 'Portatela dentro con calma.'],
+        ['Hidden microfilm! Guards, escort this woman to detention.', 'Arresting a poor old lady over a few pigeons?! Shame on you!', 'Escort her inside gently.'],
+        'angry', true
+      )
+    },
+    jozef_day15: {
+      APPROVE: pickLang(
+        ['Ecco il permesso funebre... guidi piano, Jozef, e porti quel bambino da sua madre.', '(Occhi lucidi) Che Dio la benedica per sempre, ispettore. Tenga questa candela... lei ha salvato un\'anima.', 'Vada subito prima che le guardie aprano il carro!'],
+        ['Here is the funeral permit... drive slowly, Jozef, and bring that child to his mother.', '(Eyes glistening) God bless you forever, inspector. Keep this candle... you saved a soul.', 'Go quickly before the guards inspect the hearse!'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Il nome non coincide, Jozef. Non posso lasciare passare il carro.', 'No... il piccolo è lì dentro al freddo da due ore! Sua madre lo sta aspettando!', 'Non posso farlo. Giri il carro e torni indietro.'],
+        ['The name doesn\'t match, Jozef. I cannot clear the hearse.', 'No... the little boy has been freezing inside for two hours! His mother is waiting!', 'I cannot do it. Turn the hearse around.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Documenti falsificati. Guardie, perquisite il carro funebre!', 'NO! LASCIATE STARE IL BAMBINO! PRENDETE ME, NON LUI!', 'Portatelo dentro...'],
+        ['Falsified papers. Guards, search the funeral hearse!', 'NO! LEAVE THE CHILD ALONE! TAKE ME, NOT HIM!', 'Take him inside...'],
+        'angry', true
+      )
+    },
+    viktor_day18: {
+      APPROVE: pickLang(
+        ['Tutto in ordine, Viktor. Può andare.', 'Ricorda il nome: Dr. Aleksandr Zeman, tra due giorni. Tieni gli occhi aperti.', 'Vada prima che torni la luce piena.'],
+        ['All in order, Viktor. Go ahead.', 'Remember the name: Dr. Aleksandr Zeman, in two days. Keep your eyes open.', 'Move before full power returns.'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Non mi fido dei vostri giochi nel buio, Orlov. Indietro.', 'Il Tunnel 47 si aprirà comunque, ispettore. Scegli bene da che parte stare.', 'Via dal mio sportello.'],
+        ['I don\'t trust your games in the dark, Orlov. Step back.', 'Tunnel 47 opens either way, inspector. Choose carefully which side you stand on.', 'Step away from my window.'],
+        'nervous'
+      ),
+      DETAIN: pickLang(
+        ['Sabotaggio della rete elettrica! Guardie, arrestatelo!', 'Troppo tardi, ispettore! Il segnale è già partito!', 'Portatelo dentro!'],
+        ['Sabotaging the power grid! Guards, arrest him!', 'Too late, inspector! The signal already went out!', 'Lock him up!'],
+        'angry', true
+      )
+    },
+    zeman_day20: {
+      APPROVE: pickLang(
+        ['Passaporto timbrato, dottor Zeman. Corra verso la stazione!', 'Mi ha appena salvato la vita! Il mondo saprà tutto ciò che il regime nascondeva!', 'Sparisca nella neve, presto!'],
+        ['Passport stamped, Dr. Zeman. Run for the station!', 'You just saved my life! The world will learn every secret this regime buried!', 'Vanish into the snow, quickly!'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['È sul bollettino dei ricercati, dottore. Non posso farla passare.', 'Se torno indietro le pattuglie mi cattureranno in cinque minuti... addio, ispettore.', 'Non posso rischiare la prigione per lei. Indietro.'],
+        ['You are on the wanted bulletin, doctor. I cannot clear you.', 'If I turn back patrols will catch me in five minutes... farewell, inspector.', 'I cannot risk prison for you. Step back.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Dr. Aleksandr Zeman, ricercato dal Ministero! Guardie, arrestatelo subito!', 'NO! I miei appunti... se mi consegnate a Vekler nessuno saprà mai la verità!', 'Ordini del Ministero. Portatelo via!'],
+        ['Dr. Aleksandr Zeman, Ministry fugitive! Guards, arrest him now!', 'NO! My notes... if you hand me to Vekler the truth dies with me!', 'Ministry orders. Take him away!'],
+        'angry', true
+      )
+    },
+    samira_day22: {
+      APPROVE: pickLang(
+        ['Il visto del Console Sato per me vale più di ogni timbro. Può passare, Samira.', 'Grazie! Il Console aveva ragione su di lei! Tenga questa calligrafia che mi ha donato per chi ci avrebbe aiutati!', 'Buona nuova vita, Samira.'],
+        ['Consul Sato\'s visa means more to me than any Ministry seal. Pass, Samira.', 'Thank you! The Consul was right about you! Keep this calligraphy he gave me for whoever showed mercy!', 'Wishing you a safe new life, Samira.'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Questo sigillo non è riconosciuto dal Ministero. Devo respingerla.', 'Ma il Console Sato ha rischiato la carriera per firmarlo! Dove possiamo andare adesso?!', 'Mi spiace profondamente... ma non posso timbrarlo.'],
+        ['This seal is unrecognized by the Ministry. I must deny entry.', 'Consul Sato risked everything to sign it! Where can we go now?!', 'I am deeply sorry... I cannot stamp it.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Sigillo non autorizzato. Guardie, trattenete la viaggiatrice.', 'NO! Siamo solo profughi! Che male abbiamo fatto?!', 'Portatela agli accertamenti.'],
+        ['Unauthorized seal. Guards, hold this traveler.', 'NO! We are only refugees! What crime did we commit?!', 'Take her for processing.'],
+        'angry', true
+      )
+    },
+    silk_day24: {
+      APPROVE: pickLang(
+        ['Biancheria registrata. Può andare.', 'Molto perspicace a non fare troppe domande, ispettore. Buona giornata.', 'Avanti il prossimo...'],
+        ['Linen shipment logged. Go ahead.', 'Very clever not to ask too many questions, inspector. Good day.', 'Next in line...'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Il sesso sul passaporto non corrisponde affatto. Torni indietro.', 'Peccato... pensavo che avessimo un accordo. Alla prossima, ispettore.', 'Non ci sarà una prossima volta.'],
+        ['The sex on your passport does not match at all. Turn back.', 'A pity... I thought we had an understanding. Until next time, inspector.', 'There won\'t be a next time.'],
+        'nervous'
+      ),
+      DETAIN: pickLang(
+        ['Identità falsa! Agente Seta, sei scoperto. Guardie, arrestatelo!', 'D\'accordo, d\'accordo, hai vinto stavolta! Ma Solennya paga sempre i suoi debiti!', 'Portatelo dritto agli interrogatori!'],
+        ['Fake identity! Agent Silk, your cover is blown. Guards, arrest him!', 'Fine, fine, you win this round! Solennya always pays its debts!', 'Straight to interrogation!'],
+        'angry', true
+      )
+    },
+    mira_day25: {
+      APPROVE: story?.flags?.miraApproved
+        ? pickLang(
+          ['Tutto perfetto, dottoressa Mira. Grazie infinite per le medicine.', 'È il minimo dopo quello che ha fatto per i miei piccoli pazienti. Buon inverno alla sua famiglia!', 'Buon viaggio, dottoressa!'],
+          ['Spotless papers, Dr. Mira. Thank you endlessly for the medicine.', 'It\'s the least I could do after what you did for my young patients. Warm winter to your family!', 'Safe travels, doctor!'],
+          'happy'
+        )
+        : pickLang(
+          ['I suoi documenti oggi sono in regola. Può passare.', 'Spero che stavolta nessuno muoia fuori da questo vetro mentre lei controlla i timbri.', 'Può procedere, dottoressa.'],
+          ['Your papers are valid today. You may pass.', 'I hope nobody dies outside this glass while you inspect stamps today.', 'You may proceed, doctor.'],
+          'angry'
+        ),
+      DENY: pickLang(
+        ['Oggi devo negarle l\'ingresso, dottoressa.', 'Ancora?! Non ha davvero un briciolo di coscienza!', 'Faccia spazio al prossimo.'],
+        ['I must deny your entry today, doctor.', 'Again?! You truly have no conscience left!', 'Step aside for the next person.'],
+        'angry'
+      ),
+      DETAIN: pickLang(
+        ['Guardie, trattenete la dottoressa!', 'Arrestare me quando ho tutto in regola?! Che follia!', 'Portatela via.'],
+        ['Guards, hold the doctor!', 'Detaining me when every paper is valid?! Madness!', 'Take her away.'],
+        'angry', true
+      )
+    },
+    pilot_day26: {
+      APPROVE: pickLang(
+        ['Ecco il timbro, Tenente Goran. Che trovi pace oltre il confine.', 'Ha salvato un uomo che ha rifiutato di uccidere innocenti. Grazie, ispettore!', 'Sparisca subito prima che arrivino gli agenti di Mardovia!'],
+        ['Stamped, Lieutenant Goran. May you find peace past the border.', 'You saved a man who refused to bomb innocents. Thank you, inspector!', 'Disappear before Mardovian agents arrive!'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['La foto non è sua, Tenente. Non posso autorizzare il passaggio.', 'Mi stanno aspettando alla frontiera... se torno mi fucilano all\'alba!', 'Non posso falsificare il mio turno. Indietro.'],
+        ['That photo isn\'t yours, Lieutenant. I cannot approve entry.', 'They are waiting at the border... if I go back I face a firing squad at dawn!', 'I cannot falsify my shift. Step back.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Passaporto rubato e diserzione. Guardie, arrestatelo!', 'Consegnate un pilota che ha risparmiato i vostri civili?! Maledetti!', 'Portatelo via.'],
+        ['Stolen passport and defection. Guards, detain him!', 'Handing over a pilot who spared your own civilians?! Curses on you!', 'Take him away.'],
+        'angry', true
+      )
+    },
+    sato_day28: {
+      APPROVE: pickLang(
+        ['Ecco il suo passaporto, Console Sato. È stato un onore.', 'L\'onore è mio, ispettore. Tenga viva la fiamma della coscienza in questa cabina.', 'Buon viaggio verso l\'esilio, Console.'],
+        ['Here is your passport, Consul Sato. It has been an honor.', 'The honor is mine, inspector. Keep the flame of conscience alive inside this booth.', 'Safe journey into exile, Consul.'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Mi spiace Console, non posso timbrare oggi.', 'Persino l\'esilio mi viene negato dalla burocrazia... che ironia.', 'Deve tornare indietro.'],
+        ['I am sorry Consul, I cannot stamp this today.', 'Even exile is denied by bureaucracy... what bitter irony.', 'You must turn back.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Guardie, trattenete il Console Sato!', 'Arrestate un uomo che ha firmato visti per salvare vite? La storia giudicherà entrambi.', 'Portatelo dentro.'],
+        ['Guards, detain Consul Sato!', 'Arresting a man who signed visas to save lives? History will judge us both.', 'Take him inside.'],
+        'angry'
+      )
+    },
+    frost_day32: {
+      APPROVE: pickLang(
+        ['Passi pure... ma quella pistola non la voglio mai più vedere qui.', 'Promesso, ispettore. Ora posso sistemare i conti con Vekler una volta per tutte.', 'Sparisca in fretta!'],
+        ['Go ahead... never bring that pistol near my booth again.', 'Promised, inspector. Now I can settle scores with Vekler once and for all.', 'Vanish quickly!'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Con una pistola sulla schiena da qui non passa nessuno.', 'Vekler ti sta usando come uno scudo! Te ne pentirai quando cadrà!', 'Problemi suoi. Indietro!'],
+        ['Nobody crosses my gate with a pistol strapped to their back.', 'Vekler is using you as a shield! You will regret this when he falls!', 'Your problem, not mine. Back!'],
+        'angry', true
+      ),
+      DETAIN: pickLang(
+        ['Arma nascosta allo Scanner X! Guardie, disarmatelo subito!', 'Sbagli bersaglio, ispettore! È Vekler il vero traditore, non io!', 'Lo dirà agli investigatori. Portatelo via!'],
+        ['Concealed weapon on X-Ray! Guards, disarm him at once!', 'Wrong target, inspector! Vekler is the real traitor, not me!', 'Tell it to the investigators. Lock him up!'],
+        'angry', true
+      )
+    },
+    milo_day35: {
+      APPROVE: pickLang(
+        ['Incredibile, Milo... stavolta è davvero tutto in regola! Benvenuto a Valgravia!', 'SÌÌÌ!! CE L\'HO FATTA!! Tieni questo gagliardetto del grande Valkistan per la tua parete, amico mio!!', 'Haha, fai il bravo a Krasnograd, Milo!'],
+        ['Unbelievable, Milo... every single paper is actually legit! Welcome to Valgravia!', 'YESSS!! I DID IT!! Keep this glorious Valkistan pennant for your wall, my friend!!', 'Haha, stay out of trouble in Krasnograd, Milo!'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Mi spiace Milo, oggi non posso farti passare.', 'COSA?! Ma stavolta era un passaporto VERO! Ho fatto cinque ore di fila!! Tornerò coi pastelli allora!', 'Scusa Milo, riprova domani...'],
+        ['Sorry Milo, I cannot let you in today.', 'WHAT?! It was a REAL passport this time! I waited five hours!! Back to crayons then!', 'Sorry Milo, try again tomorrow...'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Guardie, fermate Milo!', 'EHI!! Ma il passaporto era vero!! Amico, perché mi fai questo?!', 'Portatelo dentro...'],
+        ['Guards, detain Milo!', 'HEY!! My passport was real!! Friend, why are you doing this?!', 'Take him inside...'],
+        'angry', true
+      )
+    },
+    assassin_day38: {
+      APPROVE: pickLang(
+        ['Può procedere...', 'Ahah! Che idiota! Tra cinque minuti lo Sportello 4 salta in aria!', 'COSA?! GUARDIE, FERMATELO!!'],
+        ['You may proceed...', 'Haha! What an idiot! Five minutes and Booth 4 blows sky-high!', 'WHAT?! GUARDS, STOP HIM!!'],
+        'angry', true
+      ),
+      DENY: pickLang(
+        ['So cosa hai legato al petto! Torni subito indietro!', 'Maledetto scanner... ci rivedremo presto, burocrate!', 'Sparisca prima che chiami l\'esercito!'],
+        ['I know what is strapped to your chest! Turn back immediately!', 'Curse that scanner... we will meet again soon, bureaucrat!', 'Vanish before I call the army!'],
+        'angry', true
+      ),
+      DETAIN: pickLang(
+        ['CARICA ESPLOSIVA ALLO SCANNER X!! GUARDIE, BLOCCATELO A TERRA!!', 'NO!! LASCIATEMI!! LO SPORTELLO DEVE SALTARE!!', 'Hai salvato tutti noi! Portatelo al carcere di massima sicurezza!'],
+        ['EXPLOSIVE CHARGE ON X-RAY!! GUARDS, TACKLE HIM NOW!!', 'NO!! LET GO!! THIS CHECKPOINT MUST BURN!!', 'You saved us all! Haul him to maximum security!'],
+        'angry', true
+      )
+    },
+    daria_day39: {
+      APPROVE: pickLang(
+        ['Ecco il passaporto, Daria. Faccia ascoltare quella cassetta a tutta Valgravia.', 'Grazie!! Stasera alle nove accenda la radio! Tenga questa copia ricordo: la verità è libera!', 'Corra al trasmettitore, Daria!'],
+        ['Here is your passport, Daria. Let all of Valgravia hear that tape.', 'Thank you!! Tune your radio at nine tonight! Keep this spare cassette: truth is free!', 'Run to the transmitter, Daria!'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Non posso far passare materiale illegale, Daria. Torni indietro.', 'Così Vekler continuerà a mentire a milioni di persone... che delusione!', 'Non posso rischiare la mia pelle. Indietro.'],
+        ['I cannot let contraband through, Daria. Turn back.', 'So Vekler keeps lying to millions... what a heartbreak!', 'I cannot risk my neck. Step back.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Nastro clandestino sequestrato! Guardie, arrestatela!', 'Sequestrate pure me, ma qualcuno troverà un\'altra copia! Vekler cadrà!', 'Portatela dentro!'],
+        ['Clandestine tape seized! Guards, detain her!', 'Arrest me all you want, someone else has a copy! Vekler will fall!', 'Take her inside!'],
+        'angry', true
+      )
+    },
+    minister_day42: {
+      APPROVE: pickLang(
+        ['Ecco il passaporto timbrato, signor Morozov. Buona fuga.', 'Molto bene. Un burocrate intelligente sa quando incassare e tacere.', 'Sparisca prima che la folla la riconosca.'],
+        ['Stamped passport, Mr. Morozov. Safe escape.', 'Very good. A smart bureaucrat knows when to cash in and stay quiet.', 'Vanish before the crowd recognizes you.'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Il suo passaporto è scaduto e il suo oro non mi compra, Morozov. Fuori!', 'Folle!! Quando i manifestanti entreranno in città finirai anche tu nei guai!', 'Almeno ci finirò con la coscienza pulita. Indietro!'],
+        ['Your passport is expired and your gold won\'t buy me, Morozov. Out!', 'Fool!! When the crowds storm the city you will sink with us!', 'At least my conscience stays clean. Step back!'],
+        'angry', true
+      ),
+      DETAIN: pickLang(
+        ['Fuga di capitali e corruzione! Guardie, arrestatelo subito!', 'GIÙ LE MANI! Io ero un Vice-Segretario di Stato! Vi farò fucilare tutti!', 'Il suo regime è finito, Morozov. In cella!'],
+        ['Flight of state gold and bribery! Guards, detain him now!', 'HANDS OFF! I was a Deputy State Secretary! I\'ll have you all shot!', 'Your regime is over, Morozov. Into the cell!'],
+        'angry', true
+      )
+    },
+    knife_day44: {
+      APPROVE: pickLang(
+        ['Può procedere...', 'Perfetto... stasera in piazza faremo un bel casino.', 'Aspetti — cosa ha detto?!'],
+        ['You may proceed...', 'Perfect... tonight at the rally we\'re going to spill some blood.', 'Wait—what did you just say?!'],
+        'angry', true
+      ),
+      DENY: pickLang(
+        ['Hai una lama legata al polpaccio. Torni indietro subito!', 'Occhio acuto, spione... ci vediamo fuori turno!', 'Sparisca dalla mia vista!'],
+        ['You have a blade strapped to your calf. Turn back now!', 'Sharp eyes, snitch... see you off shift!', 'Get out of my sight!'],
+        'angry', true
+      ),
+      DETAIN: pickLang(
+        ['Coltello nascosto allo Scanner X! Guardie, disarmatelo subito!', 'Maledizione! Volevo solo "animare" la protesta!', 'Nessuna violenza in piazza oggi. Portatelo via!'],
+        ['Hidden knife on X-Ray! Guards, disarm him at once!', 'Damn it! I only wanted to "liven up" the protest!', 'No bloodshed in the square today. Lock him up!'],
+        'angry', true
+      )
+    },
+    vekler_day46: {
+      APPROVE: pickLang(
+        ['Ecco il timbro, signor Vekler. Sparisca da Valgravia per sempre.', 'Saggia scelta, ispettore. Alla fine hai imparato come sopravvivere davvero.', 'Non si faccia mai più vedere davanti a uno sportello.'],
+        ['Stamped, Mr. Vekler. Vanish from Valgravia forever.', 'Wise choice, inspector. In the end you learned how survival really works.', 'Never show your face at a checkpoint again.'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Città falsa e mandato d\'arresto. Da qui non scappa, Vekler!', 'Così mi lasci in pasto alla folla?! Dopo tutto quello che ho fatto per il Ministero?!', 'Ha raccolto ciò che ha seminato. Indietro!'],
+        ['Fake city and arrest warrant. You aren\'t escaping here, Vekler!', 'Leaving me to the angry mob?! After everything I did for the Ministry?!', 'You reaped what you sowed. Step back!'],
+        'angry', true
+      ),
+      DETAIN: pickLang(
+        ['Mandato d\'arresto per Alto Tradimento, Vice-Ministro Vekler! Guardie, arrestatelo!', 'COME OSI?! Sono stato io a metterti in quella cabina! Ti farò marcire in prigione!', 'Il Ministero ha cambiato ordini, signor Vekler. Portatelo via!'],
+        ['Arrest warrant for High Treason, Deputy Minister Vekler! Guards, detain him!', 'HOW DARE YOU?! I put you in this booth! I will make you rot in prison!', 'The Ministry changed orders, Mr. Vekler. Take him away!'],
+        'angry', true
+      )
+    },
+    viktor_day49: {
+      APPROVE: pickLang(
+        ['Timbro apposto, Viktor. Domani ci vediamo alla sbarra.', 'È l\'ora della libertà, amico mio! Le cinquantamila lanterne domani brilleranno anche per te!', 'Buona fortuna, Viktor. Gloria a un popolo libero.'],
+        ['Stamped, Viktor. See you at the barrier tomorrow.', 'Freedom\'s hour has come, my friend! Fifty thousand lanterns will shine for you tomorrow!', 'Good luck, Viktor. Glory to a free people.'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Il sigillo è falso, Viktor. Non posso tradire il mio giuramento proprio ora.', 'Anche davanti alla storia scegli il cemento... addio, ispettore.', 'Faccio il mio dovere fino alla fine. Indietro.'],
+        ['The seal is forged, Viktor. I cannot break my oath now.', 'Even facing history you choose concrete... farewell, inspector.', 'I do my duty to the very end. Step back.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Sigillo sovversivo! Guardie, arrestate Viktor Orlov!', 'Puoi incatenare me, ispettore, ma domani nessuno fermerà la marea umana!', 'Portatelo in cella!'],
+        ['Subversive seal! Guards, arrest Viktor Orlov!', 'Chain me if you will, inspector—tomorrow nobody stops the human tide!', 'Lock him up!'],
+        'angry', true
+      )
+    },
+    alpine_doc_day52: {
+      APPROVE: pickLang(
+        ['Passi subito, dottoressa Klara. Salvi quei villaggi.', 'Grazie, ispettore! Anche qui sulle montagne c\'è ancora umanità. Ho lasciato delle fiale per la sua famiglia!', 'Attenta alla tormenta sul passo!'],
+        ['Go straight through, Dr. Klara. Save those villages.', 'Thank you, inspector! Humanity still lives up on these peaks. I left vials for your family too!', 'Watch the blizzard on the pass!'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Fiale non dichiarate al Valico P2. Devo respingerla, dottoressa.', 'Tre villaggi stanno morendo sotto la neve! Come può fare questo?!', 'Le regole del passo sono chiare. Torni indietro.'],
+        ['Undeclared vials at Post P2. I must deny you, doctor.', 'Three villages are dying under the snow! How can you do this?!', 'Pass rules are clear. Turn back.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Contrabbando medico! Guardie alpine, sequestrate le fiale!', 'State condannando intere vallate per una firma mancante!', 'Portatela al comando del valico.'],
+        ['Medical contraband! Alpine guards, seize the vials!', 'You are condemning whole valleys over one missing signature!', 'Escort her to pass command.'],
+        'angry', true
+      )
+    },
+    pow_envoy_day56: {
+      APPROVE: pickLang(
+        ['Ecco il timbro, Marek. Porti a casa quei dodici soldati.', 'Dodici madri stasera piangeranno di gioia grazie a lei, ispettore!', 'Proceda con la scorta della Croce Grigia.'],
+        ['Stamped, Marek. Bring those twelve soldiers home.', 'Twelve mothers will weep with joy tonight thanks to you, inspector!', 'Proceed with the Grey Cross escort.'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Il permesso è scaduto stanotte. Non posso autorizzare il passaggio.', 'Ma lo scambio salterà e i prigionieri resteranno nei campi tutto l\'inverno!', 'Mi dispiace, serve un rinnovo ufficiale.'],
+        ['The permit expired overnight. I cannot clear you.', 'The swap will collapse and those prisoners stay in the camps all winter!', 'I am sorry, an official renewal is required.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Guardie, trattenete quest\'uomo per verifiche!', 'State sabotando uno scambio umanitario?! È una follia!', 'Portatelo dentro.'],
+        ['Guards, hold this man for verification!', 'Sabotaging a humanitarian swap?! This is madness!', 'Take him inside.'],
+        'angry', true
+      )
+    },
+    avalanche_guide_day68: {
+      APPROVE: pickLang(
+        ['Corra all\'orfanotrofio con quell\'insulina, Lukas. Passaporto timbrato.', 'Lei è un angelo in divisa, ispettore! I bambini ce la faranno!', 'Vada veloce prima che scenda altra neve!'],
+        ['Run to the orphanage with that insulin, Lukas. Passport stamped.', 'You are an angel in uniform, inspector! Those kids will pull through!', 'Hurry before more snow falls!'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Passaporto scaduto, Lukas. Non posso timbrare.', 'Ho rischiato la valanga per niente... che Dio aiuti quei bambini.', 'Torni a valle, mi spiace.'],
+        ['Expired passport, Lukas. I cannot stamp it.', 'I braved an avalanche for nothing... God help those kids.', 'Head back down the pass, sorry.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Guardie, fermate quest\'uomo!', 'Ma porto solo insulina per dei bambini!! Lasciatemi andare!', 'Portatelo dentro.'],
+        ['Guards, detain this man!', 'I\'m only carrying insulin for children!! Let me go!', 'Take him inside.'],
+        'angry', true
+      )
+    },
+    drava_bomber_day74: {
+      APPROVE: pickLang(
+        ['Può passare...', 'Ahah! Il trattato del Passo Drava oggi salta in aria!', 'Fermi!! GUARDIE, BLOCCATELO!!'],
+        ['You may pass...', 'Haha! The Drava Pass treaty blows sky-high today!', 'Wait!! GUARDS, STOP HIM!!'],
+        'angry', true
+      ),
+      DENY: pickLang(
+        ['Esplosivo rilevato! Torni immediatamente indietro!', 'Stavolta ti è andata bene, ispettore... ma la diga cadrà!', 'Fuori dal mio valico!'],
+        ['Explosive detected! Turn back immediately!', 'Lucky break this time, inspector... the dam will still fall!', 'Off my pass!'],
+        'angry', true
+      ),
+      DETAIN: pickLang(
+        ['BOMBA ALLO SCANNER X!! GUARDIE ALPINE, ARRESTATELO SUBITO!!', 'NO!! IL TRATTATO NON DEVE ESSERE FIRMATO!!', 'Hai salvato il Passo Drava! In cella di sicurezza!'],
+        ['BOMB ON X-RAY!! ALPINE GUARDS, ARREST HIM NOW!!', 'NO!! THE TREATY MUST NEVER BE SIGNED!!', 'You saved Drava Pass! Straight to high security!'],
+        'angry', true
+      )
+    },
+    sub_eng_day83: {
+      APPROVE: pickLang(
+        ['Imbarco autorizzato, ingegner Holm. Porti al sicuro sua figlia.', 'Grazie, ispettore! Non costruirò mai più armi di guerra. Addio Koldaria!', 'Salga subito sul traghetto!'],
+        ['Boarding cleared, Engineer Holm. Keep your daughter safe.', 'Thank you, inspector! I will never build war machines again. Farewell Koldaria!', 'Board the ferry immediately!'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Sigillo portuale contraffatto. Non può imbarcarsi, signor Holm.', 'Se resto a Vinterhavn mi arrestano stanotte... mia figlia resterà sola!', 'Non posso ignorare un falso. Indietro.'],
+        ['Forged harbor seal. You cannot board, Mr. Holm.', 'If I stay in Vinterhavn they take me tonight... my daughter will be left alone!', 'I cannot ignore a forgery. Step back.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Sigillo falso e diserzione navale! Guardie, arrestatelo!', 'NO! Volevo solo salvare la mia famiglia da quei cantieri maledetti!', 'Portatelo al comando della Marina!'],
+        ['Forged seal and naval defection! Guards, arrest him!', 'NO! I only wanted to save my family from those cursed shipyards!', 'Take him to Naval Command!'],
+        'angry', true
+      )
+    },
+    ice_courier_day89: {
+      APPROVE: pickLang(
+        ['Tutto registrato, signorina Sorensen. Può imbarcarsi.', 'Sapevo che a Vinterhavn avremmo parlato la stessa lingua, ispettore. Ci rivedremo.', 'Proceda pure al molo.'],
+        ['All logged, Ms. Sorensen. You may board.', 'I knew we would speak the same language in Vinterhavn, inspector. Until next time.', 'Proceed to the pier.'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Microfilm nascosti e tentata tangente. Torni indietro subito.', 'Un vero peccato... Frost pensava fossi più pragmatico.', 'Sparisca dal Terminal M9!'],
+        ['Hidden microfilm and bribery. Turn back immediately.', 'A real pity... Frost thought you were more pragmatic.', 'Get out of Terminal M9!'],
+        'angry', true
+      ),
+      DETAIN: pickLang(
+        ['Microfilm spionistici allo Scanner X! Guardie, arrestatela!', 'Maledetto ispettore! La rete di Frost ti troverà ovunque ti trasferiscano!', 'Portatela dritta agli interrogatori!'],
+        ['Espionage microfilm on X-Ray! Guards, arrest her!', 'Cursed inspector! Frost\'s network will find you wherever they transfer you!', 'Straight to interrogation!'],
+        'angry', true
+      )
+    },
+    lantern_capt_day94: {
+      APPROVE: pickLang(
+        ['Manifesto timbrato, Capitano Dario. Salpi prima che arrivi la motovedetta!', 'Trenta famiglie stasera vedranno il mare libero grazie a lei! Le Lanterne non dimenticano mai!', 'Buon vento, Capitano!'],
+        ['Manifest stamped, Captain Dario. Sail before the patrol boat arrives!', 'Thirty families will see open water tonight thanks to you! The Lanterns never forget!', 'Fair winds, Captain!'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Il sigillo portuale è alterato, Capitano. La nave resta ormeggiata.', 'Trenta anime pronte a salpare e lei chiude il porto... che amarezza!', 'Faccio il mio dovere. Torni alla banchina.'],
+        ['The harbor seal is altered, Captain. Your vessel stays docked.', 'Thirty souls ready to sail and you lock the harbor... bitter night!', 'I do my duty. Return to the pier.'],
+        'pleading'
+      ),
+      DETAIN: pickLang(
+        ['Manifesto falsificato e traffico clandestino! Guardie, bloccate il Capitano!', 'Fermate pure me, ma la speranza non si affonda nel Mar Grigio!', 'Portatelo in capitaneria!'],
+        ['Forged manifest and clandestine passage! Guards, seize the Captain!', 'Stop me if you can—hope never sinks in the Grey Sea!', 'Take him to Harbor Command!'],
+        'angry', true
+      )
+    },
+    summit_envoy_day99: {
+      APPROVE: pickLang(
+        ['Passi subito, Ambasciatrice Sofia. Firmi quell\'accordo di pace!', 'Lei ha guardato oltre una data sbagliata per salvare sei nazioni. Grazie infinite, ispettore!', 'Corra al palazzo del Vertice!'],
+        ['Go straight through, Ambassador Sofia. Sign that peace accord!', 'You looked past a clerical date to save six nations. Endless thanks, inspector!', 'Hurry to the Summit Hall!'],
+        'happy'
+      ),
+      DENY: pickLang(
+        ['Il permesso è scaduto, Ambasciatrice. Non posso fare eccezioni nemmeno per il Vertice.', 'Rischia di far saltare mesi di negoziati di pace per un errore di battitura?! Assurdo!', 'Le regole valgono per tutti. Mi spiace.'],
+        ['Your permit is expired, Ambassador. No exceptions even for the Summit.', 'You would derail months of peace talks over a clerk\'s typo?! Absurd!', 'Rules apply to everyone. I am sorry.'],
+        'angry'
+      ),
+      DETAIN: pickLang(
+        ['Guardie, trattenete l\'inviata per accertamenti!', 'Arrestare la delegata del Vertice di Pace?! È uno scandalo continentale!', 'Portatela dentro.'],
+        ['Guards, hold the envoy for questioning!', 'Arresting the Peace Summit delegate?! This is a continental scandal!', 'Take her inside.'],
+        'angry', true
+      )
+    }
+  };
+
+  return TABLE[id]?.[d] || null;
+}
+
 export function buildTransferOrder(newDay, story) {
   const lang = getLang();
   const nextPosting = getPostingForDay(newDay);

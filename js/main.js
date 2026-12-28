@@ -17,7 +17,8 @@ import {
   buildTransferOrder,
   getNewspaperForDay,
   maybeCreateStoryTraveler,
-  recordStoryOutcome
+  recordStoryOutcome,
+  getStoryPostDecisionConv
 } from './story.js';
 import {
   loadSettings,
@@ -1212,8 +1213,17 @@ function resolveTraveler(decision) {
   let inspClosing = null;
 
   const replySpeaker = isSupervisor ? 'supervisor' : 'citizen';
+  const storyConv = (!isSupervisor && tr.storyId)
+    ? getStoryPostDecisionConv(tr, decision, state.story)
+    : null;
 
-  if (decision === 'APPROVE') {
+  if (storyConv) {
+    [inspLine1, citizenReply, inspClosing] = storyConv.lines;
+    if (storyConv.mood && decision !== 'DETAIN') {
+      ui.setBoothMood(tr, storyConv.mood);
+    }
+    if (storyConv.shake) shakeBooth();
+  } else if (decision === 'APPROVE') {
     if (isSupervisor) {
       inspLine1 = pickRandom(t('inspApproveSupervisor'));
       citizenReply = pickRandom(t('supervisorApprovedReplies'));
@@ -1282,8 +1292,8 @@ function resolveTraveler(decision) {
     if (!state || state.gameOver) return;
     ui.addDialogue(replySpeaker, citizenReply, tr.voicePitch);
 
-    // Beat 2: On DENY/DETAIN, Inspector delivers a natural closing retort, then finish transition!
-    const nextDelay = inspClosing ? 1150 : 1200;
+    // Beat 2: Inspector delivers closing retort (extra reading time for key story characters!)
+    const nextDelay = storyConv ? 1550 : (inspClosing ? 1150 : 1200);
     setTimeout(() => {
       if (!state || state.gameOver) return;
       if (inspClosing) {
@@ -1318,14 +1328,14 @@ function resolveTraveler(decision) {
 
       if (decision === 'DETAIN') {
         // Citizen already hauled away behind the steel shutter — no ghost walk-out needed!
-        setTimeout(finishTransition, 520);
+        setTimeout(finishTransition, storyConv ? 950 : 520);
       } else {
         setTimeout(() => {
           if (!state || state.gameOver) return;
           overview.onDecision(decision);
           ui.playExitAnimation(decision);
           setTimeout(finishTransition, 1550);
-        }, inspClosing ? 720 : 0);
+        }, storyConv ? 1150 : (inspClosing ? 720 : 0));
       }
     }, nextDelay);
   }, 880);

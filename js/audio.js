@@ -396,43 +396,175 @@ class SoundEngine {
     settle.start(stopT);
   }
 
-  // 5. Slow vintage PA station chime ("AVANTI!")
+  // 5. Realistic 1982 outdoor megaphone / PA loudspeaker voice call ("A-VAN-TI!")
   megaphoneNext() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const t = ctx.currentTime;
 
-    const mic = ctx.createBufferSource();
-    mic.buffer = this._noise(ctx, 0.03);
-    const mf = ctx.createBiquadFilter();
-    mf.type = 'bandpass';
-    mf.frequency.value = 1650;
-    const mg = ctx.createGain();
-    mg.gain.setValueAtTime(0.2, t);
-    mg.gain.exponentialRampToValueAtTime(0.001, t + 0.028);
-    mic.connect(mf).connect(mg);
-    this._out(mg, 0.25);
-    mic.start(t);
+    // Build shared 1982 metal bullhorn processing bus:
+    // highpass -> resonant horn peak -> waveshaper grit -> lowpass -> dry + outdoor courtyard slapback echo
+    const hornIn = ctx.createGain();
+    hornIn.gain.value = 1.0;
 
-    [523.25, 783.99].forEach((freq, i) => {
-      const st = t + 0.06 + i * 0.25;
-      [1, 2.0].forEach((mult, idx) => {
-        const osc = ctx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq * mult, st);
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.value = 1150;
-        bp.Q.value = 0.65;
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.001, st);
-        g.gain.linearRampToValueAtTime(idx === 0 ? 0.17 : 0.045, st + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.001, st + 0.62);
-        osc.connect(bp).connect(g);
-        this._out(g, 0.72);
-        osc.start(st);
-        osc.stop(st + 0.65);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 420;
+    hp.Q.value = 0.8;
+
+    const peak = ctx.createBiquadFilter();
+    peak.type = 'peaking';
+    peak.frequency.value = 1350;
+    peak.Q.value = 2.1;
+    peak.gain.value = 8.5;
+
+    const shaper = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i * 2) / 255 - 1;
+      curve[i] = Math.tanh(x * 3.4 + 0.12 * x * x);
+    }
+    shaper.curve = curve;
+    shaper.oversample = '2x';
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 2750;
+    lp.Q.value = 0.9;
+
+    const hornOut = ctx.createGain();
+    hornOut.gain.value = 0.34;
+
+    hornIn.connect(hp).connect(peak).connect(shaper).connect(lp).connect(hornOut);
+    this._out(hornOut, 0.36);
+
+    // Outdoor concrete courtyard slapback echo (two fading reflections)
+    [
+      { delay: 0.145, gain: 0.28, lpFreq: 1650 },
+      { delay: 0.30,  gain: 0.13, lpFreq: 1200 }
+    ].forEach(({ delay, gain, lpFreq }) => {
+      const d = ctx.createDelay(0.5);
+      d.delayTime.value = delay;
+      const df = ctx.createBiquadFilter();
+      df.type = 'lowpass';
+      df.frequency.value = lpFreq;
+      const dg = ctx.createGain();
+      dg.gain.value = gain;
+      hornOut.connect(d).connect(df).connect(dg);
+      this._out(dg, 0.48);
+    });
+
+    // 1) Push-to-talk mechanical mic click (start) + PA speaker static floor + release click (end)
+    [0, 0.62].forEach((offset, idx) => {
+      const clk = ctx.createBufferSource();
+      clk.buffer = this._noise(ctx, 0.025);
+      const cf = ctx.createBiquadFilter();
+      cf.type = 'bandpass';
+      cf.frequency.value = idx === 0 ? 1850 : 1350;
+      cf.Q.value = 2.0;
+      const cg = ctx.createGain();
+      cg.gain.setValueAtTime(idx === 0 ? 0.55 : 0.35, t + offset);
+      cg.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.022);
+      clk.connect(cf).connect(cg).connect(hornIn);
+      clk.start(t + offset);
+    });
+
+    const hiss = ctx.createBufferSource();
+    hiss.buffer = this._noise(ctx, 0.64);
+    const hf = ctx.createBiquadFilter();
+    hf.type = 'bandpass';
+    hf.frequency.value = 1550;
+    hf.Q.value = 1.2;
+    const hg = ctx.createGain();
+    hg.gain.setValueAtTime(0.001, t);
+    hg.gain.linearRampToValueAtTime(0.085, t + 0.03);
+    hg.gain.setValueAtTime(0.075, t + 0.58);
+    hg.gain.exponentialRampToValueAtTime(0.001, t + 0.63);
+    hiss.connect(hf).connect(hg).connect(hornIn);
+    hiss.start(t);
+
+    // 2) Formant-synthesized authoritative 3-syllable megaphone bark ("A-VAN-TI!" / "PROS-SI-MO!")
+    const syllables = [
+      // "A-" (brief opening bark)
+      { start: 0.055, dur: 0.105, f0Start: 122, f0End: 136, f1: 730, f2: 1180, f3: 2480, amp: 0.62, cons: 0 },
+      // "-VAAAN-" (loud stressed rising-falling command)
+      { start: 0.175, dur: 0.225, f0Start: 146, f0End: 132, f0Mid: 158, f1: 670, f2: 1280, f3: 2420, amp: 0.92, cons: 0.18 },
+      // "-TI!" (sharp clipped authoritative drop)
+      { start: 0.425, dur: 0.135, f0Start: 134, f0End: 96,  f1: 340, f2: 2050, f3: 2780, amp: 0.72, cons: 0.34 }
+    ];
+
+    syllables.forEach((syl) => {
+      const st = t + syl.start;
+      const en = st + syl.dur;
+
+      // Consonant plosive/fricative onset burst ("v" / "t")
+      if (syl.cons > 0) {
+        const cb = ctx.createBufferSource();
+        cb.buffer = this._noise(ctx, 0.032);
+        const cbp = ctx.createBiquadFilter();
+        cbp.type = 'bandpass';
+        cbp.frequency.value = syl.cons > 0.25 ? 2400 : 1200;
+        cbp.Q.value = 1.6;
+        const cg = ctx.createGain();
+        cg.gain.setValueAtTime(syl.cons, st - 0.018);
+        cg.gain.exponentialRampToValueAtTime(0.001, st + 0.015);
+        cb.connect(cbp).connect(cg).connect(hornIn);
+        cb.start(Math.max(t, st - 0.018));
+      }
+
+      // Glottal vocal cord source (sawtooth + sub-harmonic chest body + subtle vocal roughness)
+      const osc1 = ctx.createOscillator();
+      osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(syl.f0Start, st);
+      if (syl.f0Mid) {
+        osc1.frequency.linearRampToValueAtTime(syl.f0Mid, st + syl.dur * 0.42);
+      }
+      osc1.frequency.exponentialRampToValueAtTime(syl.f0End, en);
+
+      const osc2 = ctx.createOscillator();
+      osc2.type = 'sawtooth';
+      osc2.frequency.setValueAtTime(syl.f0Start * 1.008, st);
+      if (syl.f0Mid) {
+        osc2.frequency.linearRampToValueAtTime(syl.f0Mid * 1.008, st + syl.dur * 0.42);
+      }
+      osc2.frequency.exponentialRampToValueAtTime(syl.f0End * 1.006, en);
+
+      // Breath aspiration noise mixed into glottal source for human realism
+      const asp = ctx.createBufferSource();
+      asp.buffer = this._noise(ctx, syl.dur + 0.02);
+      const aspG = ctx.createGain();
+      aspG.gain.value = 0.22;
+
+      const glottalBus = ctx.createGain();
+      glottalBus.gain.setValueAtTime(0.001, st);
+      glottalBus.gain.linearRampToValueAtTime(syl.amp, st + 0.022);
+      glottalBus.gain.setValueAtTime(syl.amp * 0.88, en - 0.032);
+      glottalBus.gain.exponentialRampToValueAtTime(0.001, en + 0.015);
+
+      osc1.connect(glottalBus);
+      osc2.connect(glottalBus);
+      asp.connect(aspG).connect(glottalBus);
+
+      // Parallel vocal tract formant filters (F1, F2, F3)
+      [
+        { f: syl.f1, q: 5.5, g: 1.0 },
+        { f: syl.f2, q: 7.0, g: 0.72 },
+        { f: syl.f3, q: 8.5, g: 0.38 }
+      ].forEach(({ f, q, g }) => {
+        const fm = ctx.createBiquadFilter();
+        fm.type = 'bandpass';
+        fm.frequency.setValueAtTime(f, st);
+        fm.Q.value = q;
+        const fg = ctx.createGain();
+        fg.gain.value = g;
+        glottalBus.connect(fm).connect(fg).connect(hornIn);
       });
+
+      osc1.start(st);
+      osc2.start(st);
+      asp.start(st);
+      osc1.stop(en + 0.02);
+      osc2.stop(en + 0.02);
     });
   }
 
