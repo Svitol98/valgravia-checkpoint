@@ -1,5 +1,6 @@
-// Rectangular Top-Down / 3/4 Overhead Checkpoint Courtyard Diorama (Papers, Please left-column style!)
-// 320x210 pixel-art courtyard with zig-zag border queue, Booth #4, barrier arm, guards, searchlight & snow.
+// Panoramic Widescreen Top-Down / 3/4 Overhead Checkpoint Courtyard Diorama (Papers, Please style!)
+// 480x180 logical (960x360 HiDPI) edge-to-edge courtyard: wide zig-zag queue, Booth #4, barrier, guards,
+// DETAIN block, patrol jeep, warm barrel fire, waving flag, searchlight & falling snow.
 
 const COAT_PALETTE = ['#3c4b59', '#5e3c3c', '#45543e', '#594e38', '#4b3f57', '#384a47', '#614836', '#333840'];
 const SKIN_PALETTE = ['#f2c9a5', '#e5b38c', '#d49a6f', '#b87b52', '#e8c4b4'];
@@ -14,9 +15,9 @@ export class CheckpointOverview {
     this.canvas = document.getElementById(canvasId);
     if (!this.canvas) return;
     this.ctx = this.canvas.getContext('2d');
-    this.W = 320;
-    this.H = 210;
-    this.dpr = 2; // Crisp 640x420 smooth illustrated courtyard rendering
+    this.W = 480;
+    this.H = 180;
+    this.dpr = 2; // Crisp 960x360 panoramic edge-to-edge courtyard
     this.canvas.width = this.W * this.dpr;
     this.canvas.height = this.H * this.dpr;
 
@@ -26,51 +27,59 @@ export class CheckpointOverview {
     this.sirenTimer = 0;
     this.time = 0;
 
-    // Winding zig-zag queue path leading up to Booth #4 (x=172, y=82)
-    // Top lane (left -> right towards booth), middle switchback (right -> left), bottom lane (left -> right)
+    // Wide 3-lane zig-zag queue filling the entire West side up to Booth #4 (x=269, y=76)
     this.queueSlots = [
-      // Upper lane approaching Booth #4
-      { x: 142, y: 82 },
-      { x: 122, y: 82 },
-      { x: 102, y: 82 },
-      { x: 82,  y: 82 },
-      { x: 62,  y: 82 },
-      { x: 42,  y: 82 },
-      { x: 24,  y: 86 },
-      // Turn down to middle lane
-      { x: 24,  y: 108 },
-      { x: 38,  y: 124 },
-      { x: 58,  y: 124 },
-      { x: 78,  y: 124 },
-      { x: 98,  y: 124 },
-      { x: 118, y: 124 },
-      { x: 138, y: 128 },
-      // Turn down to bottom lane
-      { x: 138, y: 150 },
-      { x: 122, y: 164 },
-      { x: 102, y: 164 },
-      { x: 82,  y: 164 },
-      { x: 62,  y: 164 },
-      { x: 42,  y: 164 },
-      { x: 22,  y: 164 }
+      // Upper lane approaching Booth #4 (left -> right)
+      { x: 238, y: 76 },
+      { x: 214, y: 76 },
+      { x: 190, y: 76 },
+      { x: 166, y: 76 },
+      { x: 142, y: 76 },
+      { x: 118, y: 76 },
+      { x: 94,  y: 76 },
+      { x: 70,  y: 76 },
+      { x: 46,  y: 76 },
+      { x: 24,  y: 80 },
+      // Switchback to middle lane (left -> right)
+      { x: 24,  y: 100 },
+      { x: 44,  y: 112 },
+      { x: 68,  y: 112 },
+      { x: 92,  y: 112 },
+      { x: 116, y: 112 },
+      { x: 140, y: 112 },
+      { x: 164, y: 112 },
+      { x: 188, y: 112 },
+      { x: 212, y: 112 },
+      { x: 234, y: 116 },
+      // Switchback to bottom lane (right -> left)
+      { x: 234, y: 136 },
+      { x: 212, y: 148 },
+      { x: 188, y: 148 },
+      { x: 164, y: 148 },
+      { x: 140, y: 148 },
+      { x: 116, y: 148 },
+      { x: 92,  y: 148 },
+      { x: 68,  y: 148 },
+      { x: 44,  y: 148 },
+      { x: 20,  y: 148 }
     ];
 
     this.queue = this.queueSlots.map((slot) => this._makePerson(slot.x, slot.y));
     this.activePerson = null;
     this.departing = [];
 
-    // 2 armed border guards stationed by the wall/gate
+    // 2 armed border guards stationed by the Valgravia gate
     this.guards = [
-      { x: 208, y: 56, homeX: 208, homeY: 56, state: 'idle' },
-      { x: 208, y: 114, homeX: 208, homeY: 114, state: 'idle' }
+      { x: 308, y: 52, homeX: 308, homeY: 52, state: 'idle' },
+      { x: 308, y: 104, homeX: 308, homeY: 104, state: 'idle' }
     ];
 
-    // Winter snowflakes
-    this.snow = Array.from({ length: 42 }, () => ({
+    // Winter snowflakes across full 480px width
+    this.snow = Array.from({ length: 58 }, () => ({
       x: Math.random() * this.W,
       y: Math.random() * this.H,
-      speed: 0.18 + Math.random() * 0.34,
-      drift: (Math.random() - 0.5) * 0.2
+      speed: 0.16 + Math.random() * 0.32,
+      drift: (Math.random() - 0.5) * 0.22
     }));
 
     this.running = true;
@@ -93,7 +102,7 @@ export class CheckpointOverview {
       skin: faceOverride ? SKIN_PALETTE[(faceOverride.skinIdx || 0) % SKIN_PALETTE.length] : randPick(SKIN_PALETTE),
       hat: faceOverride ? (faceOverride.hat ? faceOverride.hatColor : null) : randPick(HAT_PALETTE),
       phase: Math.random() * Math.PI * 2,
-      speed: 0.68
+      speed: 0.72
     };
   }
 
@@ -103,19 +112,19 @@ export class CheckpointOverview {
 
   onCallNext(traveler) {
     if (!this.canvas) return;
-    const front = this.queue.shift() || this._makePerson(142, 82);
+    const front = this.queue.shift() || this._makePerson(238, 76);
     if (traveler?.trueFace) {
       front.coat = traveler.trueFace.coatColor || front.coat;
       front.skin = SKIN_PALETTE[(traveler.trueFace.skinIdx || 0) % SKIN_PALETTE.length];
       front.hat = traveler.trueFace.hat ? traveler.trueFace.hatColor : null;
     }
-    front.targetX = 172;
-    front.targetY = 82;
-    front.speed = 0.76;
+    front.targetX = 269;
+    front.targetY = 76;
+    front.speed = 0.8;
     this.activePerson = front;
 
     // Add a fresh person entering the bottom-left of the infinite queue
-    this.queue.push(this._makePerson(-10, 164));
+    this.queue.push(this._makePerson(-12, 148));
     this.queue.forEach((p, idx) => {
       const slot = this.queueSlots[Math.min(idx, this.queueSlots.length - 1)];
       p.targetX = slot.x;
@@ -131,22 +140,22 @@ export class CheckpointOverview {
 
     if (decision === 'APPROVE') {
       this.barrierTarget = 1;
-      setTimeout(() => { this.barrierTarget = 0; }, 3400);
-      p.targetX = this.W + 20;
-      p.targetY = 82;
-      p.speed = 0.7;
+      setTimeout(() => { this.barrierTarget = 0; }, 3800);
+      p.targetX = this.W + 22;
+      p.targetY = 76;
+      p.speed = 0.82;
       p.mode = 'approved';
       this.departing.push(p);
     } else if (decision === 'DENY') {
-      p.waypoints = [{ x: 168, y: 102 }, { x: -18, y: 102 }];
-      p.speed = 0.66;
+      p.waypoints = [{ x: 262, y: 94 }, { x: -20, y: 94 }];
+      p.speed = 0.76;
       p.mode = 'denied';
       this.departing.push(p);
     } else if (decision === 'DETAIN') {
       this.sirenTimer = 210;
       // Detainee freezes at Booth #4 until the guards run up and grab them, then all 3 march in lockstep!
-      p.waypoints = [{ x: 214, y: 82 }, { x: 256, y: 38 }];
-      p.speed = 0.88;
+      p.waypoints = [{ x: 314, y: 76 }, { x: 366, y: 36 }];
+      p.speed = 0.92;
       p.mode = 'detained';
       p.waitingForGuards = true;
       p.walking = false;
@@ -155,7 +164,7 @@ export class CheckpointOverview {
       this.guards.forEach((g, idx) => {
         g.state = 'approach';
         g.escortTarget = p;
-        g.escortOffsetX = idx === 0 ? -8 : 8;
+        g.escortOffsetX = idx === 0 ? -9 : 9;
         g.escortOffsetY = idx === 0 ? -2 : 2;
       });
     }
@@ -187,7 +196,7 @@ export class CheckpointOverview {
     if (this.sirenTimer > 0) this.sirenTimer--;
 
     this.queue.forEach((p) => {
-      const arrived = this._moveTowards(p, p.targetX, p.targetY, 0.52);
+      const arrived = this._moveTowards(p, p.targetX, p.targetY, 0.56);
       p.walking = !arrived;
     });
 
@@ -222,7 +231,7 @@ export class CheckpointOverview {
       return !done;
     });
 
-    // Check if guards approaching a detainee have arrived to start synchronized escort march
+    // Synchronized guard escort to DETAIN cell
     const approaching = this.guards.filter((g) => g.state === 'approach' && g.escortTarget);
     if (approaching.length > 0) {
       const prisoner = approaching[0].escortTarget;
@@ -230,7 +239,7 @@ export class CheckpointOverview {
       approaching.forEach((g) => {
         const tx = prisoner.x + g.escortOffsetX;
         const ty = prisoner.y + g.escortOffsetY;
-        const reached = this._moveTowards(g, tx, ty, 1.35);
+        const reached = this._moveTowards(g, tx, ty, 1.45);
         g.walking = !reached;
         if (!reached) allGrabbed = false;
       });
@@ -248,13 +257,12 @@ export class CheckpointOverview {
           g.state = 'return';
           return;
         }
-        // Stay locked tightly beside the detainee all the way to the DETAIN block!
         const tx = prisoner.x + g.escortOffsetX;
         const ty = prisoner.y + g.escortOffsetY;
-        this._moveTowards(g, tx, ty, Math.max(prisoner.speed + 0.15, 1.05));
+        this._moveTowards(g, tx, ty, Math.max(prisoner.speed + 0.15, 1.1));
         g.walking = prisoner.walking;
       } else if (g.state === 'return') {
-        const back = this._moveTowards(g, g.homeX, g.homeY, 0.78);
+        const back = this._moveTowards(g, g.homeX, g.homeY, 0.82);
         g.walking = !back;
         if (back) g.state = 'idle';
       } else if (g.state !== 'approach') {
@@ -279,53 +287,53 @@ export class CheckpointOverview {
     // Soft elliptical ground shadow
     ctx.fillStyle = 'rgba(0,0,0,0.42)';
     ctx.beginPath();
-    ctx.ellipse(x + 0.5, y + 6.5, 4.5, 2.1, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + 0.5, y + 6.2, 4.4, 2.0, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Striding legs
     ctx.fillStyle = '#151814';
     const step = p.walking ? Math.sin(this.time * 5 + (p.phase || 0)) * 1.4 : 0;
-    ctx.fillRect(x - 2.2, y + 2.5, 1.9, 4 + step);
-    ctx.fillRect(x + 0.6, y + 2.5, 1.9, 4 - step);
+    ctx.fillRect(x - 2.1, y + 2.3, 1.8, 3.8 + step);
+    ctx.fillRect(x + 0.5, y + 2.3, 1.8, 3.8 - step);
 
     // Shaped winter coat
     ctx.fillStyle = isGuard ? '#2d3b29' : p.coat;
     ctx.beginPath();
-    ctx.roundRect(x - 3.6, y - 3.2 + bob, 7.6, 6.8, 2);
+    ctx.roundRect(x - 3.5, y - 3.2 + bob, 7.4, 6.5, 2);
     ctx.fill();
 
     if (isGuard) {
       ctx.fillStyle = '#8c2a24';
-      ctx.fillRect(x - 3.2, y - 1 + bob, 2.2, 1.8);
+      ctx.fillRect(x - 3.1, y - 1 + bob, 2.2, 1.8);
       ctx.fillStyle = '#151715';
-      ctx.fillRect(x + 3.8, y - 4.2 + bob, 1.1, 7.2);
+      ctx.fillRect(x + 3.7, y - 4.2 + bob, 1.1, 7.0);
     }
 
     // Rounded human head
     ctx.fillStyle = isGuard ? '#e5b38c' : p.skin;
     ctx.beginPath();
-    ctx.arc(x + 0.2, y - 5.4 + bob, 2.6, 0, Math.PI * 2);
+    ctx.arc(x + 0.2, y - 5.2 + bob, 2.5, 0, Math.PI * 2);
     ctx.fill();
 
     // Hat / hair crown
     if (isGuard) {
       ctx.fillStyle = '#202b1d';
       ctx.beginPath();
-      ctx.roundRect(x - 3.2, y - 8.8 + bob, 6.8, 2.4, 1);
+      ctx.roundRect(x - 3.1, y - 8.5 + bob, 6.6, 2.3, 1);
       ctx.fill();
       ctx.fillStyle = '#e0b960';
       ctx.beginPath();
-      ctx.arc(x + 0.2, y - 7.8 + bob, 0.8, 0, Math.PI * 2);
+      ctx.arc(x + 0.2, y - 7.5 + bob, 0.8, 0, Math.PI * 2);
       ctx.fill();
     } else if (p.hat) {
       ctx.fillStyle = p.hat;
       ctx.beginPath();
-      ctx.roundRect(x - 3.0, y - 8.6 + bob, 6.4, 2.4, 1.2);
+      ctx.roundRect(x - 2.9, y - 8.3 + bob, 6.2, 2.3, 1.2);
       ctx.fill();
     } else {
       ctx.fillStyle = '#261e19';
       ctx.beginPath();
-      ctx.arc(x + 0.2, y - 6.3 + bob, 2.4, Math.PI, Math.PI * 2);
+      ctx.arc(x + 0.2, y - 6.1 + bob, 2.3, Math.PI, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -344,111 +352,161 @@ export class CheckpointOverview {
     else ctx.fillStyle = '#1f231e';
     ctx.fillRect(0, 0, W, H);
 
-    // Upper concrete wall apron
+    // Upper concrete wall apron stretching edge-to-edge
     ctx.fillStyle = this.mood === 'dawn' ? '#29323e' : '#2a2f28';
-    ctx.fillRect(0, 0, W, 38);
+    ctx.fillRect(0, 0, W, 34);
     ctx.fillStyle = '#141713';
-    ctx.fillRect(0, 38, W, 2);
+    ctx.fillRect(0, 34, W, 2);
 
     // Main crossing road (West -> Booth #4 -> Barrier -> Valgravia East)
     ctx.fillStyle = '#282d26';
-    ctx.fillRect(0, 68, W, 32);
-    // Dashed center lane marks on East Valgravia road
-    ctx.fillStyle = 'rgba(212, 170, 87, 0.28)';
-    for (let x = 212; x < W; x += 16) {
-      ctx.fillRect(x, 83, 8, 1);
+    ctx.fillRect(0, 62, W, 30);
+    // Dashed golden center lane marks on Valgravia East Avenue
+    ctx.fillStyle = 'rgba(212, 170, 87, 0.3)';
+    for (let x = 310; x < W - 4; x += 16) {
+      ctx.fillRect(x, 76, 8, 1.2);
     }
 
-    // Zig-zag concrete queue pad & metal railings (West side)
+    // Zig-zag concrete queue pad (wide West side: x=8..252)
     ctx.fillStyle = '#242922';
-    ctx.fillRect(8, 108, 152, 74);
+    ctx.fillRect(8, 98, 244, 64);
+
+    // Warm glowing coal-barrel brazier on West waiting plaza
+    const flicker = 0.78 + Math.sin(this.time * 9) * 0.2;
+    ctx.fillStyle = `rgba(235, 130, 50, ${0.14 * flicker})`;
+    ctx.beginPath();
+    ctx.arc(22, 48, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#3b3530';
+    ctx.fillRect(18, 45, 8, 8);
+    ctx.fillStyle = '#e88b35';
+    ctx.beginPath();
+    ctx.arc(22, 46, 2.4 * flicker, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Streetlight pool near center-west queue
+    ctx.fillStyle = 'rgba(235, 215, 145, 0.08)';
+    ctx.beginPath();
+    ctx.arc(134, 48, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#6f7768';
+    ctx.fillRect(133, 34, 2, 14);
+    ctx.fillStyle = '#f2df9b';
+    ctx.fillRect(131, 47, 6, 2);
 
     // Horizontal steel crowd stanchions separating queue rows
     ctx.fillStyle = '#535b4e';
-    ctx.fillRect(10, 66, 144, 2);   // top rail
-    ctx.fillRect(36, 104, 120, 2);  // divider between row 1 & row 2
-    ctx.fillRect(10, 142, 118, 2);  // divider between row 2 & row 3
-    ctx.fillRect(10, 180, 146, 2);  // bottom rail
+    ctx.fillRect(10, 60, 238, 2);   // top rail
+    ctx.fillRect(36, 96, 212, 2);   // divider row 1 & row 2
+    ctx.fillRect(10, 129, 210, 2);  // divider row 2 & row 3
+    ctx.fillRect(10, 161, 238, 2);  // bottom rail
     ctx.fillStyle = '#757d6e';
-    for (let x = 14; x <= 150; x += 28) {
-      ctx.fillRect(x, 64, 2, 4);
-      ctx.fillRect(x, 178, 2, 4);
+    for (let x = 14; x <= 246; x += 28) {
+      ctx.fillRect(x, 58, 2, 4);
+      ctx.fillRect(x, 159, 2, 4);
     }
 
     // Painted asphalt zone labels
-    ctx.fillStyle = 'rgba(225, 220, 200, 0.32)';
+    ctx.fillStyle = 'rgba(225, 220, 200, 0.34)';
     ctx.font = 'bold 8px monospace';
-    ctx.fillText('WEST QUEUE', 12, 198);
-    ctx.fillText('VALGRAVIA ▶', 248, 198);
+    ctx.fillText('WEST QUEUE', 14, 174);
+    ctx.fillText('VALGRAVIA ▶', 396, 174);
 
-    // 2. Story mood prop: Tank Standoff (Checkpoint Charlie / crisis days)
+    // 2. Right-side Valgravia Security Courtyard Vehicle (Armored Patrol Jeep, or Battle Tank on crisis days!)
     if (this.mood === 'tank') {
       ctx.fillStyle = '#2d362a';
-      ctx.fillRect(216, 148, 46, 18); // hull
+      ctx.fillRect(334, 124, 52, 20); // hull
       ctx.fillStyle = '#181c17';
-      ctx.fillRect(213, 164, 52, 5);  // tracks
+      ctx.fillRect(330, 142, 60, 5);  // tracks
       ctx.fillStyle = '#3c4738';
-      ctx.fillRect(228, 142, 18, 10); // turret
-      ctx.fillRect(202, 146, 26, 3);  // cannon pointing west!
+      ctx.fillRect(348, 118, 20, 11); // turret
+      ctx.fillRect(318, 122, 30, 3);  // cannon pointing west!
+    } else {
+      // Parked Ministry Patrol Truck in East security bay
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(334, 142, 46, 5);
+      ctx.fillStyle = '#2d392b';
+      ctx.fillRect(334, 124, 44, 18); // body
+      ctx.fillStyle = '#3d4c3a';
+      ctx.fillRect(337, 126, 24, 14); // canvas roof
+      ctx.fillStyle = '#20262b';
+      ctx.fillRect(365, 127, 9, 12);  // windshield
+      ctx.fillStyle = '#d4aa57';
+      ctx.fillRect(378, 126, 2, 3);   // headlights
+      ctx.fillRect(378, 137, 2, 3);
+      ctx.fillStyle = '#141713';
+      ctx.fillRect(340, 122, 7, 2);   // wheels
+      ctx.fillRect(364, 122, 7, 2);
+      ctx.fillRect(340, 142, 7, 2);
+      ctx.fillRect(364, 142, 7, 2);
     }
 
-    // 3. Vertical Border Wall dividing West (x<186) & Valgravia East (x>196)
+    // 3. Vertical Border Wall dividing West (x<284) & Valgravia East (x>294)
     ctx.fillStyle = '#3d4339';
-    ctx.fillRect(186, 0, 10, 66);
-    ctx.fillRect(186, 102, 10, H - 102);
+    ctx.fillRect(284, 0, 10, 60);
+    ctx.fillRect(284, 94, 10, H - 94);
     ctx.fillStyle = '#5d6557';
-    ctx.fillRect(188, 0, 2, 66);
-    ctx.fillRect(188, 102, 2, H - 102);
+    ctx.fillRect(286, 0, 2, 60);
+    ctx.fillRect(286, 94, 2, H - 94);
 
     // Detention Cell Block (upper right)
     ctx.fillStyle = '#2e2926';
-    ctx.fillRect(228, 10, 62, 26);
+    ctx.fillRect(332, 8, 72, 26);
     ctx.fillStyle = '#4a403b';
-    ctx.fillRect(228, 10, 62, 4);
+    ctx.fillRect(332, 8, 72, 4);
     ctx.fillStyle = '#141211';
-    ctx.fillRect(250, 24, 14, 12); // cell door
+    ctx.fillRect(359, 22, 14, 12); // cell door
     ctx.fillStyle = '#b5a68c';
-    ctx.font = 'bold 7px monospace';
-    ctx.fillText('DETAIN', 240, 21);
+    ctx.font = 'bold 7.5px monospace';
+    ctx.fillText('DETAIN', 348, 19);
 
-    // Valgravia Flag waving on East side
+    // Secondary East Ministry Guardhouse (far upper right)
+    ctx.fillStyle = '#2c312a';
+    ctx.fillRect(422, 8, 48, 24);
+    ctx.fillStyle = '#434b40';
+    ctx.fillRect(422, 8, 48, 4);
+    ctx.fillStyle = '#c4a65e';
+    ctx.fillRect(430, 18, 10, 4);
+    ctx.fillRect(446, 18, 10, 4);
+
+    // Valgravia Flag waving on East courtyard
     ctx.fillStyle = '#757d6e';
-    ctx.fillRect(298, 108, 2, 26);
+    ctx.fillRect(436, 106, 2, 28);
     const wave = Math.round(Math.sin(this.time * 2) * 1);
     ctx.fillStyle = '#7a2323';
-    ctx.fillRect(300, 109 + wave, 16, 10);
+    ctx.fillRect(438, 107 + wave, 20, 12);
     ctx.fillStyle = '#d4aa57';
-    ctx.fillRect(306, 112 + wave, 4, 4);
+    ctx.fillRect(446, 111 + wave, 4, 4);
 
     // Inspection Booth #4 building (tucked against border wall)
     ctx.fillStyle = '#363c31';
-    ctx.fillRect(156, 40, 30, 26);
+    ctx.fillRect(254, 34, 30, 26);
     ctx.fillStyle = '#4b5344';
-    ctx.fillRect(158, 42, 26, 16);
+    ctx.fillRect(256, 36, 26, 16);
     ctx.fillStyle = '#d4aa57'; // warm booth window
-    ctx.fillRect(163, 63, 16, 3);
+    ctx.fillRect(261, 57, 16, 3);
     ctx.fillStyle = 'rgba(235, 195, 100, 0.16)';
-    ctx.fillRect(158, 66, 26, 18); // light spilling on concrete
+    ctx.fillRect(256, 60, 26, 18); // light spilling on concrete
     ctx.fillStyle = '#ebe4cc';
     ctx.font = 'bold 8px monospace';
-    ctx.fillText('#4', 166, 53);
+    ctx.fillText('#4', 264, 47);
 
     // Roof Siren Beacon (flashes red during detain!)
     const sirenFlash = this.sirenTimer > 0 && Math.floor(this.time * 6) % 2 === 0;
     ctx.fillStyle = sirenFlash ? '#ff3b30' : '#5e2320';
-    ctx.fillRect(180, 43, 4, 4);
+    ctx.fillRect(278, 37, 4, 4);
     if (sirenFlash) {
       ctx.fillStyle = 'rgba(255, 59, 48, 0.28)';
       ctx.beginPath();
-      ctx.arc(182, 45, 28, 0, Math.PI * 2);
+      ctx.arc(280, 39, 30, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Extra crowd silhouettes on Crowd Surge days (Day 20, 40, 46-50)
+    // Extra crowd silhouettes on Crowd Surge days
     if (this.mood === 'crowd') {
-      for (let i = 0; i < 12; i++) {
-        const cx = 14 + i * 13;
-        const cy = 192 + (i % 2) * 4 + Math.sin(this.time * 3 + i) * 1;
+      for (let i = 0; i < 16; i++) {
+        const cx = 14 + i * 15;
+        const cy = 166 + (i % 2) * 4 + Math.sin(this.time * 3 + i) * 1;
         ctx.fillStyle = '#151814';
         ctx.fillRect(cx, cy, 6, 7);
         ctx.fillRect(cx + 1, cy - 3, 4, 3);
@@ -465,31 +523,31 @@ export class CheckpointOverview {
 
     allPeople.forEach(({ p, guard }) => this._drawPerson(ctx, p, guard));
 
-    // 5. Red-White Mechanical Barrier Gate across road (x=191, y=66..102)
+    // 5. Red-White Mechanical Barrier Gate across road (x=289, y=60..94)
     ctx.save();
-    ctx.translate(191, 66);
+    ctx.translate(289, 60);
     ctx.rotate(-this.barrierAngle * (Math.PI / 2.2));
     for (let seg = 0; seg < 6; seg++) {
       ctx.fillStyle = seg % 2 === 0 ? '#d9483b' : '#ebe6d8';
-      ctx.fillRect(-1, seg * 6, 3, 6);
+      ctx.fillRect(-1, seg * 5.6, 3, 5.6);
     }
     ctx.restore();
     ctx.fillStyle = '#d4aa57';
-    ctx.fillRect(188, 63, 6, 5);
+    ctx.fillRect(286, 57, 6, 5);
 
-    // 6. Sweeping Guard Tower Searchlight cone
-    const sweepX = 180 + Math.sin(this.time * 0.42) * 135;
+    // 6. Sweeping Guard Tower Searchlight cone across full panoramic courtyard
+    const sweepX = 270 + Math.sin(this.time * 0.4) * 210;
     ctx.fillStyle = this.mood === 'dawn'
       ? 'rgba(155, 210, 240, 0.08)'
       : 'rgba(245, 230, 175, 0.07)';
     ctx.beginPath();
-    ctx.moveTo(191, 6);
-    ctx.lineTo(sweepX - 36, H);
-    ctx.lineTo(sweepX + 36, H);
+    ctx.moveTo(289, 4);
+    ctx.lineTo(sweepX - 42, H);
+    ctx.lineTo(sweepX + 42, H);
     ctx.closePath();
     ctx.fill();
 
-    // 7. Falling Winter Snow (soft snowflakes)
+    // 7. Falling Winter Snow
     ctx.fillStyle = 'rgba(235, 240, 232, 0.48)';
     this.snow.forEach((s) => {
       ctx.beginPath();
