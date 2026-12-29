@@ -1026,6 +1026,12 @@ const STRINGS = {
     notesDueTomorrow: '⏳ DOMANI (G. {day})',
     notesDueInDays: '⏳ TRA {rem} GIORNI (G. {day})',
     notesDismissTitle: 'Archivia biglietto',
+    greetCitizenHome: [
+      'Buongiorno ispettore. Rientro a casa, ecco i miei documenti.',
+      'Finalmente di ritorno a Valgravia! Ecco passaporto e carta d\'identità.',
+      'Salve. Sono cittadin{o} di Valgravia, rientro dal viaggio.',
+      'Ecco tutto, ispettore. Non vedo l\'ora di tornare a casa.'
+    ],
     evtExtortReportBad: 'Le pattuglie sono arrivate tardi: serratura di casa forzata, riparazione (-15 Kr).',
     evtExtortPaid: 'Hai pagato 20 Kr: i ricattatori spariscono e la tua famiglia dorme tranquilla.',
     evtExtortBluff: 'Era solo un bluff! Nessuno si è fatto vivo.',
@@ -2059,7 +2065,13 @@ const STRINGS = {
     notesDueToday: '🔴 TODAY! (Day {day})',
     notesDueTomorrow: '⏳ TOMORROW (Day {day})',
     notesDueInDays: '⏳ IN {rem} DAYS (Day {day})',
-    notesDismissTitle: 'Dismiss note'
+    notesDismissTitle: 'Dismiss note',
+    greetCitizenHome: [
+      'Good day, inspector. Returning home—here are my papers.',
+      'Finally back in Valgravia! Here are my passport and ID card.',
+      'Hello. Valgravian citizen returning home from abroad.',
+      'Here is everything, inspector. Glad to be heading home.'
+    ]
   }
 };
 

@@ -811,6 +811,8 @@ function callNextTraveler() {
     greeting = (mKey && t(mKey) !== mKey) ? t(mKey) : pickRandom(t('greetMilo'));
   } else if (traveler.isPlea) {
     greeting = pickRandom(t('greetPlea'));
+  } else if (traveler.nationId === 'VALGRAVIA') {
+    greeting = applyGender(pickRandom(t('greetCitizenHome')), traveler.trueSex);
   } else {
     greeting = pickRandom(t('greetNormal')).replace('{purpose}', t(`purpose_${traveler.purpose}`));
   }

@@ -745,12 +745,86 @@ export class DeskController {
     el.addEventListener('pointercancel', (e) => endDrag(e, true));
   }
 
+  _renderSealStamp(seal, tone = 'permit') {
+    const valid = !!seal?.valid;
+    const isEagle = seal?.id === 'MOA_EAGLE' || seal?.id === 'FAKE_2';
+    const isFakeZero = seal?.id === 'FAKE_3';
+    const palette = {
+      permit: { ink: '#215435', soft: 'rgba(33, 84, 53, 0.14)' },
+      vaccine: { ink: '#7d2222', soft: 'rgba(125, 34, 34, 0.14)' },
+      diplomatic: { ink: '#8a6216', soft: 'rgba(138, 98, 22, 0.16)' },
+      work: { ink: '#5e4318', soft: 'rgba(94, 67, 24, 0.14)' }
+    }[tone] || { ink: '#215435', soft: 'rgba(33, 84, 53, 0.14)' };
+
+    // Subtle forged visual tells: broken outer ring, lopsided/wrong central emblem, or crooked stamp!
+    const outerDash = valid ? 'none' : '8 2.6 4 2';
+    const tilt = valid ? -6 : -13;
+    let centerGlyph;
+    if (valid && isEagle) {
+      // Crisp symmetric Ministry Eagle crest
+      centerGlyph = `
+        <polygon points="32,19 36,24 44,23 39,28 42,33 35,31 32,37 29,31 22,33 25,28 20,23 28,24" fill="${palette.ink}" opacity="0.9"/>
+        <circle cx="32" cy="24" r="1.4" fill="#f5efe0"/>
+      `;
+    } else if (valid) {
+      // Crisp 5-point official Valgravia Star + wreath dots
+      centerGlyph = `
+        <polygon points="32,18 35,25 43,25 36.8,29.5 39,37 32,32.5 25,37 27.2,29.5 21,25 29,25" fill="${palette.ink}" opacity="0.9"/>
+        <circle cx="32" cy="28" r="2.2" fill="#f5efe0"/>
+      `;
+    } else if (isEagle) {
+      // Forged clumsy bird silhouette instead of official Eagle!
+      centerGlyph = `
+        <path d="M23 32 Q25 24 31 25 Q34 21 39 23 L42 24 L39 26 Q38 33 32 34 L25 35 Z" fill="none" stroke="${palette.ink}" stroke-width="2"/>
+        <circle cx="36" cy="24" r="1.2" fill="${palette.ink}"/>
+      `;
+    } else if (isFakeZero) {
+      // Forged hollow crooked star with off-center ring
+      centerGlyph = `
+        <polygon points="32,19 35,26 42,26 36,30 38,37 32,33 26,37 28,30 22,26 29,26" fill="none" stroke="${palette.ink}" stroke-width="1.8" transform="rotate(14 32 28)"/>
+        <circle cx="32" cy="28" r="3.2" fill="none" stroke="${palette.ink}" stroke-width="1.4"/>
+      `;
+    } else {
+      // Forged hollow crooked 5-point star
+      centerGlyph = `
+        <polygon points="32,19 35,25.5 42,26 36.5,30 38.5,36.5 32,32.5 25.5,36.5 27.5,30 22,26 29,25.5" fill="none" stroke="${palette.ink}" stroke-width="1.8" transform="rotate(-11 32 28)"/>
+      `;
+    }
+
+    const topCode = valid ? 'M.O.A. • VALGRAVIA' : (isFakeZero ? 'M.0.A. • VALGRAVIA' : (isEagle ? 'MIN. ADMISSON' : 'M.O.A. • VALGRVAIA'));
+    const botCode = valid ? '★ 1982 ★' : '☆ 1982 ☆';
+
+    return `
+      <div class="seal-stamp-wrap" style="--seal-ink:${palette.ink};--seal-soft:${palette.soft};--seal-rot:${tilt}deg;">
+        <svg class="seal-stamp-svg" viewBox="0 0 64 64" width="52" height="52" aria-hidden="true">
+          <circle cx="32" cy="32" r="29" fill="${palette.soft}" stroke="${palette.ink}" stroke-width="2.2" ${valid ? '' : `stroke-dasharray="${outerDash}"`}/>
+          <circle cx="32" cy="32" r="25.2" fill="none" stroke="${palette.ink}" stroke-width="1" stroke-dasharray="2.2 2.2"/>
+          <circle cx="32" cy="32" r="15.5" fill="none" stroke="${palette.ink}" stroke-width="1.1"/>
+          ${centerGlyph}
+          <text x="32" y="13.5" text-anchor="middle" font-size="5.2" font-weight="900" font-family="monospace" fill="${palette.ink}" letter-spacing="0.4">${topCode.slice(0, 14)}</text>
+          <text x="32" y="54.2" text-anchor="middle" font-size="5.6" font-weight="900" font-family="monospace" fill="${palette.ink}" letter-spacing="0.8">${botCode}</text>
+        </svg>
+        <div class="seal-stamp-meta">
+          <div class="seal-stamp-title">${seal.label}</div>
+          <div class="seal-stamp-sub">${valid ? 'REG. 82/MOA • AUTH' : 'REG. 82/MOA'}</div>
+        </div>
+      </div>
+    `;
+  }
+
   _buildPassport(doc) {
     const nation = getNationById(doc.nationId);
     const el = document.createElement('div');
     el.className = `doc-card doc-passport ${doc.isFakeHandDrawn ? 'fake-crayon' : ''}`;
     el.style.setProperty('--nat-color', nation.color);
     el.style.setProperty('--nat-accent', nation.accent);
+
+    // Authentic 1982 Machine-Readable Zone (MRZ) strip along bottom edge of passport
+    const mrzName = (doc.name || 'TRAVELER')
+      .toUpperCase()
+      .replace(/[^A-Z,]/g, '')
+      .replace(/,/g, '<<');
+    const mrzLine = `P<${(nation.code || 'VLG').slice(0, 3)}${mrzName}<<<<<<<<<<<<<<<<<<`.slice(0, 32);
 
     el.innerHTML = `
       <div class="doc-header passport-header">
@@ -759,39 +833,44 @@ export class DeskController {
           <div class="doc-type-label">${doc.isFakeHandDrawn ? t('docFakePassport') : t('docPassport')}</div>
           <div class="doc-nation-title" data-field="nation">${nation.name.toUpperCase()}</div>
         </div>
+        <span class="passport-code-chip">${nation.code || 'VLG'}</span>
       </div>
       <div class="passport-body">
         <div class="passport-photo-wrap" data-field="photo">
           <canvas class="passport-photo-canvas" width="36" height="40"></canvas>
+          <div class="passport-photo-emboss" aria-hidden="true">${nation.code || '82'}</div>
         </div>
         <div class="passport-fields">
           <div class="field-row" data-field="name">
             <span class="f-lbl">${t('lblName')}</span>
-            <span class="f-val f-strong">${doc.name}</span>
+            <span class="f-val f-strong doc-typed-line">${doc.name}</span>
           </div>
           <div class="field-grid-2">
             <div class="field-row" data-field="dob">
               <span class="f-lbl">${t('lblDob')}</span>
-              <span class="f-val">${doc.dob}</span>
+              <span class="f-val doc-typed-line">${doc.dob}</span>
             </div>
             <div class="field-row" data-field="sex">
               <span class="f-lbl">${t('lblSex')}</span>
-              <span class="f-val">${doc.sex}</span>
+              <span class="f-val doc-typed-line">${doc.sex}</span>
             </div>
           </div>
           <div class="field-row" data-field="city">
             <span class="f-lbl">${t('lblIssuingCity')}</span>
-            <span class="f-val">${doc.issuingCity}</span>
+            <span class="f-val doc-typed-line">${doc.issuingCity}</span>
           </div>
           <div class="field-row" data-field="expiry">
             <span class="f-lbl">${t('lblExpiry')}</span>
-            <span class="f-val">${doc.expiryStr}</span>
+            <span class="f-val doc-typed-line">${doc.expiryStr}</span>
           </div>
         </div>
       </div>
       <div class="passport-footer" data-field="no">
-        <span class="f-lbl">${t('lblPassportNo')}</span>
-        <span class="f-mono">${doc.passportNo}</span>
+        <div class="passport-footer-top">
+          <span class="f-lbl">${t('lblPassportNo')}</span>
+          <span class="f-mono">${doc.passportNo}</span>
+        </div>
+        <div class="passport-mrz" aria-hidden="true">${mrzLine}</div>
       </div>
     `;
 
@@ -860,34 +939,33 @@ export class DeskController {
     el.innerHTML = `
       <div class="doc-header permit-header">
         <span>${t('docEntryPermit')}</span>
-        <span class="doc-ministry-tag">M.O.A.</span>
+        <span class="doc-ministry-tag">MOD. PE-82 • M.O.A.</span>
       </div>
       <div class="doc-body-pad">
         <div class="field-row" data-field="name">
           <span class="f-lbl">${t('lblName')}</span>
-          <span class="f-val f-strong">${doc.name}</span>
+          <span class="f-val f-strong doc-typed-line">${doc.name}</span>
         </div>
         <div class="field-row" data-field="no">
           <span class="f-lbl">${t('lblPassportNo')}</span>
-          <span class="f-mono">${doc.passportNo}</span>
+          <span class="f-mono doc-typed-line">${doc.passportNo}</span>
         </div>
         <div class="field-grid-2">
           <div class="field-row" data-field="purpose">
             <span class="f-lbl">${t('lblPurpose')}</span>
-            <span class="f-val">${t(`purpose_${doc.purpose}`)}</span>
+            <span class="f-val doc-typed-line">${t(`purpose_${doc.purpose}`)}</span>
           </div>
           <div class="field-row">
             <span class="f-lbl">${t('lblDuration')}</span>
-            <span class="f-val">${durLabel}</span>
+            <span class="f-val doc-typed-line">${durLabel}</span>
           </div>
         </div>
         <div class="field-row" data-field="expiry">
           <span class="f-lbl">${t('lblEnterBy')}</span>
-          <span class="f-val">${doc.enterByStr}</span>
+          <span class="f-val doc-typed-line">${doc.enterByStr}</span>
         </div>
         <div class="doc-seal-box ${doc.seal.valid ? 'seal-ok' : 'seal-bad'}" data-field="seal">
-          <span class="seal-ring">◎</span>
-          <span>${doc.seal.label}</span>
+          ${this._renderSealStamp(doc.seal, 'permit')}
         </div>
       </div>
     `;
@@ -1031,11 +1109,12 @@ export class DeskController {
     el.innerHTML = `
       <div class="doc-header vaccine-header">
         <span>✚ ${t('docVaccine')}</span>
+        <span class="doc-ministry-tag">SAN-82</span>
       </div>
       <div class="doc-body-pad">
         <div class="field-row">
           <span class="f-lbl">${t('lblName')}</span>
-          <span class="f-val f-strong">${doc.name}</span>
+          <span class="f-val f-strong doc-typed-line">${doc.name}</span>
         </div>
         <div class="field-row" data-field="vaccines">
           <span class="f-lbl">${t('lblVaccines')}</span>
@@ -1044,8 +1123,7 @@ export class DeskController {
           </div>
         </div>
         <div class="doc-seal-box ${doc.seal.valid ? 'seal-ok' : 'seal-bad'}" data-field="seal">
-          <span class="seal-ring">◎</span>
-          <span>${doc.seal.label}</span>
+          ${this._renderSealStamp(doc.seal, 'vaccine')}
         </div>
       </div>
     `;
@@ -1073,24 +1151,26 @@ export class DeskController {
     el.innerHTML = `
       <div class="doc-header work-header">
         <span>⚒ ${t('docWorkPass')}</span>
+        <span class="doc-ministry-tag">MOD. L-82</span>
       </div>
       <div class="doc-body-pad">
         <div class="field-row">
           <span class="f-lbl">${t('lblName')}</span>
-          <span class="f-val f-strong">${doc.name}</span>
+          <span class="f-val f-strong doc-typed-line">${doc.name}</span>
         </div>
         <div class="field-row">
           <span class="f-lbl">${t('lblEmployer')}</span>
-          <span class="f-val">${doc.employer}</span>
+          <span class="f-val doc-typed-line">${doc.employer}</span>
         </div>
         <div class="field-row">
           <span class="f-lbl">${t('lblField')}</span>
-          <span class="f-val">${lang === 'it' ? doc.fieldIt : doc.fieldEn}</span>
+          <span class="f-val doc-typed-line">${lang === 'it' ? doc.fieldIt : doc.fieldEn}</span>
         </div>
         <div class="field-row" data-field="expiry">
           <span class="f-lbl">${t('lblValidUntil')}</span>
-          <span class="f-val">${doc.validUntilStr}</span>
+          <span class="f-val doc-typed-line">${doc.validUntilStr}</span>
         </div>
+        <div class="work-stamp-corner" aria-hidden="true">MIN. LAVORO • 1982</div>
       </div>
     `;
 
@@ -1273,15 +1353,14 @@ export class DeskController {
         <div class="diplo-note">${t('diploExemptNote')}</div>
         <div class="field-row" data-field="name">
           <span class="f-lbl">${t('lblName')}</span>
-          <span class="f-val f-strong">${doc.name}</span>
+          <span class="f-val f-strong doc-typed-line">${doc.name}</span>
         </div>
         <div class="field-row" data-field="no">
           <span class="f-lbl">${t('lblPassportNo')}</span>
-          <span class="f-mono">${doc.passportNo}</span>
+          <span class="f-mono doc-typed-line">${doc.passportNo}</span>
         </div>
         <div class="doc-seal-box ${doc.seal.valid ? 'seal-ok' : 'seal-bad'}" data-field="seal">
-          <span class="seal-ring">◎</span>
-          <span>${doc.seal.label}</span>
+          ${this._renderSealStamp(doc.seal, 'diplomatic')}
         </div>
       </div>
     `;

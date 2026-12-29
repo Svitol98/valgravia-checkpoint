@@ -4251,3 +4251,190 @@ button, .btn-tool, .btn-return, .btn-action, .btn-chip, .rb-tab {
   font-style: italic;
   color: #2b2316;
 }
+
+/* ==================== v64: HIGH-CRAFT 1982 PAPER DOCUMENTS & CIRCULAR SVG SEALS ==================== */
+.doc-typed-line {
+  border-bottom: 1px dotted rgba(89, 77, 56, 0.55);
+  padding-bottom: 1px;
+}
+
+/* Authentic 1982 Passport Paper Grain, Spine Crease, Dry Photo Emboss & MRZ Strip */
+.doc-passport {
+  background:
+    repeating-linear-gradient(0deg, rgba(110, 96, 70, 0.045) 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, rgba(60, 48, 30, 0.14) 0px, transparent 10px),
+    linear-gradient(150deg, #f1ebd8 0%, #e6ddc4 60%, #dcd1b4 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 250, 236, 0.55),
+    4px 7px 16px rgba(0, 0, 0, 0.62);
+}
+.passport-header {
+  box-shadow: inset 0 -2px 0 rgba(240, 208, 138, 0.35);
+}
+.passport-code-chip {
+  margin-left: auto;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  padding: 2px 5px;
+  border: 1px solid rgba(255, 240, 200, 0.48);
+  background: rgba(0, 0, 0, 0.22);
+}
+.passport-photo-wrap {
+  position: relative;
+  box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.35);
+}
+.passport-photo-emboss {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(90, 48, 42, 0.65);
+  background: rgba(240, 230, 205, 0.35);
+  color: rgba(90, 48, 42, 0.78);
+  font-size: 7px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-16deg);
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.passport-footer {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  background: linear-gradient(180deg, #dfd6bb 0%, #d4c9a9 100%);
+}
+.passport-footer-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.passport-mrz {
+  font-family: monospace;
+  font-size: 8.5px;
+  letter-spacing: 1.1px;
+  color: rgba(42, 36, 26, 0.68);
+  border-top: 1px dashed rgba(105, 92, 68, 0.38);
+  padding-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+/* Entry Permit (1982 Sage-Green Security Security Paper + Perforated Inner Frame) */
+.doc-permit {
+  background:
+    repeating-linear-gradient(0deg, rgba(48, 82, 54, 0.05) 0 1px, transparent 1px 4px),
+    linear-gradient(160deg, #edf2e7 0%, #dfe7d7 100%);
+  box-shadow:
+    inset 0 0 0 3px #e8ece3,
+    inset 0 0 0 4px rgba(53, 71, 52, 0.35),
+    4px 7px 16px rgba(0, 0, 0, 0.58);
+}
+
+/* Vaccine Certificate (Clinical Ivory Grid Paper) */
+.doc-vaccine {
+  background:
+    repeating-linear-gradient(0deg, rgba(122, 59, 59, 0.045) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(90deg, rgba(122, 59, 59, 0.035) 0 1px, transparent 1px 9px),
+    linear-gradient(160deg, #f5efea 0%, #ebe1da 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(115, 41, 41, 0.18),
+    4px 7px 16px rgba(0, 0, 0, 0.58);
+}
+
+/* Work Pass (Ministry of Labor Kraft Paper + Corner Stamp) */
+.doc-work {
+  position: relative;
+  background:
+    repeating-linear-gradient(0deg, rgba(107, 83, 36, 0.05) 0 1px, transparent 1px 5px),
+    linear-gradient(160deg, #f3ebd6 0%, #e4d8ba 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(107, 83, 36, 0.24),
+    4px 7px 16px rgba(0, 0, 0, 0.58);
+}
+.work-stamp-corner {
+  margin-top: 5px;
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1.5px double rgba(94, 71, 28, 0.65);
+  color: rgba(94, 71, 28, 0.78);
+  font-size: 7.5px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  transform: rotate(-3deg);
+  mix-blend-mode: multiply;
+}
+
+/* Secret Note (Torn Lined Slip with Masking Tape) */
+.doc-note {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 17px, rgba(110, 75, 36, 0.14) 17px 18px),
+    linear-gradient(160deg, #f6e9c4 0%, #ead8a6 100%);
+}
+
+/* Authentic 1982 Circular SVG Ministry Seal Box */
+.doc-seal-box {
+  margin-top: 6px;
+  padding: 4px 7px;
+  border: 1px solid rgba(72, 68, 56, 0.28);
+  background: rgba(255, 252, 242, 0.45);
+  border-radius: 2px;
+}
+.seal-stamp-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.seal-stamp-svg {
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  transform: rotate(var(--seal-rot, -6deg));
+  mix-blend-mode: multiply;
+  opacity: 0.92;
+  filter: contrast(1.06);
+}
+.seal-stamp-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.seal-stamp-title {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: var(--seal-ink, #215435);
+  line-height: 1.15;
+}
+.seal-stamp-sub {
+  font-size: 7.5px;
+  letter-spacing: 0.7px;
+  color: rgba(54, 48, 38, 0.72);
+  font-family: monospace;
+}
+body.uv-lamp-on .doc-seal-box.seal-bad .seal-stamp-svg {
+  filter: drop-shadow(0 0 6px #b84dff) hue-rotate(190deg) saturate(2.2);
+}
+body.uv-lamp-on .doc-seal-box.seal-bad .seal-stamp-title {
+  color: #6a0dad;
+}
+
+/* Keep desk toolbar buttons crisp on a single row even with Wanted + Notes + Wall badges */
+.desk-toolbar {
+  gap: 5px;
+}
+.desk-tools-left {
+  gap: 4px;
+}
+.btn-tool {
+  padding: 5px 7px;
+  font-size: 10px;
+}
