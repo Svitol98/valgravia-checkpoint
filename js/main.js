@@ -2,6 +2,12 @@
 
 import { initLang, setLang, getLang, t, onLangChange } from './i18n.js';
 import { getLifeStories } from './life_stories.js';
+import {
+  pickDenyConv,
+  pickDetainConv,
+  pickConfrontQuestion,
+  pickConfrontReply
+} from './dialogues_pack.js';
 import { getNationById } from './lore.js';
 import { audio } from './audio.js';
 import { buildDayRules } from './rules.js';
@@ -933,9 +939,10 @@ function confrontDiscrepancy(tr, discType, isFollowUp = false) {
   let inspDur = 0;
   if (!isFollowUp) {
     tr.confrontedDiscrepancies.add(discType);
+    const dynamicQ = pickConfrontQuestion(discType, getLang());
     const inspKey = `inspConfront_${discType}`;
-    const inspLine = applyGender(t(inspKey) !== inspKey ? t(inspKey) : t('inspConfrontGeneric'), tr.trueSex);
-    inspDur = ui.addDialogue('inspector', inspLine, 108);
+    const inspRaw = dynamicQ || (t(inspKey) !== inspKey ? t(inspKey) : t('inspConfrontGeneric'));
+    inspDur = ui.addDialogue('inspector', applyGender(inspRaw, tr.trueSex), 108);
   } else {
     const pressLines = t('inspPressHarder');
     const idx = (tr.pressCount || 0) % pressLines.length;
@@ -971,9 +978,10 @@ function confrontDiscrepancy(tr, discType, isFollowUp = false) {
       const rIdx = ((tr.pressCount || 1) - 1) % followReplies.length;
       ui.addDialogue('citizen', applyGender(followReplies[rIdx], tr.trueSex), tr.voicePitch);
     } else {
+      const dynamicR = pickConfrontReply(discType, getLang());
       const replyKey = `replySpecific_${discType}`;
-      const replyLine = applyGender(t(replyKey) !== replyKey ? t(replyKey) : pickRandom(t('interrogateExcuses')), tr.trueSex);
-      ui.addDialogue('citizen', replyLine, tr.voicePitch);
+      const replyRaw = dynamicR || (t(replyKey) !== replyKey ? t(replyKey) : pickRandom(t('interrogateExcuses')));
+      ui.addDialogue('citizen', applyGender(replyRaw, tr.trueSex), tr.voicePitch);
     }
   }, Math.max(560, inspDur + 180));
 }
@@ -1407,7 +1415,7 @@ function resolveTraveler(decision) {
       shakeBooth();
     } else {
       const convKey = `denyConv_${discType}`;
-      const conv = Array.isArray(t(convKey)) ? t(convKey) : t('denyConv_generic');
+      const conv = pickDenyConv(discType, getLang()) || (Array.isArray(t(convKey)) ? t(convKey) : t('denyConv_generic'));
       inspLine1 = applyGender(conv[0], tr.trueSex);
       const hostileThreat = !tr.isMilo && !tr.isPlea && (tr.isWanted || tr.hasContraband || Math.random() < 0.34);
       if (tr.talkStyle === 'silent' && !hostileThreat && Math.random() < 0.45) {
@@ -1426,11 +1434,11 @@ function resolveTraveler(decision) {
       citizenReply = t('supervisorDetainedReply');
       inspClosing = null;
     } else {
-      let detKey = 'detainConv_generic';
-      if (tr.isWanted || discType === 'wanted_criminal') detKey = 'detainConv_wanted_criminal';
-      else if (tr.hasContraband || discType === 'contraband') detKey = 'detainConv_contraband';
-      else if (tr.requiredAction === 'DETAIN_OR_DENY') detKey = 'detainConv_forgery';
-      const conv = t(detKey);
+      let detType = 'generic';
+      if (tr.isWanted || discType === 'wanted_criminal') detType = 'wanted_criminal';
+      else if (tr.hasContraband || discType === 'contraband') detType = 'contraband';
+      else if (tr.requiredAction === 'DETAIN_OR_DENY') detType = 'forgery';
+      const conv = pickDetainConv(detType, getLang()) || t(`detainConv_${detType}`);
       inspLine1 = applyGender(conv[0], tr.trueSex);
       const hostileThreat = !tr.isMilo && (tr.isWanted || tr.hasContraband || Math.random() < 0.55);
       citizenReply = applyGender(hostileThreat ? pickRandom(t('threatDetained')) : conv[1], tr.trueSex);
