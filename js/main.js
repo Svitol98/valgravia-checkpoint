@@ -9,6 +9,7 @@ import {
   pickConfrontReply
 } from './dialogues_pack.js';
 import { EXTRA_EVENT_IDS, getExtraEventConfig, resolveExtraEvent } from './events_pack.js';
+import { pickSupervisorGreetInspector, pickSupervisorApproveExchange } from './supervisor_pack.js';
 import { getNationById } from './lore.js';
 import { audio } from './audio.js';
 import { buildDayRules } from './rules.js';
@@ -1049,7 +1050,10 @@ function callNextTraveler() {
 
   // Animate the citizen physically walking into the booth window (natural pace)
   ui.clearDialogue();
-  const callDur = ui.addDialogue('inspector', isSupervisor ? t('inspGreetSupervisor') : t('inspCallNext'), 108);
+  const callLine = isSupervisor
+    ? (pickSupervisorGreetInspector(getLang()) || t('inspGreetSupervisor'))
+    : t('inspCallNext');
+  const callDur = ui.addDialogue('inspector', callLine, 108);
   ui.renderBooth(traveler, state, '', 'walk-in');
   ui.renderHUD(state);
 
@@ -1096,11 +1100,28 @@ function callNextTraveler() {
     }
     if (traveler.storySecondLine) {
       const second = traveler.storySecondLine[getLang()] || traveler.storySecondLine.it;
-      setTimeout(() => {
-        if (state?.currentTraveler === traveler) {
-          ui.addDialogue(spk, second, traveler.voicePitch);
-        }
-      }, Math.max(1150, greetDur + 260));
+      const banter = traveler.supervisorBanter?.[getLang()] || traveler.supervisorBanter?.it || null;
+      if (banter && banter.sup && banter.insp) {
+        setTimeout(() => {
+          if (state?.currentTraveler !== traveler) return;
+          const b1 = ui.addDialogue(spk, banter.sup, traveler.voicePitch);
+          setTimeout(() => {
+            if (state?.currentTraveler !== traveler) return;
+            const b2 = ui.addDialogue('inspector', banter.insp, 108);
+            setTimeout(() => {
+              if (state?.currentTraveler === traveler) {
+                ui.addDialogue(spk, second, traveler.voicePitch);
+              }
+            }, Math.max(1050, b2 + 240));
+          }, Math.max(1050, b1 + 240));
+        }, Math.max(1150, greetDur + 260));
+      } else {
+        setTimeout(() => {
+          if (state?.currentTraveler === traveler) {
+            ui.addDialogue(spk, second, traveler.voicePitch);
+          }
+        }, Math.max(1150, greetDur + 260));
+      }
     } else if (traveler.talkStyle === 'talkative') {
       // Spontaneous human life-story small talk (500 gender- & age-coherent 1982 stories, zero repeats until exhausted!)
       const stories = getLifeStories(getLang());
@@ -1621,8 +1642,9 @@ function resolveTraveler(decision) {
     if (storyConv.shake) shakeBooth();
   } else if (decision === 'APPROVE') {
     if (isSupervisor) {
-      inspLine1 = pickRandom(t('inspApproveSupervisor'));
-      citizenReply = pickRandom(t('supervisorApprovedReplies'));
+      const exch = pickSupervisorApproveExchange(getLang());
+      inspLine1 = exch?.insp || pickRandom(t('inspApproveSupervisor'));
+      citizenReply = exch?.sup || pickRandom(t('supervisorApprovedReplies'));
     } else if (tr.talkStyle === 'silent') {
       inspLine1 = pickRandom(t('inspApproveList'));
       citizenReply = null;

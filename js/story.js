@@ -5,6 +5,7 @@
 
 import { getNationById, formatDate, addDays, OFFICIAL_SEALS, FORGED_SEALS } from './lore.js';
 import { getLang } from './i18n.js';
+import { pickSupervisorOpener, pickSupervisorBanter } from './supervisor_pack.js';
 
 export const STORY_TOTAL_DAYS = 100; // Handcrafted story extends to Day 100+, then continues infinitely with regional transfers!
 
@@ -1224,22 +1225,9 @@ export function maybeCreateStoryTraveler(day, processedInShift, rules, story) {
     };
 
     const curPosting = getPostingForDay(day);
-    const dailyOpenersIt = [
-      `Buongiorno, Ispettore Novak. Inizia il Giorno ${day}: aggiorniamo subito il registro delle direttive.`,
-      `Attenzione, Novak: ecco le disposizioni fresche per il Giorno ${day} a ${curPosting.shortIt}.`,
-      `Gloria a Valgravia, Ispettore Novak. Prima di aprire la coda, prenda nota delle regole di oggi.`,
-      `Turno ${day} presso ${curPosting.shortIt}, Novak. Tenga gli occhi aperti e verifichi il bollettino nel libro.`
-    ];
-    const dailyOpenersEn = [
-      `Good morning, Inspector Novak. Day ${day} begins—let\'s review today\'s directives.`,
-      `Attention, Novak: here are today\'s fresh border orders for Day ${day} at ${curPosting.shortEn}.`,
-      `Glory to Valgravia, Inspector Novak. Before calling the queue, note today\'s active rules.`,
-      `Shift ${day} at ${curPosting.shortEn}, Novak. Keep sharp and verify every detail against your rulebook.`
-    ];
-
     const isWarBrief = !!warReports[day] && day >= 11;
-    const openerIt = warReports[day]?.it || dailyOpenersIt[day % dailyOpenersIt.length];
-    const openerEn = warReports[day]?.en || dailyOpenersEn[day % dailyOpenersEn.length];
+    const openerIt = warReports[day]?.it || pickSupervisorOpener(day, curPosting.shortIt, 'it');
+    const openerEn = warReports[day]?.en || pickSupervisorOpener(day, curPosting.shortEn, 'en');
 
     const checkWallToday = day >= 5 && (isWarBrief || day % 4 === 0);
     const wallRemarkIt = checkWallToday && hasSusArt
@@ -1270,6 +1258,12 @@ export function maybeCreateStoryTraveler(day, processedInShift, rules, story) {
       it: buildDailyRulesSummary(day, rules, 'it'),
       en: buildDailyRulesSummary(day, rules, 'en')
     };
+    if (day >= 2 && Math.random() < 0.85) {
+      supervisor.supervisorBanter = {
+        it: pickSupervisorBanter('it'),
+        en: pickSupervisorBanter('en')
+      };
+    }
     return supervisor;
   }
 
