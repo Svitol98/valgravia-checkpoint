@@ -452,7 +452,7 @@ const NEWSPAPERS_50 = {
 
   // ACT IV: THE IRON GRIP (Days 31-40)
   31: ['dawn',
-    'COPRIFUOCO DI CAPODANNO: ARRIVA IL 1983', 'NEW YEAR\'S EVE CURFEW: 1983 DAWNS',
+    'COPRIFUOCO INVERNALE: DICEMBRE SOTTO ASSEDIO', 'WINTER CURFEW: DECEMBER UNDER SIEGE',
     'Inizia l\'Atto IV: la stampa estera pubblica dossier su Valgravia.', 'Act IV begins: foreign press publishes exposés on Valgravia.',
     'Le strade sono presidiate da pattuglie raddoppiate. Gli articoli filtrati dall\'estero stanno incrinando la propaganda del regime.',
     'Doubled patrols stalk the streets. Articles leaked abroad are cracking the regime\'s propaganda wall.'],
@@ -1206,12 +1206,16 @@ export function maybeCreateStoryTraveler(day, processedInShift, rules, story) {
         en: 'Foreign consulates are issuing unauthorized visas. Do not be swayed by tears: Valgravia\'s security comes first!'
       },
       31: {
-        it: 'Buon 1983, ispettore. La guerra lampo a sud ha riempito le strade di profughi. Nessuna eccezione umanitaria oggi!',
-        en: 'Happy 1983, inspector. The southern war flooded our roads with refugees. Zero humanitarian exceptions today!'
+        it: 'Inverno di ferro, ispettore. La guerra lampo a sud ha riempito le strade di profughi. Nessuna eccezione umanitaria oggi!',
+        en: 'An iron winter, inspector. The southern war flooded our roads with refugees. Zero humanitarian exceptions today!'
       },
       37: {
         it: 'Voci di sabotatori e radio pirata corrono in città. Usi lo Scanner X su chiunque sembri nervoso e non accetti doni dai viaggiatori.',
         en: 'Rumors of saboteurs and pirate radio spread across the city. Run the X-Ray Scanner on anyone nervous and refuse traveler gifts.'
+      },
+      40: {
+        it: 'Buon 1983, ispettore. Il nuovo anno si apre nel caos dopo la trasmissione pirata: mantenga il controllo assoluto dello sportello!',
+        en: 'Happy 1983, inspector. The new year opens in chaos after the pirate broadcast: keep absolute control of the booth!'
       },
       45: {
         it: 'Cinquantamila persone si radunano lungo il filo spinato. Tenga chiuso questo varco a ogni costo: la storia giudicherà la sua fermezza!',

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'valgravia-checkpoint-v69';
+const CACHE_NAME = 'valgravia-checkpoint-v70';
 const ASSETS = [
   './',
   './index.html',
