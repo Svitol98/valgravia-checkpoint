@@ -8,6 +8,7 @@ import {
   pickConfrontQuestion,
   pickConfrontReply
 } from './dialogues_pack.js';
+import { EXTRA_EVENT_IDS, getExtraEventConfig, resolveExtraEvent } from './events_pack.js';
 import { getNationById } from './lore.js';
 import { audio } from './audio.js';
 import { buildDayRules } from './rules.js';
@@ -60,6 +61,7 @@ let eventInterval = null;
 let blackoutTimeout = null;
 let shiftEventTriggered = false;
 let lastEventType = null;
+let usedEventTypes = new Set();
 let usedLifeStories = new Set();
 let waitingForMorningBriefing = false;
 
@@ -129,7 +131,7 @@ const desk = new DeskController({
 const ui = new UIController(desk, {});
 ui.initStaticInspectables(() => state?.rules || null);
 ui.initShutterControls((opened) => {
-  if (!opened && (activeEvent?.type === 'attack' || activeEvent?.type === 'terror_attack')) {
+  if (!opened && ['attack', 'terror_attack', 'car_ram', 'poison_gas', 'sniper_scare'].includes(activeEvent?.type)) {
     resolveActiveEvent('close_shutter');
   }
   if (!state || state.currentTraveler) return;
@@ -417,22 +419,24 @@ function renderActiveEventBanner() {
   if (!banner || !activeEvent) return;
   const ev = activeEvent;
   const pct = Math.max(0, Math.min(100, (ev.timeLeft / ev.duration) * 100));
-  const isWarn = ev.type === 'blackout' || ev.type === 'riot';
+  const isWarn = ev.tone === 'warn' || ev.type === 'blackout' || ev.type === 'riot';
   banner.className = `event-banner ${isWarn ? 'tone-warn' : ''}`;
   banner.style.display = 'flex';
+  const titleStr = ev.titleText || t(ev.titleKey);
+  const descStr = ev.descText || t(ev.descKey);
   banner.innerHTML = `
     <div class="evt-top">
       <div class="evt-title-wrap">
         <span class="evt-badge">${t('evtBadge')}</span>
-        <span class="evt-title">${t(ev.titleKey)}</span>
+        <span class="evt-title">${titleStr}</span>
       </div>
       <span class="evt-timer">${Math.ceil(ev.timeLeft)}s</span>
     </div>
-    <div class="evt-desc">${t(ev.descKey)}</div>
+    <div class="evt-desc">${descStr}</div>
     <div class="evt-bar-track"><div class="evt-bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
     <div class="evt-actions">
       ${ev.actions
-        .map((a) => `<button class="evt-btn ${a.primary ? 'primary' : 'secondary'}" type="button" data-evt-act="${a.id}">${t(a.labelKey)}</button>`)
+        .map((a) => `<button class="evt-btn ${a.primary ? 'primary' : 'secondary'}" type="button" data-evt-act="${a.id}">${a.labelText || t(a.labelKey)}</button>`)
         .join('')}
     </div>
   `;
@@ -482,14 +486,60 @@ function triggerEmergencyDayShutdown(bannerMsg) {
 
 function triggerRandomEvent(forcedType = null) {
   if (!state || state.gameOver || activeEvent || isPaused) return;
-  const basePool = ['citizen_revolt', 'jumper', 'blackout', 'extortion'];
+  const basePool = ['citizen_revolt', 'jumper', 'blackout', 'extortion', ...EXTRA_EVENT_IDS];
   if (state.day >= 3 || state.mode === 'endless') basePool.push('terror_attack');
   if (state.day >= 4 || state.mode === 'endless') basePool.push('guard_ambush');
   if (ui.shutterOpen) basePool.push('attack');
-  const pool = basePool.filter((x) => x !== lastEventType);
+
+  let pool = basePool.filter((x) => x !== lastEventType && !usedEventTypes.has(x));
+  if (pool.length === 0) {
+    usedEventTypes.clear();
+    pool = basePool.filter((x) => x !== lastEventType);
+  }
   const type = forcedType || pickRandom(pool);
   lastEventType = type;
+  usedEventTypes.add(type);
   shiftEventTriggered = true;
+
+  const extraCfg = getExtraEventConfig(type, getLang());
+  if (extraCfg) {
+    activeEvent = {
+      type,
+      isExtra: true,
+      tone: extraCfg.tone || 'warn',
+      duration: extraCfg.duration || 16,
+      timeLeft: extraCfg.duration || 16,
+      titleText: extraCfg.title,
+      descText: extraCfg.desc,
+      actions: extraCfg.actions.map((a) => ({ id: a.id, labelText: a.label, primary: !!a.primary }))
+    };
+    audio.alertEvent();
+    if (extraCfg.onStart === 'siren_shake') {
+      audio.sirenDetain();
+      shakeBooth();
+    } else if (extraCfg.onStart === 'blast_shake') {
+      audio.blastThud();
+      shakeBooth();
+    }
+    renderActiveEventBanner();
+    eventInterval = setInterval(() => {
+      if (!activeEvent || !state || state.gameOver) {
+        clearActiveEvent();
+        return;
+      }
+      if (isPaused) return;
+      activeEvent.timeLeft -= 0.25;
+      if (activeEvent.timeLeft <= 0) {
+        resolveActiveEvent('timeout');
+      } else {
+        const timerEl = document.querySelector('#event-banner .evt-timer');
+        const fillEl = document.querySelector('#event-banner .evt-bar-fill');
+        if (timerEl) timerEl.textContent = `${Math.ceil(activeEvent.timeLeft)}s`;
+        if (fillEl) fillEl.style.width = `${Math.max(0, (activeEvent.timeLeft / activeEvent.duration) * 100).toFixed(1)}%`;
+      }
+    }, 250);
+    return;
+  }
 
   const configs = {
     terror_attack: {
@@ -625,6 +675,24 @@ function resolveActiveEvent(actionId) {
     if (delta > 0) state.dayBonuses += delta;
     else if (isFine) state.dayFines += Math.abs(delta);
   };
+
+  if (ev.isExtra) {
+    resolveExtraEvent(ev.type, actionId, {
+      state,
+      lang: getLang(),
+      addCredits,
+      overview,
+      audio,
+      desk,
+      ui,
+      shakeBooth,
+      triggerEmergencyDayShutdown,
+      checkAndUnlockMedals
+    });
+    ui.renderHUD(state);
+    if (state.rules) ui.renderRulebook(state.rules, state.story);
+    return;
+  }
 
   if (ev.type === 'terror_attack') {
     audio.blastThud();
@@ -2168,7 +2236,7 @@ function bindEvents() {
       }
       const nextOpen = !ui.shutterOpen;
       ui.setShutterOpen(nextOpen, true);
-      if (!nextOpen && (activeEvent?.type === 'attack' || activeEvent?.type === 'terror_attack')) {
+      if (!nextOpen && ['attack', 'terror_attack', 'car_ram', 'poison_gas', 'sniper_scare'].includes(activeEvent?.type)) {
         resolveActiveEvent('close_shutter');
       }
       if (!state.currentTraveler) {
