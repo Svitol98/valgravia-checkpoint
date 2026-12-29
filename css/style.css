@@ -623,6 +623,8 @@ body.inspect-mode .wall-mounted-item {
 }
 
 #booth-canvas {
+  position: relative;
+  z-index: 2;
   height: 86%;
   width: auto;
   aspect-ratio: 72 / 80;
@@ -4046,28 +4048,25 @@ button, .btn-tool, .btn-return, .btn-action, .btn-chip, .rb-tab {
   color: #f27468;
 }
 
-/* ==================== v59: FLANKING SECURITY GUARDS & ARMORED DETAIN VISOR ==================== */
+/* ==================== v59/v60: FLANKING 72x80 SECURITY GUARDS & ARMORED DETAIN VISOR ==================== */
 .booth-escort-guard {
   position: absolute;
   bottom: 0;
-  height: 82%;
-  aspect-ratio: 44 / 64;
+  height: 84%;
+  width: auto;
+  aspect-ratio: 72 / 80;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
   display: none;
   pointer-events: none;
-  z-index: 3;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.85));
-}
-.booth-escort-guard svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  shape-rendering: crispEdges;
+  z-index: 1;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.82));
 }
 .booth-escort-guard.left {
-  left: 1%;
+  left: -17%;
 }
 .booth-escort-guard.right {
-  right: 1%;
+  right: -17%;
 }
 .booth-escort-guard.active.left {
   display: block;

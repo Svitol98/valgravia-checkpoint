@@ -913,3 +913,281 @@ function drawBackscatterFigure(ctx, cx, topY, sex, side, contrabandType, scale =
     px(-3, 25, 6, 3, 'rgba(180, 50, 40, 0.35)');
   }
 }
+
+/**
+ * Renders a 72x80 high-density pixel-art Valgravian State Security Guard matching the exact
+ * gritty shading, proportions, and texture density of citizens — with a unique elite uniform.
+ * @param {HTMLCanvasElement} canvas
+ * @param {'left'|'right'} side  'left' = Veteran Sergeant (iron mustache), 'right' = Tactical Officer (dark shades & scar)
+ */
+export function renderSecurityGuard(canvas, side = 'left') {
+  if (!canvas) return;
+  const W = 72;
+  const H = 80;
+  if (canvas.width !== W) canvas.width = W;
+  if (canvas.height !== H) canvas.height = H;
+
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, W, H);
+
+  const px = (x, y, w, h, col) => {
+    ctx.fillStyle = col;
+    ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+  };
+
+  const pOval = (cx, cy, rx, ry, col, dither = false) => {
+    ctx.fillStyle = col;
+    const x0 = Math.floor(cx - rx);
+    const x1 = Math.ceil(cx + rx);
+    const y0 = Math.floor(cy - ry);
+    const y1 = Math.ceil(cy + ry);
+    for (let y = y0; y <= y1; y++) {
+      const dy = (y - cy) / ry;
+      const dy2 = dy * dy;
+      if (dy2 > 1) continue;
+      for (let x = x0; x <= x1; x++) {
+        if (dither && ((x + y) & 1) === 1) continue;
+        const dx = (x - cx) / rx;
+        if (dx * dx + dy2 <= 1) ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  };
+
+  const pLine = (x0, y0, x1, y1, col, thick = 1) => {
+    ctx.fillStyle = col;
+    x0 = Math.round(x0); y0 = Math.round(y0);
+    x1 = Math.round(x1); y1 = Math.round(y1);
+    const steps = Math.max(1, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)));
+    for (let i = 0; i <= steps; i++) {
+      const x = Math.round(x0 + ((x1 - x0) * i) / steps);
+      const y = Math.round(y0 + ((y1 - y0) * i) / steps);
+      ctx.fillRect(x, y, thick, thick);
+    }
+  };
+
+  const isLeft = side === 'left';
+  const cx = 36;
+  const skin = isLeft ? SKIN_TONES[1] : SKIN_TONES[0];
+
+  // Elite Valgravian Security palette (deep slate-petrol wool, crimson insignia, weathered brass, dark leather)
+  const uniBase = '#223336';
+  const uniDark = '#152022';
+  const uniDeep = '#0e1617';
+  const uniLight = '#32484c';
+  const crimBase = '#9e2620';
+  const crimDark = '#6b1713';
+  const crimHi = '#c73a32';
+  const brass = '#cfa64c';
+  const brassHi = '#f0d27d';
+  const brassDark = '#7d5f24';
+  const leather = '#1b1715';
+  const leatherHi = '#38312d';
+
+  // 1. Slung border carbine behind outer shoulder (detailed steel barrel, front sight, wood forend)
+  const gunX = isLeft ? 10 : 58;
+  px(gunX, 11, 3, 46, '#141718');
+  px(gunX + 1, 11, 1, 42, '#3b4347'); // steel highlight
+  px(gunX - (isLeft ? 1 : 0), 13, 4, 2, '#1c2124'); // front sight hood
+  px(gunX - 1, 22, 5, 3, '#282e30'); // gas block
+  px(gunX - 1, 34, 5, 14, '#59371e'); // wooden handguard
+  px(gunX, 35, 2, 12, '#784d2c'); // wood grain highlight
+
+  // 2. Heavy Military Greatcoat Shoulders (same 72x80 sloped anatomy as citizens + wool dither texture)
+  const shHalf = 29;
+  for (let row = 0; row < 23; row++) {
+    const y = 57 + row;
+    const t = Math.min(1, row / 10);
+    const half = Math.round(14 + (shHalf - 14) * Math.sqrt(t));
+    px(cx - half, y, half * 2, 1, uniBase);
+    // Subtle wool weave texture
+    for (let x = cx - half + 3; x < cx + half - 3; x += 4) {
+      if (((x + y) & 3) === 0) px(x, y, 1, 1, uniDark);
+    }
+    px(cx - half, y, 2, 1, uniDeep);
+    px(cx + half - 2, y, 2, 1, uniDeep);
+  }
+  // Shoulder folds & double-breasted storm flap
+  pLine(cx - shHalf + 4, 65, cx - 15, 59, uniLight, 1);
+  pLine(cx + 15, 59, cx + shHalf - 4, 65, uniLight, 1);
+  px(cx - 1, 61, 2, 19, uniDeep);
+  px(cx + 1, 61, 1, 19, uniLight);
+
+  // Rigid crimson & gold Officer Shoulder Epaulets
+  [-1, 1].forEach((dir) => {
+    const ex = dir < 0 ? cx - 25 : cx + 13;
+    px(ex, 57, 12, 4, crimDark);
+    px(ex + 1, 57, 10, 3, crimBase);
+    px(ex + 2, 57, 8, 1, crimHi);
+    // Gold rank stripes + button
+    px(ex + (dir < 0 ? 8 : 2), 58, 2, 2, brassHi);
+    px(ex + (dir < 0 ? 4 : 6), 58, 1, 2, brass);
+  });
+
+  // High Standing Military Collar with crimson State Security tabs
+  px(cx - 11, 55, 22, 8, uniDark);
+  px(cx - 10, 56, 20, 6, uniBase);
+  px(cx - 9, 57, 6, 3, crimBase);
+  px(cx + 3, 57, 6, 3, crimBase);
+  px(cx - 8, 58, 2, 1, brassHi);
+  px(cx + 6, 58, 2, 1, brassHi);
+  // Inner crisp shirt & dark tie peek
+  px(cx - 3, 58, 6, 5, '#c7c1b2');
+  px(cx - 1, 59, 2, 5, '#191a1c');
+
+  // Diagonal Leather Sam Browne Cross-Belt + Brass Buckle & Double-Breasted Buttons
+  if (isLeft) {
+    pLine(cx - 21, 59, cx + 16, 79, leather, 4);
+    pLine(cx - 20, 59, cx + 17, 79, leatherHi, 1);
+  } else {
+    pLine(cx + 21, 59, cx - 16, 79, leather, 4);
+    pLine(cx + 20, 59, cx - 17, 79, leatherHi, 1);
+  }
+  // Double-breasted weathered brass buttons
+  [65, 72].forEach((by) => {
+    [-7, 6].forEach((dx) => {
+      px(cx + dx, by, 3, 3, brassDark);
+      px(cx + dx, by, 2, 2, brass);
+      px(cx + dx, by, 1, 1, brassHi);
+    });
+  });
+
+  // Security Armband on outer sleeve
+  const armX = isLeft ? cx - 26 : cx + 19;
+  px(armX, 68, 7, 5, crimDark);
+  px(armX, 69, 7, 3, crimBase);
+  px(armX + 2, 70, 3, 1, brassHi);
+
+  // 3. Neck & chin shadow (identical anatomy to citizens!)
+  px(cx - 7, 50, 14, 9, skin.shadow);
+  px(cx - 5, 53, 10, 5, skin.base);
+  px(cx - 7, 50, 14, 4, skin.deep);
+
+  // 4. Head & Jaw (matching citizen 72x80 proportions & stepped planes)
+  const rx = isLeft ? 15 : 14;
+  const ry = 17.5;
+  const headCy = 37;
+  const earX = Math.round(rx + 1);
+  pOval(cx - earX, 38, 2.5, 4.5, skin.deep);
+  pOval(cx - earX + 0.5, 38, 1.8, 3.5, skin.shadow);
+  pOval(cx + earX, 38, 2.5, 4.5, skin.deep);
+  pOval(cx + earX - 0.5, 38, 1.8, 3.5, skin.shadow);
+
+  pOval(cx, headCy, rx + 1, ry + 1, skin.deep);
+  pOval(cx, headCy, rx, ry, skin.shadow);
+  // Firm squared military jaw
+  px(cx - 13, 39, 26, 12, skin.shadow);
+  px(cx - 12, 40, 24, 10, skin.base);
+  px(cx - 13, 51, 26, 2, skin.deep);
+  pOval(cx, headCy - 1, rx - 2, ry - 2, skin.base);
+
+  // Cheekbone & chin planes + visor cast shadow across upper forehead
+  pOval(cx - 9, 41, 3.6, 3.0, skin.highlight);
+  pOval(cx + 9, 41, 3.6, 3.0, skin.highlight);
+  px(cx - 4, 50, 8, 2, skin.highlight);
+  px(cx - Math.floor(rx), 33, 2, 12, skin.shadow);
+  px(cx + Math.floor(rx) - 2, 33, 2, 12, skin.shadow);
+  px(cx - 14, 24, 28, 6, skin.deep); // deep shadow cast by peaked officer visor!
+  px(cx - 13, 29, 26, 2, skin.shadow);
+
+  // Subtle sideburns under cap
+  const hairCol = isLeft ? '#54534f' : '#261e1a';
+  px(cx - Math.floor(rx), 27, 3, 9, hairCol);
+  px(cx + Math.floor(rx) - 3, 27, 3, 9, hairCol);
+
+  // Distinct character details between Left Sergeant & Right Tactical Officer
+  if (!isLeft) {
+    // Rugged dithered stubble + small cheek scar on right officer
+    pOval(cx, 46, rx - 1.5, 8.5, skin.deep, true);
+    pLine(cx + 6, 40, cx + 11, 44, '#7a3b36', 1);
+  } else {
+    // Weathered nasolabial creases on veteran sergeant
+    pLine(cx - 6, 42, cx - 9, 47, skin.shadow, 1);
+    pLine(cx + 6, 42, cx + 9, 47, skin.shadow, 1);
+  }
+
+  // 5. Eyes & Heavy Stern Brows (glancing slightly inward toward the detained citizen!)
+  const eyeY = 35;
+  const gaze = isLeft ? 1 : -1;
+  [-1, 1].forEach((dir) => {
+    const ex = Math.round(cx + dir * 6.5);
+    pOval(ex, eyeY, 4.5, 3.0, skin.shadow);
+    px(ex - 4, eyeY - 2, 8, 2, skin.deep);
+    px(ex - 3, eyeY, 6, 2, '#d4cebe');
+    px(ex - 1 + gaze, eyeY, 2, 2, '#18120f');
+    px(ex - 3, eyeY - 1, 6, 1, '#261b16');
+  });
+
+  // Heavy angled military brows
+  pLine(cx - 11, 31, cx - 3, 33, isLeft ? '#3d3c38' : '#1b1512', 2);
+  pLine(cx + 10, 31, cx + 2, 33, isLeft ? '#3d3c38' : '#1b1512', 2);
+  px(cx - 1, 31, 2, 3, skin.deep);
+
+  // Right Officer wears iconic dark 1982 State Security tactical shades with pixel sheen!
+  if (!isLeft) {
+    px(cx - 12, 32, 10, 6, '#14171a');
+    px(cx + 2, 32, 10, 6, '#14171a');
+    px(cx - 2, 33, 4, 2, '#222629'); // nose bridge
+    px(cx - 11, 33, 8, 4, '#212b33'); // smoked lens tint
+    px(cx + 3, 33, 8, 4, '#212b33');
+    // Crisp diagonal glass glare
+    pLine(cx - 10, 36, cx - 6, 33, '#586d7d', 1);
+    pLine(cx + 4, 36, cx + 8, 33, '#586d7d', 1);
+  }
+
+  // 6. Nose (matching citizen pixel-art nose structure)
+  px(cx, 35, 2, 8, skin.shadow);
+  px(cx - 1, 36, 1, 6, skin.highlight);
+  pOval(cx, 42, 3, 2, skin.shadow);
+  px(cx - 2, 41, 4, 2, skin.base);
+  px(cx - 1, 41, 2, 1, skin.highlight);
+  px(cx - 2, 43, 2, 1, skin.deep);
+  px(cx + 1, 43, 2, 1, skin.deep);
+
+  // 7. Stern Mouth + Veteran Iron Mustache (on Left Sergeant)
+  px(cx - 5, 48, 10, 1, skin.deep);
+  px(cx - 6, 49, 2, 1, skin.deep);
+  px(cx + 4, 49, 2, 1, skin.deep);
+  px(cx - 3, 49, 6, 1, skin.shadow);
+
+  if (isLeft) {
+    px(cx - 8, 45, 16, 2, '#5e5d58');
+    px(cx - 9, 46, 18, 2, '#3d3c38');
+    px(cx - 6, 45, 12, 1, '#82807a');
+  }
+
+  // 8. Iconic High-Crown Valgravian State Security Peaked Cap (72x80 detailed shading!)
+  // Flared upper crown
+  for (let row = 0; row < 10; row++) {
+    const y = 10 + row;
+    const half = Math.round(16 + (10 - row) * 0.55);
+    px(cx - half, y, half * 2, 1, uniBase);
+    px(cx - half, y, 2, 1, uniDeep);
+    px(cx + half - 2, y, 2, 1, uniDeep);
+  }
+  // Crown top rim & piped crimson edging
+  px(cx - 21, 9, 42, 2, uniDeep);
+  px(cx - 20, 10, 40, 1, crimHi); // thin crimson crown piping!
+  px(cx - 14, 12, 16, 2, uniLight); // fabric sheen on crown
+
+  // Crimson Officer Cap Band + Gold Chin Cord
+  px(cx - 17, 19, 34, 5, crimDark);
+  px(cx - 16, 20, 32, 3, crimBase);
+  px(cx - 14, 20, 28, 1, crimHi);
+  px(cx - 16, 23, 32, 1, brass); // braided gold cord
+  for (let gx = cx - 14; gx <= cx + 14; gx += 4) {
+    px(gx, 23, 2, 1, brassHi);
+  }
+
+  // Valgravian Gold Star & Winged Crest Cockade
+  px(cx - 4, 13, 8, 6, brassDark);
+  px(cx - 3, 14, 6, 4, brass);
+  px(cx - 1, 13, 2, 5, brassHi);
+  px(cx - 3, 15, 6, 2, brassHi);
+  px(cx - 1, 15, 2, 2, crimHi); // tiny crimson center jewel
+
+  // Glossy Black Leather Visor Peak
+  pOval(cx, 25, 17, 2.6, '#0d1012');
+  px(cx - 15, 24, 30, 2, '#1c2124');
+  px(cx - 10, 24, 12, 1, '#58646b'); // crisp specular glare on polished visor!
+}
