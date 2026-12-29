@@ -536,6 +536,7 @@ function triggerRandomEvent(forcedType = null) {
       actions: extraCfg.actions.map((a) => ({ id: a.id, labelText: a.label, primary: !!a.primary }))
     };
     audio.alertEvent();
+    overview.triggerEventVisual(type, 'start');
     if (extraCfg.onStart === 'siren_shake') {
       audio.sirenDetain();
       shakeBooth();
@@ -645,16 +646,21 @@ function triggerRandomEvent(forcedType = null) {
   if (type === 'terror_attack') {
     shakeBooth();
     audio.sirenDetain();
+    overview.triggerEventVisual('terror_attack', 'start');
   } else if (type === 'guard_ambush') {
     audio.blastThud();
     shakeBooth();
     overview.triggerExplosion(308, 102);
-    overview.setGuardDown(1, true);
-  } else if (type === 'citizen_revolt') {
+    overview.triggerEventVisual('guard_ambush', 'start');
+  } else if (type === 'citizen_revolt' || type === 'riot') {
     overview.setMood('crowd');
+    overview.triggerEventVisual('citizen_revolt', 'start');
     shakeBooth();
+  } else if (type === 'jumper') {
+    overview.triggerEventVisual('jumper', 'start');
   } else if (type === 'attack') {
     shakeBooth();
+    overview.triggerEventVisual('attack', 'start');
     if (!ui.shutterOpen) {
       // Shutter was already closed! Still give them a brief dramatic impact & bonus
       renderActiveEventBanner();
@@ -734,7 +740,7 @@ function resolveActiveEvent(actionId) {
     recordBorderIncident('terror_attack', actionId);
     audio.blastThud();
     shakeBooth();
-    overview.triggerExplosion(278, 76);
+    overview.triggerEventVisual('terror_attack', 'explode');
     if (actionId === 'close_shutter') {
       addCredits(25);
       audio.coinChime();
@@ -757,6 +763,7 @@ function resolveActiveEvent(actionId) {
     recordBorderIncident('guard_ambush', actionId);
     if (actionId === 'medic') {
       audio.sirenDetain();
+      overview.triggerEventVisual('guard_ambush', 'medic');
       if (state.mode === 'campaign') state.timeLeft = Math.max(5, state.timeLeft - 10);
       addCredits(15);
       if (state.story) state.story.mercy += 2;
@@ -772,6 +779,7 @@ function resolveActiveEvent(actionId) {
     }
   } else if (ev.type === 'citizen_revolt') {
     recordBorderIncident('citizen_revolt', actionId);
+    overview.triggerEventVisual('citizen_revolt', 'resolve');
     if (actionId === 'talk') {
       audio.megaphoneNext();
       if (state.mode === 'campaign') state.timeLeft = Math.max(5, state.timeLeft - 10);
@@ -795,7 +803,7 @@ function resolveActiveEvent(actionId) {
     recordBorderIncident('attack', actionId);
     audio.blastThud();
     shakeBooth();
-    overview.triggerExplosion(274, 72);
+    overview.triggerEventVisual('attack', 'explode');
     if (actionId === 'close_shutter') {
       if (ui.shutterOpen) ui.setShutterOpen(false, true);
       addCredits(20);
@@ -1735,7 +1743,7 @@ function resolveTraveler(decision) {
   // When detained, two armed Security Guards step in beside the citizen (visible through the shutter's armored bulletproof visor slit!)
   // and hold them during the verbal confrontation before marching them out together!
   if (decision === 'DETAIN') {
-    ui.showDetainEscortInBooth();
+    ui.showDetainEscortInBooth(overview.getActiveGuardCount());
   }
 
   // Beat 1: Citizen/Supervisor responds naturally right after Inspector finishes speaking (or exits silently!)

@@ -85,6 +85,7 @@ export class CheckpointOverview {
       { x: 308, y: 104, homeX: 308, homeY: 104, state: 'idle', down: false }
     ];
     this.explosions = [];
+    this.eventScene = null;
 
     // Winter snowflakes across full 480px width
     this.snow = Array.from({ length: 58 }, () => ({
@@ -245,8 +246,181 @@ export class CheckpointOverview {
       g.escortTarget = null;
       g.walking = false;
       this.sirenTimer = Math.max(this.sirenTimer, 360);
-    } else if (g.state === 'down') {
+    } else {
       g.state = 'return';
+    }
+  }
+
+  getActiveGuardCount() {
+    return this.guards.filter((g) => !g.down).length;
+  }
+
+  triggerEventVisual(type, phase = 'start') {
+    if (!this.canvas) return;
+    if (phase === 'clear') {
+      this.eventScene = null;
+      return;
+    }
+
+    if (type === 'car_ram') {
+      if (phase === 'start') {
+        this.sirenTimer = 420;
+        this.eventScene = { type: 'car_ram', phase: 'charging', x: -48, y: 76, vx: 3.1, timer: 0, spikes: false };
+      } else if (phase === 'spikes') {
+        if (!this.eventScene || this.eventScene.type !== 'car_ram') {
+          this.eventScene = { type: 'car_ram', phase: 'stopped', x: 244, y: 76, vx: 0, timer: 0, spikes: true };
+        } else {
+          this.eventScene.phase = 'stopped';
+          this.eventScene.spikes = true;
+          this.eventScene.timer = 0;
+        }
+      } else if (phase === 'crash') {
+        if (!this.eventScene || this.eventScene.type !== 'car_ram') {
+          this.eventScene = { type: 'car_ram', phase: 'crash', x: 256, y: 76, vx: 4.2, timer: 0, spikes: false };
+        } else {
+          this.eventScene.phase = 'crash';
+          this.eventScene.vx = 4.5;
+          this.eventScene.timer = 0;
+        }
+      }
+      return;
+    }
+
+    if (type === 'terror_attack' || type === 'attack') {
+      if (phase === 'start') {
+        this.sirenTimer = 420;
+        this.eventScene = { type: 'bomber', phase: 'run', x: 170, y: 78, targetX: 274, targetY: 74, timer: 0 };
+      } else if (phase === 'explode') {
+        const bx = this.eventScene?.x || 276;
+        const by = this.eventScene?.y || 76;
+        this.triggerExplosion(bx, by);
+        this.eventScene = null;
+      }
+      return;
+    }
+
+    if (type === 'guard_ambush') {
+      if (phase === 'start') {
+        this.sirenTimer = 420;
+        this.setGuardDown(1, true);
+        this.eventScene = { type: 'ambush_shots', timer: 0, maxTimer: 95 };
+      } else if (phase === 'medic') {
+        this.sirenTimer = 240;
+        this.eventScene = { type: 'ambulance', phase: 'arrive', x: 495, y: 108, stopX: 332, targetGuardIdx: 1, timer: 0 };
+      }
+      return;
+    }
+
+    if (type === 'citizen_revolt' || type === 'riot') {
+      if (phase === 'start') {
+        this.sirenTimer = 360;
+        const rioters = Array.from({ length: 7 }, (_, i) => ({
+          x: 218 + (i % 3) * 18 + Math.random() * 6,
+          y: 65 + (i * 5.2),
+          baseX: 256 + (i % 2) * 14,
+          coat: randPick(COAT_PALETTE),
+          skin: randPick(SKIN_PALETTE),
+          hasTorch: i % 2 === 0,
+          phase: i * 1.1
+        }));
+        this.eventScene = { type: 'revolt', phase: 'active', rioters, timer: 0 };
+      } else {
+        if (this.eventScene?.type === 'revolt') {
+          this.eventScene.phase = 'disperse';
+          this.eventScene.timer = 0;
+        }
+      }
+      return;
+    }
+
+    if (type === 'jumper') {
+      if (phase === 'start') {
+        this.sirenTimer = 340;
+        this.eventScene = { type: 'jumper', phase: 'climb', x: 245, y: 42, timer: 0 };
+      } else {
+        this.eventScene = null;
+      }
+      return;
+    }
+
+    if (type === 'smuggler_balloon') {
+      this.eventScene = { type: 'balloon', x: -30, y: 46, timer: 0 };
+      return;
+    }
+
+    if (type === 'poison_gas') {
+      if (phase === 'start') {
+        this.sirenTimer = 340;
+        const puffs = Array.from({ length: 18 }, (_, i) => ({
+          x: 190 + Math.random() * 95,
+          y: 44 + Math.random() * 64,
+          r: 10 + Math.random() * 14,
+          vx: 0.25 + Math.random() * 0.35,
+          phase: i * 0.7
+        }));
+        this.eventScene = { type: 'gas', puffs, timer: 0, clearing: false };
+      } else if (this.eventScene?.type === 'gas') {
+        this.eventScene.clearing = true;
+        this.eventScene.timer = 0;
+      }
+      return;
+    }
+
+    if (type === 'sniper_scare') {
+      if (phase === 'start') {
+        this.sirenTimer = 360;
+        this.eventScene = { type: 'sniper', timer: 0, shotFlash: 0 };
+      } else if (phase === 'shot') {
+        if (this.eventScene?.type === 'sniper') {
+          this.eventScene.shotFlash = 26;
+          this.eventScene.timer = 0;
+        }
+      } else {
+        this.eventScene = null;
+      }
+      return;
+    }
+
+    if (type === 'diplomatic_convoy') {
+      this.barrierTarget = 1;
+      setTimeout(() => { this.barrierTarget = 0; }, 4400);
+      this.eventScene = {
+        type: 'convoy',
+        cars: [-30, -78, -126].map((x) => ({ x, y: 76 })),
+        timer: 0
+      };
+      return;
+    }
+
+    if (type === 'medical_emergency') {
+      this.barrierTarget = 1;
+      setTimeout(() => { this.barrierTarget = 0; }, 4600);
+      this.eventScene = { type: 'ambulance', phase: 'arrive', x: 495, y: 76, stopX: 222, targetGuardIdx: -1, timer: 0 };
+      return;
+    }
+
+    if (type === 'stray_dog') {
+      this.eventScene = { type: 'dog', x: 196, y: 84, vx: 0.9, timer: 0 };
+      return;
+    }
+
+    if (type === 'lantern_flyers') {
+      const flyers = Array.from({ length: 28 }, () => ({
+        x: 120 + Math.random() * 240,
+        y: -10 - Math.random() * 60,
+        vx: (Math.random() - 0.35) * 0.8,
+        vy: 0.45 + Math.random() * 0.55,
+        rot: Math.random() * Math.PI * 2,
+        gold: Math.random() < 0.35
+      }));
+      this.eventScene = { type: 'flyers', flyers, timer: 0 };
+      return;
+    }
+
+    if (type === 'tunnel_collapse') {
+      this.triggerExplosion(248, 108);
+      this.eventScene = { type: 'crack', x: 254, y: 108, timer: 0 };
+      return;
     }
   }
 
@@ -258,6 +432,7 @@ export class CheckpointOverview {
     this.inspector = null;
     this.boothLit = false;
     this.explosions = [];
+    this.eventScene = null;
     this.guards.forEach((g) => {
       g.down = false;
       g.state = 'idle';
@@ -453,6 +628,8 @@ export class CheckpointOverview {
       return ex.life < ex.maxLife;
     });
 
+    this._updateEventScene();
+
     const biome = this.posting?.id || 'valgravia_east';
     this.snow.forEach((s) => {
       if (biome === 'tarkistan_fort') {
@@ -476,6 +653,394 @@ export class CheckpointOverview {
       if (s.x < 0) s.x = this.W;
       if (s.x > this.W) s.x = 0;
     });
+  }
+
+  _updateEventScene() {
+    const sc = this.eventScene;
+    if (!sc) return;
+    sc.timer = (sc.timer || 0) + 1;
+
+    if (sc.type === 'car_ram') {
+      if (sc.phase === 'charging') {
+        if (sc.x < 238) {
+          sc.x += sc.vx;
+        } else {
+          // Revving threateningly right at the steel gate!
+          sc.x = 238 + Math.sin(sc.timer * 0.9) * 2.5;
+        }
+      } else if (sc.phase === 'stopped') {
+        if (sc.x < 246 && sc.timer < 18) sc.x += 0.9;
+        if (sc.timer > 180) {
+          sc.x -= 1.8;
+          if (sc.x < -60) this.eventScene = null;
+        }
+      } else if (sc.phase === 'crash') {
+        if (sc.x < 284) {
+          sc.x += sc.vx;
+          if (sc.x >= 284) {
+            this.triggerExplosion(288, 76);
+          }
+        }
+        if (sc.timer > 220) this.eventScene = null;
+      }
+    } else if (sc.type === 'bomber') {
+      if (sc.x < sc.targetX) {
+        sc.x += 1.25;
+      } else {
+        sc.x = sc.targetX + Math.sin(sc.timer * 0.6) * 1.5;
+      }
+    } else if (sc.type === 'ambush_shots') {
+      if (sc.timer > sc.maxTimer) this.eventScene = null;
+    } else if (sc.type === 'ambulance') {
+      if (sc.phase === 'arrive') {
+        if (sc.x > sc.stopX) {
+          sc.x -= 2.3;
+        } else {
+          sc.phase = 'treat';
+          sc.timer = 0;
+        }
+      } else if (sc.phase === 'treat') {
+        if (sc.timer === 75 && sc.targetGuardIdx >= 0) {
+          this.setGuardDown(sc.targetGuardIdx, false);
+        }
+        if (sc.timer > 110) {
+          sc.phase = 'leave';
+        }
+      } else if (sc.phase === 'leave') {
+        sc.x += 2.4;
+        if (sc.x > this.W + 60) this.eventScene = null;
+      }
+    } else if (sc.type === 'revolt') {
+      sc.rioters.forEach((r) => {
+        if (sc.phase === 'active') {
+          r.x += (r.baseX - r.x) * 0.05 + Math.sin(this.time * 6 + r.phase) * 0.55;
+        } else {
+          r.x -= 1.6;
+        }
+      });
+      if (sc.phase === 'disperse' && sc.timer > 110) this.eventScene = null;
+    } else if (sc.type === 'jumper') {
+      sc.x += 1.45;
+      if (sc.x > 276 && sc.x < 300) sc.y = 38;
+      else if (sc.x >= 300) sc.y = Math.min(54, sc.y + 0.8);
+      if (sc.x > this.W + 20) this.eventScene = null;
+    } else if (sc.type === 'balloon') {
+      sc.x += 0.52;
+      sc.y = 42 + Math.sin(this.time * 1.3) * 6;
+      if (sc.x > this.W + 40) this.eventScene = null;
+    } else if (sc.type === 'gas') {
+      sc.puffs.forEach((p) => {
+        p.x += p.vx;
+        if (p.x > 330 && !sc.clearing) p.x = 185;
+      });
+      if (sc.clearing && sc.timer > 120) this.eventScene = null;
+    } else if (sc.type === 'sniper') {
+      if (sc.shotFlash > 0) {
+        sc.shotFlash--;
+        if (sc.shotFlash === 0) this.eventScene = null;
+      }
+    } else if (sc.type === 'convoy') {
+      sc.cars.forEach((c) => { c.x += 2.3; });
+      if (sc.cars[sc.cars.length - 1].x > this.W + 50) this.eventScene = null;
+    } else if (sc.type === 'dog') {
+      sc.x += sc.vx;
+      sc.y = 84 + Math.sin(sc.timer * 0.25) * 4;
+      if (sc.x > 266 || sc.x < 176) sc.vx *= -1;
+      if (sc.timer > 420) this.eventScene = null;
+    } else if (sc.type === 'flyers') {
+      sc.flyers.forEach((f) => {
+        f.x += f.vx + Math.sin(sc.timer * 0.08 + f.rot) * 0.4;
+        f.y += f.vy;
+        f.rot += 0.07;
+        if (f.y > this.H + 10) {
+          f.y = -6;
+          f.x = 120 + Math.random() * 240;
+        }
+      });
+      if (sc.timer > 360) this.eventScene = null;
+    } else if (sc.type === 'crack') {
+      if (sc.timer > 480) this.eventScene = null;
+    }
+  }
+
+  _drawEventScene(ctx) {
+    const sc = this.eventScene;
+    if (!sc) return;
+
+    if (sc.type === 'crack') {
+      ctx.save();
+      ctx.strokeStyle = '#0e100d';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(sc.x - 24, sc.y + 4);
+      ctx.lineTo(sc.x - 8, sc.y - 5);
+      ctx.lineTo(sc.x + 6, sc.y + 2);
+      ctx.lineTo(sc.x + 26, sc.y - 6);
+      ctx.lineTo(sc.x + 42, sc.y + 4);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(130, 120, 102, 0.5)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    if (sc.type === 'car_ram') {
+      ctx.save();
+      // Road spikes strip if activated!
+      if (sc.spikes) {
+        ctx.fillStyle = '#c8d1d9';
+        for (let sy = 64; sy <= 90; sy += 4) {
+          ctx.beginPath();
+          ctx.moveTo(268, sy);
+          ctx.lineTo(273, sy + 1.5);
+          ctx.lineTo(268, sy + 3);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      // Skid marks behind charging truck
+      ctx.strokeStyle = 'rgba(15, 15, 15, 0.55)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(Math.max(0, sc.x - 56), sc.y - 6);
+      ctx.lineTo(sc.x, sc.y - 6);
+      ctx.moveTo(Math.max(0, sc.x - 56), sc.y + 6);
+      ctx.lineTo(sc.x, sc.y + 6);
+      ctx.stroke();
+
+      // Headlight beams
+      ctx.fillStyle = 'rgba(255, 240, 170, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(sc.x + 22, sc.y - 7);
+      ctx.lineTo(sc.x + 64, sc.y - 16);
+      ctx.lineTo(sc.x + 64, sc.y + 16);
+      ctx.lineTo(sc.x + 22, sc.y + 7);
+      ctx.closePath();
+      ctx.fill();
+
+      // Heavy stolen cargo truck
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(sc.x - 20, sc.y - 9, 44, 21);
+      ctx.fillStyle = '#6e2c24'; // cargo box
+      ctx.fillRect(sc.x - 20, sc.y - 10, 29, 20);
+      ctx.fillStyle = '#8c3b30';
+      ctx.fillRect(sc.x - 18, sc.y - 8, 25, 16);
+      ctx.fillStyle = '#402621'; // cab
+      ctx.fillRect(sc.x + 9, sc.y - 9, 13, 18);
+      ctx.fillStyle = '#9ec4d9'; // windshield
+      ctx.fillRect(sc.x + 15, sc.y - 7, 5, 14);
+      ctx.fillStyle = '#fff3b0'; // headlights
+      ctx.fillRect(sc.x + 21, sc.y - 7, 2, 3);
+      ctx.fillRect(sc.x + 21, sc.y + 4, 2, 3);
+
+      // Braking sparks if stopped on spikes
+      if (sc.phase === 'stopped' && sc.timer < 35) {
+        ctx.fillStyle = '#ffcf48';
+        for (let i = 0; i < 6; i++) {
+          ctx.fillRect(sc.x + 18 + Math.random() * 12, sc.y - 8 + Math.random() * 16, 2, 2);
+        }
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (sc.type === 'bomber') {
+      ctx.save();
+      this._drawPerson(ctx, { x: sc.x, y: sc.y, coat: '#171717', skin: '#e5b38c', hat: '#111', walking: true, phase: sc.timer * 0.3 }, false, false);
+      // Blinking red explosive satchel
+      const blink = Math.floor(sc.timer / 4) % 2 === 0;
+      ctx.fillStyle = blink ? '#ff2b2b' : '#801010';
+      ctx.beginPath();
+      ctx.arc(sc.x + 4, sc.y - 1, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      if (blink) {
+        ctx.strokeStyle = 'rgba(255, 60, 50, 0.7)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(sc.x + 4, sc.y - 1, 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (sc.type === 'ambush_shots') {
+      if (sc.timer % 12 < 6) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 224, 110, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(222, 114);
+        ctx.lineTo(306, 104);
+        ctx.stroke();
+        ctx.fillStyle = '#fff5b8';
+        ctx.beginPath();
+        ctx.arc(222, 114, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      return;
+    }
+
+    if (sc.type === 'ambulance') {
+      ctx.save();
+      const x = sc.x;
+      const y = sc.y;
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fillRect(x - 18, y - 8, 38, 19);
+      ctx.fillStyle = '#e8eceb'; // white ambulance body
+      ctx.fillRect(x - 18, y - 9, 36, 18);
+      ctx.fillStyle = '#24303a'; // cab windshield
+      ctx.fillRect(x - 16, y - 7, 6, 14);
+      // Red cross on roof
+      ctx.fillStyle = '#d92b2b';
+      ctx.fillRect(x + 2, y - 5, 3, 10);
+      ctx.fillRect(x - 1.5, y - 1.5, 10, 3);
+      // Flashing blue/red siren beacon
+      const blue = Math.floor(this.time * 10) % 2 === 0;
+      ctx.fillStyle = blue ? '#3ba4ff' : '#ff3b30';
+      ctx.fillRect(x - 9, y - 2, 4, 4);
+      ctx.fillStyle = blue ? 'rgba(59, 164, 255, 0.3)' : 'rgba(255, 59, 48, 0.3)';
+      ctx.beginPath();
+      ctx.arc(x - 7, y, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    if (sc.type === 'revolt') {
+      sc.rioters.forEach((r) => {
+        this._drawPerson(ctx, { x: r.x, y: r.y, coat: r.coat, skin: r.skin, hat: null, walking: true, phase: r.phase }, false, false);
+        if (r.hasTorch) {
+          ctx.fillStyle = '#ff982b';
+          ctx.beginPath();
+          ctx.arc(r.x + 3.5, r.y - 7.5, 2.2 + Math.sin(this.time * 12 + r.phase) * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+      return;
+    }
+
+    if (sc.type === 'jumper') {
+      this._drawPerson(ctx, { x: sc.x, y: sc.y, coat: '#2b2b2b', skin: '#e5b38c', hat: '#1b1b1b', walking: true, phase: sc.timer * 0.4 }, false, false);
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 65, 54, 0.16)';
+      ctx.beginPath();
+      ctx.arc(sc.x, sc.y, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    if (sc.type === 'balloon') {
+      ctx.save();
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(sc.x + 8, sc.y + 42, 14, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Basket + ropes
+      ctx.strokeStyle = '#5c4b37';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(sc.x - 4, sc.y + 10); ctx.lineTo(sc.x - 3, sc.y + 18);
+      ctx.moveTo(sc.x + 4, sc.y + 10); ctx.lineTo(sc.x + 3, sc.y + 18);
+      ctx.stroke();
+      ctx.fillStyle = '#7d5630';
+      ctx.fillRect(sc.x - 4, sc.y + 17, 8, 5);
+      // Striped balloon envelope
+      ctx.fillStyle = '#c45235';
+      ctx.beginPath();
+      ctx.arc(sc.x, sc.y, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e8d7a9';
+      ctx.beginPath();
+      ctx.ellipse(sc.x, sc.y, 5, 11.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    if (sc.type === 'gas') {
+      ctx.save();
+      const alpha = sc.clearing ? Math.max(0, 0.36 * (1 - sc.timer / 120)) : 0.36;
+      sc.puffs.forEach((p) => {
+        ctx.fillStyle = `rgba(148, 194, 78, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y + Math.sin(this.time * 2 + p.phase) * 3, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+      return;
+    }
+
+    if (sc.type === 'sniper') {
+      ctx.save();
+      const tx = 269 + Math.sin(sc.timer * 0.08) * 14;
+      const ty = 52 + Math.cos(sc.timer * 0.11) * 10;
+      ctx.strokeStyle = sc.shotFlash > 0 ? 'rgba(255, 240, 150, 0.95)' : 'rgba(255, 42, 42, 0.55)';
+      ctx.lineWidth = sc.shotFlash > 0 ? 2.2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(40, 6);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      ctx.strokeStyle = '#ff2b2b';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(tx, ty, 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#ff2b2b';
+      ctx.beginPath();
+      ctx.arc(tx, ty, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    if (sc.type === 'convoy') {
+      ctx.save();
+      sc.cars.forEach((c) => {
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fillRect(c.x - 14, c.y - 6, 30, 14);
+        ctx.fillStyle = '#14171c';
+        ctx.fillRect(c.x - 14, c.y - 7, 28, 13);
+        ctx.fillStyle = '#2d3b4a';
+        ctx.fillRect(c.x - 7, c.y - 5, 13, 9);
+        ctx.fillStyle = '#f2c94c'; // diplomatic gold flag
+        ctx.fillRect(c.x + 11, c.y - 8, 4, 2.5);
+        ctx.fillStyle = '#fff3b0';
+        ctx.fillRect(c.x + 13, c.y - 5, 2, 2);
+        ctx.fillRect(c.x + 13, c.y + 2, 2, 2);
+      });
+      ctx.restore();
+      return;
+    }
+
+    if (sc.type === 'dog') {
+      ctx.save();
+      const dir = sc.vx >= 0 ? 1 : -1;
+      ctx.fillStyle = '#7d5330';
+      ctx.fillRect(sc.x - 4, sc.y - 2, 8, 4);
+      ctx.fillRect(sc.x + dir * 3, sc.y - 4, 3.5, 3.5);
+      ctx.fillStyle = '#52341c';
+      ctx.fillRect(sc.x - dir * 5, sc.y - 3, 2, 2); // wagging tail
+      ctx.restore();
+      return;
+    }
+
+    if (sc.type === 'flyers') {
+      ctx.save();
+      sc.flyers.forEach((f) => {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.rot);
+        ctx.fillStyle = f.gold ? '#f5cf72' : '#ebe4d0';
+        ctx.fillRect(-2.2, -1.3, 4.4, 2.6);
+        ctx.restore();
+      });
+      ctx.restore();
+    }
   }
 
   _drawPerson(ctx, p, isGuard = false, isInspector = false) {
@@ -616,6 +1181,8 @@ export class CheckpointOverview {
       ex.life += 1;
       return ex.life < ex.maxLife;
     });
+
+    this._updateEventScene();
 
     const biome = this.posting?.id || 'valgravia_east';
     const biomeGround = {
@@ -880,38 +1447,94 @@ export class CheckpointOverview {
 
     allPeople.forEach(({ p, guard, insp }) => this._drawPerson(ctx, p, guard, insp));
 
-    // 5. Sideways-Swinging Mechanical Barrier Gate across road (pivots flat to the RIGHT/EAST along bottom curb!)
-    // Painted yellow ground swing-arc showing horizontal lateral opening on the asphalt
-    ctx.save();
-    ctx.strokeStyle = 'rgba(222, 188, 92, 0.28)';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.arc(289, 94, 33, -Math.PI / 2, 0);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
+    // 5. Heavy Retractable Steel Border Gate with Coiled Barbed Wire (slides horizontally into wall pocket!)
+    const gateTop = 60;
+    const gateBot = 94;
+    const gateSpan = gateBot - gateTop; // 34px road opening
+    const slidePx = this.barrierAngle * gateSpan;
 
-    // Ground shadow + red-white barrier arm pivoting 90 deg SIDEWAYS toward East (+X) along y=94
-    const swingRad = this.barrierAngle * (Math.PI / 2);
+    // Recessed steel floor track across road + wall pocket slot
+    ctx.fillStyle = '#181c1a';
+    ctx.fillRect(287.5, gateTop, 3, gateSpan);
+    ctx.fillStyle = '#525b56';
+    ctx.fillRect(288.5, gateTop, 1, gateSpan);
+
+    // Wall pocket housing on lower wall (where the steel gate retracts into!)
+    ctx.fillStyle = '#262b28';
+    ctx.fillRect(284, gateBot, 10, 36);
+    ctx.fillStyle = '#474f4a';
+    ctx.fillRect(285, gateBot + 1, 2, 34);
+    ctx.fillRect(291, gateBot + 1, 2, 34);
+    // Yellow/black hazard chevrons at pocket mouth
+    ctx.fillStyle = '#d4aa38';
+    ctx.fillRect(284, gateBot, 10, 3);
+    ctx.fillStyle = '#191a18';
+    ctx.fillRect(286, gateBot, 2, 3);
+    ctx.fillRect(290, gateBot, 2, 3);
+
+    // Clipped sliding steel gate leaf (retracts cleanly inside wall pocket when opening!)
     ctx.save();
-    ctx.translate(289, 94);
-    ctx.rotate(swingRad);
-    // Cast shadow on asphalt
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    ctx.fillRect(0.5, -33.5, 3, 33.5);
-    // Red-and-white barrier pole
-    for (let seg = 0; seg < 6; seg++) {
-      ctx.fillStyle = seg % 2 === 0 ? '#d9483b' : '#ebe6d8';
-      ctx.fillRect(-1.5, -(seg + 1) * 5.6, 3.2, 5.6);
+    ctx.beginPath();
+    ctx.rect(280, gateTop - 2, 22, gateSpan + 2);
+    ctx.clip();
+
+    const gy = gateTop + slidePx;
+    // Tall angled cast shadow on asphalt (conveys tall armored border gate!)
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+    ctx.beginPath();
+    ctx.moveTo(291, gy);
+    ctx.lineTo(300, gy + 4);
+    ctx.lineTo(300, gy + gateSpan + 4);
+    ctx.lineTo(291, gy + gateSpan);
+    ctx.closePath();
+    ctx.fill();
+
+    // Heavy armored steel frame & reinforced cross-bars
+    ctx.fillStyle = '#2d353a';
+    ctx.fillRect(286, gy, 6.2, gateSpan);
+    ctx.fillStyle = '#4f5c63';
+    ctx.fillRect(286.6, gy + 1, 1.4, gateSpan - 2);
+    ctx.fillStyle = '#1a2024';
+    for (let by = gy + 3; by < gy + gateSpan - 2; by += 4.5) {
+      ctx.fillRect(287.5, by, 3.6, 1.6);
+    }
+    // Red/white security caution stripe on leading nose of gate
+    ctx.fillStyle = '#b8322a';
+    ctx.fillRect(286.2, gy, 5.8, 3);
+
+    // Coiled razor/barbed wire loops running along top crest of the steel gate
+    ctx.strokeStyle = '#b9c6cc';
+    ctx.lineWidth = 0.85;
+    for (let wy = gy + 2; wy < gy + gateSpan - 1; wy += 4) {
+      ctx.beginPath();
+      ctx.ellipse(289.1, wy, 3.3, 1.7, 0.35, 0, Math.PI * 2);
+      ctx.stroke();
     }
     ctx.restore();
-    // Barrier pivot housing + amber warning lamp on lower curb post
-    ctx.fillStyle = '#3b4038';
-    ctx.fillRect(285, 91, 8, 7);
+
+    // Coiled barbed wire along the top & bottom border concrete wall sections too
+    ctx.save();
+    ctx.strokeStyle = 'rgba(175, 188, 194, 0.55)';
+    ctx.lineWidth = 0.7;
+    for (let wy = 4; wy < 58; wy += 5) {
+      ctx.beginPath();
+      ctx.ellipse(289, wy, 3.1, 1.6, 0.3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (let wy = 132; wy < H - 2; wy += 5) {
+      ctx.beginPath();
+      ctx.ellipse(289, wy, 3.1, 1.6, 0.3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Gate motor beacon on pocket pylon (flashes amber while sliding!)
     const gateMoving = Math.abs(this.barrierTarget - this.barrierAngle) > 0.04;
-    ctx.fillStyle = gateMoving && Math.floor(this.time * 8) % 2 === 0 ? '#ffbe3b' : '#d4aa57';
-    ctx.fillRect(287, 93, 4, 3);
+    ctx.fillStyle = gateMoving && Math.floor(this.time * 8) % 2 === 0 ? '#ffbe3b' : '#9c7e38';
+    ctx.fillRect(287, gateBot + 5, 4, 3);
+
+    // 5a. Live Event Visuals (charging truck, bomber, ambulance, rioters, balloon, sniper laser, gas, flyers...)
+    this._drawEventScene(ctx);
 
     // 5b. Live Courtyard Explosions & Smoke Plumes (from terrorist attacks / ambushes)
     this.explosions.forEach((ex) => {

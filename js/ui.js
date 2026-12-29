@@ -593,7 +593,7 @@ export class UIController {
     }
   }
 
-  showDetainEscortInBooth() {
+  showDetainEscortInBooth(activeGuardCount = 2) {
     this.resetXrayOverlay();
     const wrapEl = document.getElementById('booth-portrait-wrap');
     const shutterEl = document.getElementById('booth-shutter');
@@ -602,22 +602,30 @@ export class UIController {
     if (wrapEl) wrapEl.classList.add('detain-alarm');
     if (shutterEl) shutterEl.classList.add('detain-visor');
     if (gLeft) {
-      if (!gLeft.dataset.painted) {
-        renderSecurityGuard(gLeft, 'left');
-        gLeft.dataset.painted = '1';
+      if (activeGuardCount >= 1) {
+        if (!gLeft.dataset.painted) {
+          renderSecurityGuard(gLeft, 'left');
+          gLeft.dataset.painted = '1';
+        }
+        gLeft.classList.remove('active');
+        void gLeft.offsetWidth;
+        gLeft.classList.add('active');
+      } else {
+        gLeft.classList.remove('active');
       }
-      gLeft.classList.remove('active');
-      void gLeft.offsetWidth;
-      gLeft.classList.add('active');
     }
     if (gRight) {
-      if (!gRight.dataset.painted) {
-        renderSecurityGuard(gRight, 'right');
-        gRight.dataset.painted = '1';
+      if (activeGuardCount >= 2) {
+        if (!gRight.dataset.painted) {
+          renderSecurityGuard(gRight, 'right');
+          gRight.dataset.painted = '1';
+        }
+        gRight.classList.remove('active');
+        void gRight.offsetWidth;
+        gRight.classList.add('active');
+      } else {
+        gRight.classList.remove('active');
       }
-      gRight.classList.remove('active');
-      void gRight.offsetWidth;
-      gRight.classList.add('active');
     }
   }
 

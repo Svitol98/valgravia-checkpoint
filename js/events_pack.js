@@ -247,18 +247,20 @@ export function resolveExtraEvent(type, actionId, ctx) {
       ctx.recordIncident?.('car_ram', actionId);
       audio.blastThud();
       shakeBooth();
-      overview.triggerExplosion(288, 76);
       if (actionId === 'spikes') {
+        overview.triggerEventVisual('car_ram', 'spikes');
         audio.sirenDetain();
         addCredits(20);
         if (state.story) state.story.loyalty += 1;
-        desk.showBanner(msg('I chiodi stradali hanno fermato il camion a un metro dalla sbarra (+20 Kr)!', 'Road spikes stopped the truck inches from the gate (+20 Kr)!'), 'match');
+        desk.showBanner(msg('I chiodi stradali hanno fermato il camion a un metro dal cancello (+20 Kr)!', 'Road spikes stopped the truck inches from the gate (+20 Kr)!'), 'match');
         ui.showFloatingFeedback('+20 Kr 🚨', 'good');
       } else if (actionId === 'close_shutter') {
+        overview.triggerEventVisual('car_ram', 'crash');
         addCredits(10);
         checkAndUnlockMedals('attack_saved');
-        triggerEmergencyDayShutdown(msg('Il camion ha sfondato la sbarra, ma la serranda ti ha protetto! Sportello chiuso per riparazioni.', 'The truck smashed the barrier, but your shutter kept you safe! Booth closed for repairs.'));
+        triggerEmergencyDayShutdown(msg('Il camion ha sfondato il cancello, ma la serranda ti ha protetto! Sportello chiuso per riparazioni.', 'The truck smashed the gate, but your shutter kept you safe! Booth closed for repairs.'));
       } else {
+        overview.triggerEventVisual('car_ram', 'crash');
         addCredits(-20, true);
         triggerEmergencyDayShutdown(msg('Impatto devastante sul varco (-20 Kr)! Sportello chiuso d\'emergenza per oggi.', 'Devastating impact at the gate (-20 Kr)! Emergency shutdown for today.'));
       }
@@ -363,6 +365,7 @@ export function resolveExtraEvent(type, actionId, ctx) {
 
     case 'poison_gas':
       ctx.recordIncident?.('poison_gas', actionId);
+      overview.triggerEventVisual('poison_gas', 'resolve');
       if (actionId === 'close_shutter') {
         if (ui.shutterOpen) ui.setShutterOpen(false, true);
         audio.coinChime();
@@ -382,8 +385,7 @@ export function resolveExtraEvent(type, actionId, ctx) {
       return true;
 
     case 'diplomatic_convoy':
-      overview.barrierTarget = 1;
-      setTimeout(() => { overview.barrierTarget = 0; }, 3200);
+      overview.triggerEventVisual('diplomatic_convoy', 'go');
       if (actionId === 'open_fast') {
         audio.coinChime();
         addCredits(20);
@@ -468,8 +470,7 @@ export function resolveExtraEvent(type, actionId, ctx) {
 
     case 'medical_emergency':
       if (actionId === 'ambulance') {
-        overview.barrierTarget = 1;
-        setTimeout(() => { overview.barrierTarget = 0; }, 3400);
+        overview.triggerEventVisual('medical_emergency', 'ambulance');
         audio.sirenDetain();
         if (state.mode === 'campaign') state.timeLeft = Math.max(5, state.timeLeft - 10);
         addCredits(10);
@@ -485,6 +486,7 @@ export function resolveExtraEvent(type, actionId, ctx) {
     case 'sniper_scare':
       ctx.recordIncident?.('sniper_scare', actionId);
       if (actionId === 'close_shutter') {
+        overview.triggerEventVisual('sniper_scare', 'clear');
         if (ui.shutterOpen) ui.setShutterOpen(false, true);
         audio.coinChime();
         addCredits(20);
@@ -492,6 +494,7 @@ export function resolveExtraEvent(type, actionId, ctx) {
         desk.showBanner(msg('Serranda abbassata al volo! Le pattuglie hanno neutralizzato il cecchino (+20 Kr).', 'Shutter slammed shut in time! Patrols neutralized the sniper (+20 Kr).'), 'match');
         ui.showFloatingFeedback('+20 Kr 🛡', 'good');
       } else {
+        overview.triggerEventVisual('sniper_scare', 'shot');
         audio.blastThud();
         shakeBooth();
         addCredits(-20, true);
