@@ -769,6 +769,15 @@ function callNextTraveler() {
     ui.renderRulebook(state.rules, state.story);
   }
 
+  // Assign natural social personality to ordinary travelers:
+  // ~38% silent (hands papers without talking), ~32% brief (short greeting only), ~30% talkative (shares a life story)
+  if (!traveler.storyId && !traveler.isMilo && !traveler.isPlea) {
+    const rTalk = Math.random();
+    traveler.talkStyle = rTalk < 0.38 ? 'silent' : rTalk < 0.70 ? 'brief' : 'talkative';
+  } else {
+    traveler.talkStyle = 'story';
+  }
+
   let greeting;
   if (traveler.storyGreeting) {
     greeting = traveler.storyGreeting[getLang()] || traveler.storyGreeting.it;
@@ -790,7 +799,12 @@ function callNextTraveler() {
     isTransitioning = false;
     if (state?.currentTraveler !== traveler) return;
     const spk = traveler.storyId?.startsWith('supervisor_') ? 'supervisor' : 'citizen';
-    const greetDur = ui.addDialogue(spk, greeting, traveler.voicePitch);
+    let greetDur = 0;
+    if (traveler.talkStyle === 'silent') {
+      ui.addDialogue('system', pickRandom(t('silentArrive')), 0);
+    } else {
+      greetDur = ui.addDialogue(spk, greeting, traveler.voicePitch);
+    }
     desk.renderDocuments(traveler);
     if (traveler.storySecondLine) {
       const second = traveler.storySecondLine[getLang()] || traveler.storySecondLine.it;
@@ -799,7 +813,7 @@ function callNextTraveler() {
           ui.addDialogue(spk, second, traveler.voicePitch);
         }
       }, Math.max(1150, greetDur + 260));
-    } else if (!traveler.storyId && !traveler.isMilo && !traveler.isPlea && Math.random() < 0.72) {
+    } else if (traveler.talkStyle === 'talkative') {
       // Spontaneous human life-story small talk (500 gender- & age-coherent 1982 stories, zero repeats until exhausted!)
       const stories = getLifeStories(getLang());
       if (Array.isArray(stories) && stories.length > 0) {
@@ -1294,6 +1308,7 @@ function resolveTraveler(decision) {
     ? getStoryPostDecisionConv(tr, decision, state.story)
     : null;
 
+  let silentExitAction = null;
   if (storyConv) {
     [inspLine1, citizenReply, inspClosing] = storyConv.lines;
     if (storyConv.mood && decision !== 'DETAIN') {
@@ -1304,6 +1319,10 @@ function resolveTraveler(decision) {
     if (isSupervisor) {
       inspLine1 = pickRandom(t('inspApproveSupervisor'));
       citizenReply = pickRandom(t('supervisorApprovedReplies'));
+    } else if (tr.talkStyle === 'silent') {
+      inspLine1 = pickRandom(t('inspApproveList'));
+      citizenReply = null;
+      silentExitAction = pickRandom(t('silentApprove'));
     } else {
       inspLine1 = pickRandom(t('inspApproveList'));
       citizenReply = pickRandom(t('reactionApproved'));
@@ -1319,8 +1338,14 @@ function resolveTraveler(decision) {
       const conv = Array.isArray(t(convKey)) ? t(convKey) : t('denyConv_generic');
       inspLine1 = applyGender(conv[0], tr.trueSex);
       const hostileThreat = !tr.isMilo && !tr.isPlea && (tr.isWanted || tr.hasContraband || Math.random() < 0.34);
-      citizenReply = applyGender(hostileThreat ? pickRandom(t('threatDenied')) : conv[1], tr.trueSex);
-      inspClosing = applyGender(conv[2], tr.trueSex);
+      if (tr.talkStyle === 'silent' && !hostileThreat && Math.random() < 0.45) {
+        citizenReply = null;
+        inspClosing = null;
+        silentExitAction = pickRandom(t('silentDeny'));
+      } else {
+        citizenReply = applyGender(hostileThreat ? pickRandom(t('threatDenied')) : conv[1], tr.trueSex);
+        inspClosing = applyGender(conv[2], tr.trueSex);
+      }
       if (hostileThreat) shakeBooth();
     }
   } else {
@@ -1362,13 +1387,20 @@ function resolveTraveler(decision) {
     ui.showDetainEscortInBooth();
   }
 
-  // Beat 1: Citizen/Supervisor responds naturally right after Inspector finishes speaking
+  // Beat 1: Citizen/Supervisor responds naturally right after Inspector finishes speaking (or exits silently!)
   setTimeout(() => {
     if (!state || state.gameOver) return;
-    const d2 = ui.addDialogue(replySpeaker, citizenReply, tr.voicePitch);
+    let d2 = 0;
+    if (silentExitAction) {
+      ui.addDialogue('system', silentExitAction, 0);
+    } else if (citizenReply) {
+      d2 = ui.addDialogue(replySpeaker, citizenReply, tr.voicePitch);
+    }
 
     // Beat 2: Inspector delivers closing retort after Citizen finishes speaking
-    const nextDelay = Math.max(storyConv ? 1550 : (inspClosing ? 1150 : 1200), d2 + 240);
+    const nextDelay = silentExitAction
+      ? 520
+      : Math.max(storyConv ? 1550 : (inspClosing ? 1150 : 1200), d2 + 240);
     setTimeout(() => {
       if (!state || state.gameOver) return;
       let d3 = 0;

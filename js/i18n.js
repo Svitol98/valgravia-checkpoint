@@ -995,6 +995,21 @@ const STRINGS = {
     saveDownloaded: '✓ File salvataggio scaricato!',
     saveImportedOk: '✓ Salvataggio importato con successo! Partita e medaglie aggiornate.',
     saveImportedErr: '⚠ Codice o file non valido. Controlla di aver copiato l\'intero testo VLG1:...',
+    silentArrive: [
+      '(Porge i documenti sotto il vetro senza dire una parola.)',
+      '(Consegna il passaporto in silenzio, evitando lo sguardo.)',
+      '(Lascia i documenti sul banco senza parlare.)',
+      '(Appoggia i fogli allo sportello e attende in silenzio.)'
+    ],
+    silentApprove: [
+      '(Riprende il passaporto con un cenno del capo e prosegue.)',
+      '(Ritira i documenti in silenzio e supera la sbarra.)',
+      '(Annuisce appena senza parlare e attraversa il varco.)'
+    ],
+    silentDeny: [
+      '(Riprende i documenti a testa bassa senza replicare e torna indietro.)',
+      '(Stringe il passaporto in silenzio e si allontana dallo sportello.)'
+    ],
     evtExtortReportBad: 'Le pattuglie sono arrivate tardi: serratura di casa forzata, riparazione (-15 Kr).',
     evtExtortPaid: 'Hai pagato 20 Kr: i ricattatori spariscono e la tua famiglia dorme tranquilla.',
     evtExtortBluff: 'Era solo un bluff! Nessuno si è fatto vivo.',
@@ -1997,7 +2012,22 @@ const STRINGS = {
     saveCopied: '✓ Save code copied to clipboard!',
     saveDownloaded: '✓ Save file downloaded!',
     saveImportedOk: '✓ Save imported successfully! Campaign and medals restored.',
-    saveImportedErr: '⚠ Invalid save code or file. Make sure you copied the full VLG1:... text.'
+    saveImportedErr: '⚠ Invalid save code or file. Make sure you copied the full VLG1:... text.',
+    silentArrive: [
+      '(Slides the papers under the glass without saying a word.)',
+      '(Hands over the passport in silence, avoiding eye contact.)',
+      '(Places the documents on the counter without speaking.)',
+      '(Waits quietly as the papers slide onto the desk.)'
+    ],
+    silentApprove: [
+      '(Takes the passport back with a silent nod and moves on.)',
+      '(Collects the papers in silence and walks past the barrier.)',
+      '(Nods briefly without a word and crosses the gate.)'
+    ],
+    silentDeny: [
+      '(Takes the papers back quietly with eyes down and turns away.)',
+      '(Grips the passport in silence and steps back from the booth.)'
+    ]
   }
 };
 
