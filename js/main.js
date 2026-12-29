@@ -60,6 +60,7 @@ let isTransitioning = false;
 let activeEvent = null;
 let eventInterval = null;
 let blackoutTimeout = null;
+let overviewZoomTimer = null;
 let shiftEventTriggered = false;
 let lastEventType = null;
 let usedEventTypes = new Set();
@@ -418,6 +419,44 @@ function clearBlackout() {
   document.body.classList.remove('booth-blackout');
 }
 
+const VISUAL_COURTYARD_EVENTS = new Set([
+  'terror_attack',
+  'attack',
+  'guard_ambush',
+  'citizen_revolt',
+  'riot',
+  'jumper',
+  'car_ram',
+  'smuggler_balloon',
+  'poison_gas',
+  'sniper_scare',
+  'diplomatic_convoy',
+  'medical_emergency',
+  'stray_dog',
+  'lantern_flyers',
+  'tunnel_collapse'
+]);
+
+function setOverviewEventZoom(active, autoCloseDelayMs = 0) {
+  if (overviewZoomTimer) {
+    clearTimeout(overviewZoomTimer);
+    overviewZoomTimer = null;
+  }
+  const strip = document.getElementById('overview-strip');
+  if (!strip) return;
+  if (active) {
+    strip.classList.add('event-zoom');
+    if (autoCloseDelayMs > 0) {
+      overviewZoomTimer = setTimeout(() => {
+        overviewZoomTimer = null;
+        strip.classList.remove('event-zoom');
+      }, autoCloseDelayMs);
+    }
+  } else {
+    strip.classList.remove('event-zoom');
+  }
+}
+
 function renderActiveEventBanner() {
   const banner = document.getElementById('event-banner');
   if (!banner || !activeEvent) return;
@@ -537,6 +576,9 @@ function triggerRandomEvent(forcedType = null) {
     };
     audio.alertEvent();
     overview.triggerEventVisual(type, 'start');
+    if (VISUAL_COURTYARD_EVENTS.has(type)) {
+      setOverviewEventZoom(true);
+    }
     if (extraCfg.onStart === 'siren_shake') {
       audio.sirenDetain();
       shakeBooth();
@@ -643,6 +685,9 @@ function triggerRandomEvent(forcedType = null) {
 
   activeEvent = { type, ...cfg, timeLeft: cfg.duration };
   audio.alertEvent();
+  if (VISUAL_COURTYARD_EVENTS.has(type)) {
+    setOverviewEventZoom(true);
+  }
   if (type === 'terror_attack') {
     shakeBooth();
     audio.sirenDetain();
@@ -697,6 +742,14 @@ function resolveActiveEvent(actionId) {
   if (!activeEvent || !state) return;
   const ev = activeEvent;
   clearActiveEvent();
+  if (VISUAL_COURTYARD_EVENTS.has(ev.type)) {
+    const keepLong =
+      (ev.type === 'guard_ambush' && actionId === 'medic') ||
+      ev.type === 'diplomatic_convoy' ||
+      (ev.type === 'medical_emergency' && actionId === 'ambulance') ||
+      ev.type === 'car_ram';
+    setOverviewEventZoom(true, keepLong ? 4500 : 3200);
+  }
 
   const addCredits = (delta, isFine = false) => {
     state.credits += delta;
@@ -907,6 +960,7 @@ function startDay() {
   stopShiftTimer();
   clearActiveEvent();
   clearBlackout();
+  setOverviewEventZoom(false);
   shiftEventTriggered = false;
   migrateCampaignState(state);
   pendingEndOfDay = false;
@@ -1861,6 +1915,7 @@ function triggerEndOfDay() {
   stopShiftTimer();
   clearActiveEvent();
   clearBlackout();
+  setOverviewEventZoom(false);
   ui.setShutterOpen(false, true);
   const aptBonus = APARTMENT_CLASSES[state.apartmentClass || 8]?.salaryBonus || 0;
   const effectiveRate = state.rules.rewardPerCorrect + aptBonus;
@@ -2031,6 +2086,7 @@ function returnToMenu() {
   isPaused = false;
   clearActiveEvent();
   clearBlackout();
+  setOverviewEventZoom(false);
   overview.setPaused(false);
   audio.setSuspended(false);
   const pauseModal = document.getElementById('pause-modal');
@@ -2224,7 +2280,11 @@ function bindEvents() {
     ui.stepRulebookTab(1, state?.rules, state?.story);
   });
 
-  // Mobile Overhead Cam toggle
+  // Mobile Overhead Cam toggle & Event Zoom close button
+  document.getElementById('btn-overview-unzoom')?.addEventListener('click', () => {
+    audio.buttonClick();
+    setOverviewEventZoom(false);
+  });
   const camBtn = document.getElementById('btn-cam');
   if (camBtn) {
     camBtn.addEventListener('click', () => {
