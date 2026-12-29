@@ -436,7 +436,15 @@ export function generateTraveler(rules, options = {}) {
     });
   }
 
-  if (!spawnWanted && rules.bannedNations.includes(nation.id)) {
+  if (!spawnWanted && rules.citizensOnlyToday && isForeign && !diplomaticPass) {
+    discrepancies.push({
+      type: 'citizens_only',
+      reasonKey: 'disc_citizens_only',
+      expectedAction: 'DENY'
+    });
+  }
+
+  if (!spawnWanted && !rules.citizensOnlyToday && rules.bannedNations.includes(nation.id)) {
     discrepancies.push({
       type: 'banned_nation',
       reasonKey: 'disc_banned_nation',
@@ -448,6 +456,20 @@ export function generateTraveler(rules, options = {}) {
     discrepancies.push({
       type: 'work_banned_today',
       reasonKey: 'disc_work_banned_today',
+      expectedAction: 'DENY'
+    });
+  } else if (!spawnWanted && isForeign && !diplomaticPass && Array.isArray(rules.bannedPurposes) && rules.bannedPurposes.includes(purpose)) {
+    discrepancies.push({
+      type: 'purpose_banned',
+      reasonKey: 'disc_purpose_banned',
+      expectedAction: 'DENY'
+    });
+  }
+
+  if (!spawnWanted && entryPermit && typeof rules.maxStayIdx === 'number' && entryPermit.durationIdx > rules.maxStayIdx) {
+    discrepancies.push({
+      type: 'stay_exceeded',
+      reasonKey: 'disc_stay_exceeded',
       expectedAction: 'DENY'
     });
   }
@@ -762,8 +784,13 @@ export function evaluateInspectionPair(a, b, traveler, rules) {
       : { status: 'match' };
   }
 
-  // 7. Passport Nation vs Rulebook Banned / Nation / Entry Permit / Vaccine / ID Card
+  // 7. Passport Nation vs Rulebook Banned / Citizens-Only / Nation / Entry Permit / Vaccine / ID Card
   if (kinds === 'passport_nation+rule_banned') {
+    const hasDiplo = traveler.documents?.some((d) => d.type === 'diplomatic_pass');
+    const badCitizensOnly = rules.citizensOnlyToday && traveler.nationId !== HOME_NATION_ID && !hasDiplo;
+    if (badCitizensOnly) {
+      return { status: 'mismatch', reasonKey: 'disc_citizens_only', type: 'citizens_only' };
+    }
     const bad = rules.bannedNations.includes(traveler.nationId);
     return bad
       ? { status: 'mismatch', reasonKey: 'disc_banned_nation', type: 'banned_nation' }
@@ -845,7 +872,7 @@ export function evaluateInspectionPair(a, b, traveler, rules) {
       : { status: 'match' };
   }
 
-  // 13. Purpose vs Work rule
+  // 13. Purpose vs Work / Purpose-Ban rule
   if (kinds === 'permit_purpose+rule_work') {
     const bad = traveler.discrepancies.some(
       (d) => d.type === 'missing_work_pass' || d.type === 'work_banned_today'
@@ -855,6 +882,22 @@ export function evaluateInspectionPair(a, b, traveler, rules) {
       : 'disc_missing_work_pass';
     return bad
       ? { status: 'mismatch', reasonKey: reason, type: 'work_issue' }
+      : { status: 'match' };
+  }
+  if (kinds === 'permit_purpose+rule_purpose_ban') {
+    const pVal = getByKind('permit_purpose').value;
+    const bad = Array.isArray(rules.bannedPurposes) && rules.bannedPurposes.includes(pVal);
+    return bad
+      ? { status: 'mismatch', reasonKey: 'disc_purpose_banned', type: 'purpose_banned' }
+      : { status: 'match' };
+  }
+
+  // 13b. Entry Permit Duration vs Max Stay Limit rule
+  if (kinds === 'permit_duration+rule_max_stay') {
+    const dIdx = getByKind('permit_duration').meta?.durationIdx ?? 0;
+    const bad = typeof rules.maxStayIdx === 'number' && dIdx > rules.maxStayIdx;
+    return bad
+      ? { status: 'mismatch', reasonKey: 'disc_stay_exceeded', type: 'stay_exceeded' }
       : { status: 'match' };
   }
 

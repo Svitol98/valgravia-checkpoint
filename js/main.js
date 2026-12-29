@@ -120,6 +120,9 @@ const desk = new DeskController({
     if (!state?.currentTraveler) return;
     const tr = state.currentTraveler;
     tr.foundDiscrepancy = result;
+    if (!tr.discoveredDiscrepancies) tr.discoveredDiscrepancies = new Set();
+    if (result?.type) tr.discoveredDiscrepancies.add(result.type);
+    ui.setInterrogateEnabled(true);
     if (!tr.confrontedDiscrepancies) tr.confrontedDiscrepancies = new Set();
     if (!tr.confrontedDiscrepancies.has(result.type)) {
       confrontDiscrepancy(tr, result.type, false);
@@ -487,17 +490,35 @@ function triggerEmergencyDayShutdown(bannerMsg) {
 
 function triggerRandomEvent(forcedType = null) {
   if (!state || state.gameOver || activeEvent || isPaused) return;
-  const basePool = ['citizen_revolt', 'jumper', 'blackout', 'extortion', ...EXTRA_EVENT_IDS];
-  if (state.day >= 3 || state.mode === 'endless') basePool.push('terror_attack');
-  if (state.day >= 4 || state.mode === 'endless') basePool.push('guard_ambush');
-  if (ui.shutterOpen) basePool.push('attack');
+  const highTensionPool = ['citizen_revolt', 'car_ram', 'poison_gas', 'sniper_scare', 'tunnel_collapse'];
+  if (state.day >= 3 || state.mode === 'endless') highTensionPool.push('terror_attack');
+  if (state.day >= 4 || state.mode === 'endless') highTensionPool.push('guard_ambush');
+  if (ui.shutterOpen) highTensionPool.push('attack');
 
-  let pool = basePool.filter((x) => x !== lastEventType && !usedEventTypes.has(x));
-  if (pool.length === 0) {
-    usedEventTypes.clear();
-    pool = basePool.filter((x) => x !== lastEventType);
+  const generalPool = [
+    'jumper',
+    'blackout',
+    'extortion',
+    ...EXTRA_EVENT_IDS.filter((id) => !highTensionPool.includes(id))
+  ];
+
+  let type = forcedType;
+  if (!type) {
+    const canHighTension = state.day >= 3 || state.mode === 'endless';
+    const wantHighTension = canHighTension && Math.random() < 0.45;
+    let chosenPool = wantHighTension ? highTensionPool : generalPool;
+    let candidates = chosenPool.filter((x) => x !== lastEventType && !usedEventTypes.has(x));
+    if (candidates.length === 0) {
+      chosenPool.forEach((x) => usedEventTypes.delete(x));
+      candidates = chosenPool.filter((x) => x !== lastEventType);
+    }
+    // Guarantee players actually experience terrorist attacks rather than seeing them buried at 1/24 odds
+    if (wantHighTension && !usedEventTypes.has('terror_attack') && candidates.includes('terror_attack') && Math.random() < 0.38) {
+      type = 'terror_attack';
+    } else {
+      type = pickRandom(candidates);
+    }
   }
-  const type = forcedType || pickRandom(pool);
   lastEventType = type;
   usedEventTypes.add(type);
   shiftEventTriggered = true;
@@ -1234,36 +1255,28 @@ function confrontDiscrepancy(tr, discType, isFollowUp = false) {
 function interrogateTraveler() {
   const tr = state?.currentTraveler;
   if (!tr) return;
+
+  // Anti-exploit lock: Interrogate only works AFTER the player actually spotted a discrepancy
+  // (via Inspect Mode, X-Ray contraband detection, or Fingerprint mismatch)!
+  const discovered = tr.discoveredDiscrepancies ? Array.from(tr.discoveredDiscrepancies) : [];
+  if (tr.foundDiscrepancy?.type && !discovered.includes(tr.foundDiscrepancy.type)) {
+    discovered.unshift(tr.foundDiscrepancy.type);
+  }
+  if (discovered.length === 0) {
+    ui.setInterrogateEnabled(false);
+    desk.showBanner(t('interrogateLockedHint'), 'warn');
+    return;
+  }
+
   audio.buttonClick();
   tr.interrogated = true;
 
-  // If traveler simply forgot a paper in their pocket, interrogating prompts them to hand it over!
-  if (tr.pocketDocs && tr.pocketDocs.length > 0) {
-    askMissingDocument();
-    return;
-  }
-
-  if (tr.discrepancies.length === 0) {
-    const askDur = ui.addDialogue('inspector', t('inspCheckValid'), 108);
-    setTimeout(() => {
-      if (state?.currentTraveler === tr) {
-        ui.addDialogue('citizen', t('interrogateDefaultValid'), tr.voicePitch);
-      }
-    }, Math.max(480, askDur + 160));
-    return;
-  }
-
   if (!tr.confrontedDiscrepancies) tr.confrontedDiscrepancies = new Set();
-  const candidates = [];
-  if (tr.foundDiscrepancy?.type) candidates.push(tr.foundDiscrepancy.type);
-  for (const d of tr.discrepancies) {
-    if (d?.type && !candidates.includes(d.type)) candidates.push(d.type);
-  }
-  const unconfronted = candidates.find((type) => !tr.confrontedDiscrepancies.has(type));
+  const unconfronted = discovered.find((type) => !tr.confrontedDiscrepancies.has(type));
   if (unconfronted) {
     confrontDiscrepancy(tr, unconfronted, false);
   } else {
-    confrontDiscrepancy(tr, candidates[0] || '', true);
+    confrontDiscrepancy(tr, discovered[0] || '', true);
   }
 }
 
@@ -1310,15 +1323,18 @@ function askMissingDocument() {
     return;
   }
 
-  // Case 2: Traveler truly lacks a required document -> Inspector asks specifically, citizen confesses!
-  const missingDisc = tr.discrepancies.find((d) => d.type.startsWith('missing_'));
-  if (missingDisc) {
-    const askKey = `inspAskDoc_${missingDisc.type}`;
+  // Case 2: Traveler truly lacks a required document -> ONLY confess if the inspector already spotted it via INSPECT!
+  // Otherwise give a neutral non-spoiler answer so clicking "Ask Doc." blindly never reveals hidden discrepancies.
+  const discoveredMissing = tr.discoveredDiscrepancies
+    ? Array.from(tr.discoveredDiscrepancies).find((k) => k.startsWith('missing_'))
+    : null;
+  if (discoveredMissing) {
+    const askKey = `inspAskDoc_${discoveredMissing}`;
     const askDur = ui.addDialogue('inspector', t(askKey) !== askKey ? t(askKey) : t('inspAskDocGeneric'), 108);
     setTimeout(() => {
       if (state?.currentTraveler !== tr) return;
       ui.setBoothMood(tr, 'nervous');
-      const key = `askDocNone_${missingDisc.type}`;
+      const key = `askDocNone_${discoveredMissing}`;
       ui.addDialogue('citizen', applyGender(t(key), tr.trueSex), tr.voicePitch);
       if (tr.hasBribe && !tr.bribeOffered) {
         tr.bribeOffered = true;
@@ -1328,11 +1344,11 @@ function askMissingDocument() {
     return;
   }
 
-  // Case 3: No required documents are missing
+  // Case 3: No forgotten pocket documents -> neutral non-spoiler reply
   const askDur = ui.addDialogue('inspector', t('inspAskDocGeneric'), 108);
   setTimeout(() => {
     if (state?.currentTraveler === tr) {
-      ui.addDialogue('citizen', t('askDocAllPresent'), tr.voicePitch);
+      ui.addDialogue('citizen', t('askDocNoMorePapers'), tr.voicePitch);
     }
   }, Math.max(450, askDur + 160));
 }
@@ -1392,6 +1408,11 @@ function runFingerprintCheck() {
   desk.addDocument(fpDoc);
   desk.showBanner(identityFraud ? t('fpMismatch') : t('fpScanningToast'), identityFraud ? 'mismatch' : 'info');
   if (identityFraud) {
+    const discType = tr.isWanted ? 'wanted_criminal' : 'photo_mismatch';
+    tr.foundDiscrepancy = { type: discType, reasonKey: tr.isWanted ? 'disc_wanted_criminal' : 'disc_fp_mismatch' };
+    if (!tr.discoveredDiscrepancies) tr.discoveredDiscrepancies = new Set();
+    tr.discoveredDiscrepancies.add(discType);
+    ui.setInterrogateEnabled(true);
     ui.setBoothMood(tr, 'nervous');
     checkAndUnlockMedals('fingerprint_caught');
   }
@@ -1434,6 +1455,10 @@ function runXrayScan() {
       if (state?.currentTraveler !== tr) return;
       if (tr.hasContraband) {
         audio.inspectMismatch();
+        tr.foundDiscrepancy = { type: 'contraband', reasonKey: 'disc_contraband' };
+        if (!tr.discoveredDiscrepancies) tr.discoveredDiscrepancies = new Set();
+        tr.discoveredDiscrepancies.add('contraband');
+        ui.setInterrogateEnabled(true);
         const itemName = t(`contra_${tr.contrabandType || 'drugs'}`);
         desk.showBanner(`${t('scannerFound')} — ${itemName}`, 'mismatch');
         ui.showFloatingFeedback(itemName, 'bad');
@@ -1750,7 +1775,7 @@ function resolveTraveler(decision) {
           // Potentially trigger a random border emergency event between travelers!
           if (!activeEvent && !pendingEndOfDay && !isPaused) {
             if (state.mode === 'campaign' && state.day >= 2 && !shiftEventTriggered) {
-              if ((state.processedInShift === 2 && Math.random() < 0.65) || state.processedInShift >= 3) {
+              if ((state.processedInShift === 2 && Math.random() < 0.80) || state.processedInShift >= 3) {
                 triggerRandomEvent();
               }
             } else if (state.mode === 'endless' && state.totalProcessed > 0 && state.totalProcessed % 5 === 0) {

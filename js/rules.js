@@ -74,6 +74,9 @@ export function buildDayRules(day, runSeed = 1982) {
     requiredVaccine: null,
     requireWorkPass: day >= 5,
     banWorkToday: day >= 8 && day % 4 === 0,
+    bannedPurposes: [],
+    maxStayIdx: null, // null = no cap, or index into DURATIONS (1=14 DAYS, 2=1 MONTH, 3=3 MONTHS)
+    citizensOnlyToday: false,
     strictSealCheck: day >= 6,
     allowDiplomatic: day >= 6,
     allowFingerprints: day >= 4,
@@ -85,10 +88,28 @@ export function buildDayRules(day, runSeed = 1982) {
     detainBonus: 15 + Math.min(15, Math.floor((day - 1) / 2) * 5)
   };
 
-  // Day 3+: Banned nations (1 on days 3-6, 1-2 on days 7+)
-  if (day >= 3) {
-    const banCount = day >= 7 && rng() < 0.45 ? 2 : 1;
+  // Day 3+: Banned nations (1 on days 3-6, 1-2 on days 7-11, up to 3 on days 12+)
+  // Day 10+: Occasional total foreign embargo ("Valgravia Citizens Only")
+  const storyForeignDays = new Set([3, 6, 8, 12, 16, 20, 24, 28, 35, 39, 46, 50]);
+  if (day >= 10 && !storyForeignDays.has(day) && rng() < 0.14) {
+    rules.citizensOnlyToday = true;
+    rules.bannedNations = [];
+  } else if (day >= 3) {
+    const banCount = day >= 12 && rng() < 0.28 ? 3 : (day >= 7 && rng() < 0.52 ? 2 : 1);
     rules.bannedNations = pickUnique(foreignNations, banCount, rng).map((n) => n.id);
+  }
+
+  // Day 5+: Additional purpose restrictions (STOP IMMIGRATION or STOP TRANSIT on rotating days)
+  if (rules.banWorkToday) {
+    rules.bannedPurposes.push('WORK');
+  } else if (day >= 5 && !rules.citizensOnlyToday && rng() < 0.42) {
+    const extraPurpose = day >= 7 && rng() < 0.5 ? 'TRANSIT' : 'IMMIGRATE';
+    rules.bannedPurposes.push(extraPurpose);
+  }
+
+  // Day 6+: Maximum allowed stay duration cap on Entry Permits (14 DAYS, 1 MONTH, or 3 MONTHS)
+  if (day >= 6 && !rules.citizensOnlyToday && rng() < 0.48) {
+    rules.maxStayIdx = pickFrom([1, 2, 3], rng);
   }
 
   // Day 3+: Wanted fugitives

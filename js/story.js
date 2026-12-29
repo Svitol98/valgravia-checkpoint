@@ -3,7 +3,7 @@
 // Berlin Wall, Tunnel 57, Hot Air Balloon Escape, Chiune Sugihara, Checkpoint Charlie,
 // Glienicke Bridge, Conrad Schumann, Ellis Island, Diplomatic Pouches, Bornholmer Strasse.
 
-import { getNationById, formatDate, addDays, OFFICIAL_SEALS, FORGED_SEALS } from './lore.js';
+import { getNationById, formatDate, addDays, OFFICIAL_SEALS, FORGED_SEALS, DURATIONS_IT, DURATIONS_EN } from './lore.js';
 import { getLang } from './i18n.js';
 import { pickSupervisorOpener, pickSupervisorBanter } from './supervisor_pack.js';
 
@@ -1127,9 +1127,26 @@ function buildDailyRulesSummary(day, rules, lang) {
 
   const parts = [];
 
-  if (rules.bannedNations.length > 0) {
+  if (rules.citizensOnlyToday) {
+    parts.push(lang === 'it'
+      ? 'EMBARGO TOTALE STRANIERI: oggi entrano SOLO cittadini di Valgravia (e diplomatici)'
+      : 'TOTAL FOREIGN EMBARGO: ONLY Valgravia citizens (and diplomats) admitted today');
+  } else if (rules.bannedNations.length > 0) {
     const names = rules.bannedNations.map((id) => getNationById(id).name.toUpperCase()).join(', ');
     parts.push(lang === 'it' ? `EMBARGO su ${names} (respingere tutti)` : `EMBARGO on ${names} (deny all)`);
+  }
+  if (Array.isArray(rules.bannedPurposes) && rules.bannedPurposes.length > 0) {
+    rules.bannedPurposes.forEach((p) => {
+      if (p === 'IMMIGRATE') {
+        parts.push(lang === 'it' ? 'STOP IMMIGRAZIONE oggi' : 'IMMIGRATION suspended today');
+      } else if (p === 'TRANSIT') {
+        parts.push(lang === 'it' ? 'STOP TRANSITO oggi' : 'TRANSIT suspended today');
+      }
+    });
+  }
+  if (typeof rules.maxStayIdx === 'number') {
+    const maxStay = (lang === 'it' ? DURATIONS_IT : DURATIONS_EN)[rules.maxStayIdx] || '';
+    parts.push(lang === 'it' ? `Soggiorno massimo: ${maxStay}` : `Maximum stay: ${maxStay}`);
   }
   if (rules.banWorkToday) {
     parts.push(lang === 'it' ? 'BLOCCO LAVORO oggi (nessun ingresso per lavoro)' : 'WORK BAN today (deny all work entrants)');

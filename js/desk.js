@@ -955,7 +955,7 @@ export class DeskController {
             <span class="f-lbl">${t('lblPurpose')}</span>
             <span class="f-val doc-typed-line">${t(`purpose_${doc.purpose}`)}</span>
           </div>
-          <div class="field-row">
+          <div class="field-row" data-field="duration">
             <span class="f-lbl">${t('lblDuration')}</span>
             <span class="f-val doc-typed-line">${durLabel}</span>
           </div>
@@ -984,6 +984,12 @@ export class DeskController {
       kind: 'permit_purpose',
       value: doc.purpose,
       label: `${t('docEntryPermit')}: ${t(`purpose_${doc.purpose}`)}`
+    });
+    this.registerInspectable(el.querySelector('[data-field="duration"]'), {
+      kind: 'permit_duration',
+      value: durLabel,
+      label: `${t('docEntryPermit')}: ${durLabel}`,
+      meta: { durationIdx: doc.durationIdx }
     });
     this.registerInspectable(el.querySelector('[data-field="expiry"]'), {
       kind: 'permit_expiry',

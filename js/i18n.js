@@ -145,6 +145,9 @@ const STRINGS = {
     rbDirectiveVaccine: 'EMERGENZA SANITARIA: I viaggiatori da {nations} devono avere un CERTIFICATO VACCINALE con vaccino {vaccine}.',
     rbDirectiveWorkPass: 'Chi entra per motivo LAVORO deve presentare un PERMESSO DI LAVORO valido.',
     rbDirectiveNoWork: 'BLOCCO ASSUNZIONI OGGI: Nega l\'ingresso a chiunque entri per motivo LAVORO.',
+    rbDirectiveCitizensOnly: 'EMBARGO TOTALE STRANIERI: Ammessi SOLO cittadini di VALGRAVIA (e diplomatici con credenziali valide). Respingi tutti gli altri stranieri!',
+    rbDirectiveBannedPurpose: 'LIMITAZIONE SCOPO: Nega oggi tutti gli ingressi per motivo {purpose}.',
+    rbDirectiveMaxStay: 'LIMITE SOGGIORNO: Durata massima consentita sul Permesso d\'Ingresso: {maxStay}. Respingi soggiorni più lunghi!',
     rbDirectiveStrictSeals: 'ALLERTA FALSIFICAZIONI: Verifica che i sigilli su Permessi e Vaccini riportino il sigillo ufficiale del Ministero.',
     rbGuideText: [
       '1. Premi AVANTI per chiamare il viaggiatore allo sportello.',
@@ -176,6 +179,9 @@ const STRINGS = {
     disc_missing_work_pass: 'Manca il Permesso di Lavoro obbligatorio',
     disc_expired_work_pass: 'Permesso di Lavoro scaduto',
     disc_work_banned_today: 'Ingressi per Lavoro sospesi oggi',
+    disc_citizens_only: 'Embargo totale: solo cittadini di Valgravia oggi',
+    disc_purpose_banned: 'Motivo di viaggio vietato dalle direttive odierne',
+    disc_stay_exceeded: 'Durata soggiorno superiore al limite massimo odierno',
     disc_purpose_mismatch: 'Motivo dichiarato non corrisponde al Permesso',
 
     // Traveler dialogue
@@ -870,6 +876,9 @@ const STRINGS = {
     newsBriefVaccine: 'Emergenza sanitaria: vaccino {vaccine}',
     newsBriefWanted: 'Bollettino sicurezza: {count} ricercati segnalati',
     newsBriefNoWork: 'Visti di lavoro sospesi per decreto odierno',
+    newsBriefCitizensOnly: 'EMBARGO TOTALE: frontiera aperta solo ai cittadini di Valgravia',
+    newsBriefBannedPurpose: 'Ingressi per {purpose} sospesi oggi per decreto',
+    newsBriefMaxStay: 'Soggiorno massimo ridotto oggi a {maxStay}',
     newsBriefCalm: 'Traffico regolare previsto nelle prime ore del turno',
     newsBriefSavings: 'Fondo familiare: {credits} Kr',
     endingContinueEndless: 'ASSUMI SERVIZIO — {posting} (GIORNO {day})',
@@ -899,6 +908,8 @@ const STRINGS = {
     askDocNone_missing_vaccine: 'Certificato Vaccinale? Non sono malat{o}! Non ho fatto nessun vaccino.',
     askDocNone_missing_work_pass: 'Permesso di Lavoro? Il mio datore ha detto che bastava il passaporto!',
     askDocAllPresent: 'Le ho già consegnato tutti i documenti richiesti, ispettore!',
+    askDocNoMorePapers: 'Non ho altri documenti con me, ispettore. Le ho dato tutto quello che avevo.',
+    interrogateLockedHint: 'Trova prima un\'incongruenza con ISPEZIONA (o Scanner/Impronte) per interrogare.',
     toastDocHanded: 'CONSEGNATO: {doc}',
 
     // Security Shutter Lockdown & Citizen Threats
@@ -1220,6 +1231,9 @@ const STRINGS = {
     rbDirectiveVaccine: 'HEALTH ALERT: Travelers from {nations} must carry a VACCINATION CERT. listing {vaccine}.',
     rbDirectiveWorkPass: 'Travelers entering for WORK must present a valid WORK PASS.',
     rbDirectiveNoWork: 'HIRING FREEZE TODAY: Deny entry to anyone entering for WORK.',
+    rbDirectiveCitizensOnly: 'TOTAL FOREIGN EMBARGO: Only VALGRAVIA citizens (and valid diplomats) permitted today. Deny all other foreigners!',
+    rbDirectiveBannedPurpose: 'PURPOSE RESTRICTION: Deny all entries today for purpose: {purpose}.',
+    rbDirectiveMaxStay: 'STAY LIMITATION: Maximum allowed duration on Entry Permits today: {maxStay}. Deny longer stays!',
     rbDirectiveStrictSeals: 'FORGERY ALERT: Inspect official seals on Permits & Certificates for authentic Ministry stamps.',
     rbGuideText: [
       '1. Press NEXT to call the next traveler to the booth.',
@@ -1251,6 +1265,9 @@ const STRINGS = {
     disc_missing_work_pass: 'Missing required Work Pass',
     disc_expired_work_pass: 'Work Pass is expired',
     disc_work_banned_today: 'Work entries are suspended today',
+    disc_citizens_only: 'Total embargo: Valgravia citizens only today',
+    disc_purpose_banned: 'Travel purpose prohibited by today\'s directives',
+    disc_stay_exceeded: 'Stay duration exceeds today\'s maximum limit',
     disc_purpose_mismatch: 'Stated purpose does not match Entry Permit',
 
     // Traveler dialogue
@@ -1944,6 +1961,9 @@ const STRINGS = {
     newsBriefVaccine: 'Health alert: {vaccine} vaccine required',
     newsBriefWanted: 'Security bulletin: {count} wanted fugitives',
     newsBriefNoWork: 'Work entries suspended by today\'s decree',
+    newsBriefCitizensOnly: 'TOTAL EMBARGO: border open to Valgravia citizens only',
+    newsBriefBannedPurpose: '{purpose} entries suspended today by decree',
+    newsBriefMaxStay: 'Maximum stay capped today at {maxStay}',
     newsBriefCalm: 'Routine border traffic expected for opening hours',
     newsBriefSavings: 'Family savings: {credits} Kr',
     endingContinueEndless: 'ASSUME DUTY — {posting} (DAY {day})',
@@ -1973,6 +1993,8 @@ const STRINGS = {
     askDocNone_missing_vaccine: 'Vaccination Certificate? I\'m not sick! I don\'t have one.',
     askDocNone_missing_work_pass: 'Work Pass? My employer told me a passport was enough!',
     askDocAllPresent: 'I already gave you every required document, inspector!',
+    askDocNoMorePapers: 'I don\'t have any other papers on me, inspector. I handed you everything I have.',
+    interrogateLockedHint: 'Spot a discrepancy with INSPECT (or Scanner/Fingerprints) first to interrogate.',
     toastDocHanded: 'HANDED OVER: {doc}',
 
     // Security Shutter Lockdown & Citizen Threats

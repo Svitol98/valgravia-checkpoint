@@ -1,7 +1,7 @@
 // UI rendering for Booth, Rulebook, HUD, End-of-Day Ledger, and Modals
 
 import { t, getLang } from './i18n.js';
-import { NATIONS, getNationById, formatDate } from './lore.js';
+import { NATIONS, getNationById, formatDate, DURATIONS_IT, DURATIONS_EN } from './lore.js';
 import { renderPortrait, renderSecurityGuard } from './portrait.js';
 import { audio } from './audio.js';
 import {
@@ -520,13 +520,22 @@ export class UIController {
 
     btnNext.disabled = true;
     btnReturn.disabled = false;
-    btnInterrogate.disabled = false;
+    const canInterrogate = !!(traveler.foundDiscrepancy || (traveler.discoveredDiscrepancies && traveler.discoveredDiscrepancies.size > 0));
+    btnInterrogate.disabled = !canInterrogate;
+    btnInterrogate.title = canInterrogate ? '' : t('interrogateLockedHint');
     if (btnAskDoc) btnAskDoc.disabled = false;
     if (btnFp) btnFp.disabled = !(state?.rules?.allowFingerprints || state?.mode === 'endless');
     btnScan.disabled = false;
     btnDetain.disabled = false;
 
     this.updateBribeBar(traveler);
+  }
+
+  setInterrogateEnabled(enabled) {
+    const btn = document.getElementById('btn-interrogate');
+    if (!btn) return;
+    btn.disabled = !enabled;
+    btn.title = enabled ? '' : t('interrogateLockedHint');
   }
 
   clearBoothActor() {
@@ -864,9 +873,22 @@ export class UIController {
       if (rules.requireEntryPermit) {
         items.push({ text: t('rbDirectiveEntryPermit'), kind: 'rule_permit', highlight: false });
       }
-      if (rules.bannedNations.length > 0) {
+      if (rules.citizensOnlyToday) {
+        items.push({ text: t('rbDirectiveCitizensOnly'), kind: 'rule_banned', highlight: true });
+      } else if (rules.bannedNations.length > 0) {
         const names = rules.bannedNations.map((id) => getNationById(id).name.toUpperCase()).join(', ');
         items.push({ text: t('rbDirectiveBanned', { nations: names }), kind: 'rule_banned', highlight: true });
+      }
+      if (Array.isArray(rules.bannedPurposes) && rules.bannedPurposes.length > 0) {
+        rules.bannedPurposes.forEach((p) => {
+          if (p !== 'WORK') {
+            items.push({ text: t('rbDirectiveBannedPurpose', { purpose: t(`purpose_${p}`) }), kind: 'rule_purpose_ban', highlight: true });
+          }
+        });
+      }
+      if (typeof rules.maxStayIdx === 'number') {
+        const maxStay = (lang === 'it' ? DURATIONS_IT : DURATIONS_EN)[rules.maxStayIdx] || '';
+        items.push({ text: t('rbDirectiveMaxStay', { maxStay }), kind: 'rule_max_stay', highlight: true });
       }
       if (rules.wanted.length > 0) {
         items.push({ text: t('rbDirectiveWanted'), kind: null, highlight: true });
@@ -2078,9 +2100,20 @@ export class UIController {
 
     const rules = state?.rules;
     const briefs = [];
-    if (rules?.bannedNations?.length) {
+    if (rules?.citizensOnlyToday) {
+      briefs.push(t('newsBriefCitizensOnly'));
+    } else if (rules?.bannedNations?.length) {
       const names = rules.bannedNations.map((id) => getNationById(id)?.name || id).join(', ');
       briefs.push(t('newsBriefEmbargo', { nations: names }));
+    }
+    if (rules?.bannedPurposes?.length) {
+      rules.bannedPurposes.forEach((p) => {
+        if (p !== 'WORK') briefs.push(t('newsBriefBannedPurpose', { purpose: t(`purpose_${p}`) }));
+      });
+    }
+    if (typeof rules?.maxStayIdx === 'number') {
+      const maxStay = (getLang() === 'it' ? DURATIONS_IT : DURATIONS_EN)[rules.maxStayIdx] || '';
+      briefs.push(t('newsBriefMaxStay', { maxStay }));
     }
     if (rules?.outbreakNations?.length && rules?.requiredVaccine) {
       briefs.push(t('newsBriefVaccine', { vaccine: rules.requiredVaccine }));
@@ -2088,7 +2121,7 @@ export class UIController {
     if (rules?.wanted?.length) {
       briefs.push(t('newsBriefWanted', { count: rules.wanted.length }));
     }
-    if (rules?.noWorkToday) {
+    if (rules?.banWorkToday || rules?.noWorkToday) {
       briefs.push(t('newsBriefNoWork'));
     }
     if (briefs.length === 0) {
