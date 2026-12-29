@@ -257,6 +257,24 @@ export const KEEPSAKES_CATALOG = {
     nameIt: 'Orologio da Parete d\'Ottone', nameEn: 'Brass Wall Chronometer',
     descIt: 'Orologio di precisione che aggiunge +15 secondi a ogni turno!',
     descEn: 'Precision wall chronometer granting +15 seconds to every shift!'
+  },
+  family_photo_frame: {
+    id: 'family_photo_frame', icon: '👨‍👩‍👦', frame: '#b58d46', suspicious: false, shopCost: 85,
+    nameIt: 'Foto Famiglia Novak', nameEn: 'Novak Family Portrait',
+    descIt: 'Foto incorniciata di Anna e Lukas da tenere appesa in cabina per darti forza.',
+    descEn: 'Framed photograph of Anna and Lukas to keep your spirits up inside the booth.'
+  },
+  valgravia_map_frame: {
+    id: 'valgravia_map_frame', icon: '🗺', frame: '#6b7a5a', suspicious: false, shopCost: 110,
+    nameIt: 'Carta Geografica del Continente', nameEn: 'Framed Continent Map',
+    descIt: 'Mappa murale d\'epoca con tutte le sette nazioni del blocco.',
+    descEn: 'Vintage wall chart displaying all seven nations of the continent.'
+  },
+  bronze_eagle: {
+    id: 'bronze_eagle', icon: '🏛', frame: '#c79e48', suspicious: false, shopCost: 170,
+    nameIt: 'Emblema Aquila di Bronzo', nameEn: 'Bronze Eagle Crest',
+    descIt: 'Bassorilievo ufficiale del Ministero: aggiunge +1 Kr extra per ogni turno perfetto!',
+    descEn: 'Official Ministry bronze relief: honors your spotless checkpoint service!'
   }
 };
 

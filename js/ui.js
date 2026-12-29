@@ -21,6 +21,9 @@ const WALL_SLOTS = {
   plaque_glory:     { left: 32, top: 14, w: 36, h: 16, tilt: 0  },
   oil_krasnograd:   { left: 68, top: 15, w: 28, h: 24, tilt: 1  },
   clock_brass:      { left: 73, top: 41, w: 23, h: 21, tilt: 0  },
+  family_photo_frame:  { left: 4,  top: 66, w: 24, h: 20, tilt: -2 },
+  valgravia_map_frame: { left: 68, top: 64, w: 28, h: 21, tilt: 1  },
+  bronze_eagle:        { left: 36, top: 14, w: 28, h: 18, tilt: 0  },
   lantern_emblem:   { left: 4,  top: 42, w: 22, h: 24, tilt: 2  },
   milo_pennant:     { left: 67, top: 15, w: 29, h: 21, tilt: -4 },
   mira_medallion:   { left: 5,  top: 43, w: 22, h: 22, tilt: -2 },
@@ -98,6 +101,30 @@ function getKeepsakeArtSvg(id) {
         <line x1="16" y1="16" x2="16" y2="9.5" stroke="#1f1a14" stroke-width="1.8" stroke-linecap="round"/>
         <line x1="16" y1="16" x2="21.5" y2="14" stroke="#8f241c" stroke-width="1.4" stroke-linecap="round"/>
         <circle cx="16" cy="16" r="1.5" fill="#2b2418"/>
+      </svg>`;
+    case 'family_photo_frame':
+      return `<svg viewBox="0 0 36 28" xmlns="http://www.w3.org/2000/svg">
+        <rect x="1" y="1" width="34" height="26" fill="#593f22" stroke="#c7a054" stroke-width="2"/>
+        <rect x="4" y="4" width="28" height="20" fill="#d9cfb5"/>
+        <circle cx="13" cy="11" r="3.5" fill="#593524"/>
+        <circle cx="13" cy="11.5" r="2.7" fill="#f0c3a1"/>
+        <rect x="9.5" y="15" width="7" height="8" rx="2" fill="#7d2f3a"/>
+        <circle cx="23" cy="13.5" r="2.6" fill="#f2c9a5"/>
+        <rect x="20" y="16.5" width="6" height="6.5" rx="2" fill="#3b5e46"/>
+      </svg>`;
+    case 'valgravia_map_frame':
+      return `<svg viewBox="0 0 42 28" xmlns="http://www.w3.org/2000/svg">
+        <rect x="1" y="1" width="40" height="26" fill="#3b4534" stroke="#8b997a" stroke-width="2"/>
+        <rect x="4" y="4" width="34" height="20" fill="#d9cfa9"/>
+        <polygon points="8,8 18,7 22,15 10,18" fill="#8f3b32" opacity="0.75"/>
+        <polygon points="18,7 30,9 33,17 22,15" fill="#3b6e52" opacity="0.75"/>
+        <polygon points="12,18 24,15 31,22 15,22" fill="#3d5c78" opacity="0.75"/>
+      </svg>`;
+    case 'bronze_eagle':
+      return `<svg viewBox="0 0 40 24" xmlns="http://www.w3.org/2000/svg">
+        <rect x="1" y="1" width="38" height="22" fill="#2e2418" stroke="#c79e48" stroke-width="2"/>
+        <polygon points="20,4 25,10 34,8 28,14 20,19 12,14 6,8 15,10" fill="#d4aa57" stroke="#6b4d1b" stroke-width="1"/>
+        <circle cx="20" cy="11" r="2" fill="#fff0b8"/>
       </svg>`;
     case 'lantern_emblem':
       // Glowing brass Lantern Network hanging token
@@ -1486,13 +1513,26 @@ export class UIController {
     const upgDefs = [
       { id: 'autoScale', cost: 40, label: t('upgAutoScale') },
       { id: 'fastScan', cost: 35, label: t('upgFastScan') },
+      { id: 'stampOil', cost: 65, label: t('upgStampOil') },
+      { id: 'coffeeThermos', cost: 80, label: t('upgCoffeeThermos') },
       { id: 'motorShutter', cost: 90, label: t('upgMotorShutter') },
+      { id: 'speakerAmp', cost: 110, label: t('upgSpeakerAmp') },
       { id: 'uvLamp', cost: 120, label: t('upgUvLamp') },
       { id: 'winterGear', cost: 140, label: t('upgWinterGear') },
+      { id: 'armoredGlass', cost: 160, label: t('upgArmoredGlass') },
       { id: 'wantedAlert', cost: 180, label: t('upgWantedAlert') }
     ];
 
-    const decorIds = ['plaque_glory', 'oil_krasnograd', 'clock_brass'];
+    const homeGoodsDefs = [
+      { id: 'lukasToy', cost: 55, label: t('upgLukasToy'), repeatable: false },
+      { id: 'familyFeast', cost: 60, label: t('upgFamilyFeast'), repeatable: true },
+      { id: 'homeRadio', cost: 75, label: t('upgHomeRadio'), repeatable: false },
+      { id: 'annaCoat', cost: 95, label: t('upgAnnaCoat'), repeatable: false },
+      { id: 'homeTv', cost: 240, label: t('upgHomeTv'), repeatable: false }
+    ];
+    let feastBoughtTonight = false;
+
+    const decorIds = ['family_photo_frame', 'plaque_glory', 'valgravia_map_frame', 'oil_krasnograd', 'bronze_eagle', 'clock_brass'];
 
     const renderLedger = () => {
       const lang = getLang();
@@ -1634,6 +1674,23 @@ export class UIController {
               }).join('')}
             </div>
 
+            <div class="eod-section-title">${t('homeShopTitle')}</div>
+            <div class="upgrades-list compact">
+              ${homeGoodsDefs.map((u) => {
+                const owned = u.repeatable ? feastBoughtTonight : !!state.upgrades[u.id];
+                const canBuy = !owned && endingBalance >= u.cost;
+                return `
+                  <div class="upgrade-row">
+                    <span>${u.label}</span>
+                    ${owned
+                      ? `<span class="upg-owned">${u.repeatable ? t('upgFeastDone') : t('upgOwned')}</span>`
+                      : `<button class="btn-small buy-home-btn" type="button" data-home="${u.id}" data-cost="${u.cost}" data-rep="${u.repeatable ? '1' : '0'}" ${canBuy ? '' : 'disabled'}>${u.cost} Kr</button>`
+                    }
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
             <div class="eod-section-title">${t('wallShopTitle')}</div>
             <div class="upgrades-list compact">
               ${decorIds.map((id) => {
@@ -1685,6 +1742,27 @@ export class UIController {
           const cost = Number(btn.dataset.cost);
           if (endingBalance >= cost && !state.upgrades[id]) {
             state.upgrades[id] = true;
+            daySummary.prevSavings -= cost;
+            audio.coinChime();
+            renderLedger();
+          }
+        });
+      });
+
+      body.querySelectorAll('.buy-home-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.home;
+          const cost = Number(btn.dataset.cost);
+          const isRep = btn.dataset.rep === '1';
+          if (endingBalance >= cost && (isRep ? !feastBoughtTonight : !state.upgrades[id])) {
+            if (isRep) {
+              feastBoughtTonight = true;
+              expenses.food = true;
+              (state.family || []).forEach((m) => { if (m.alive) m.hungry = false; });
+            } else {
+              state.upgrades[id] = true;
+            }
+            state._justBoughtHomeItem = id;
             daySummary.prevSavings -= cost;
             audio.coinChime();
             renderLedger();

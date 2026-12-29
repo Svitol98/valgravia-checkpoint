@@ -17,6 +17,7 @@ import { generateTraveler, computeRequiredAction } from './generator.js';
 import { DeskController } from './desk.js';
 import { UIController } from './ui.js';
 import { openContinentMapModal } from './world_map.js';
+import { shouldShowHomeScene, showHomeSceneModal } from './home_scenes.js';
 import { CheckpointOverview } from './overview.js';
 import {
   APARTMENT_CLASSES,
@@ -752,9 +753,13 @@ function resolveActiveEvent(actionId) {
   }
 
   const addCredits = (delta, isFine = false) => {
-    state.credits += delta;
-    if (delta > 0) state.dayBonuses += delta;
-    else if (isFine) state.dayFines += Math.abs(delta);
+    let actual = delta;
+    if (delta < 0 && isFine && state.upgrades?.armoredGlass) {
+      actual = -Math.ceil(Math.abs(delta) / 2);
+    }
+    state.credits += actual;
+    if (actual > 0) state.dayBonuses += actual;
+    else if (isFine) state.dayFines += Math.abs(actual);
   };
 
   const recordBorderIncident = (incType, outcome) => {
@@ -974,7 +979,8 @@ function startDay() {
   applyUpgradeVisuals();
   state.rules = buildDayRules(state.day, state.runSeed);
   const clockBonus = (state.keepsakes || []).some((k) => k.id === 'clock_brass' && k.hung) ? 15 : 0;
-  state.timeLeft = state.rules.shiftDurationSec + clockBonus;
+  const coffeeBonus = state.upgrades?.coffeeThermos ? 20 : 0;
+  state.timeLeft = state.rules.shiftDurationSec + clockBonus + coffeeBonus;
   state.citationsToday = state.mode === 'endless' ? state.citationsToday : 0;
   state.dayCorrect = 0;
   state.dayBonuses = 0;
@@ -1592,6 +1598,7 @@ function resolveTraveler(decision) {
     if (tr.requiredAction === 'DETAIN' || tr.requiredAction === 'DETAIN_OR_DENY') {
       isCorrect = true;
       bonus = (tr.isWanted || tr.hasContraband) ? state.rules.detainBonus : 5;
+      if (state.upgrades?.speakerAmp) bonus += 5;
       if (tr.isWanted || tr.hasContraband) {
         checkAndUnlockMedals('detained_threat');
       }
@@ -1626,7 +1633,8 @@ function resolveTraveler(decision) {
     const aptBonus = state.mode === 'campaign'
       ? (APARTMENT_CLASSES[state.apartmentClass || 8]?.salaryBonus || 0)
       : 0;
-    const baseReward = state.rules.rewardPerCorrect + aptBonus;
+    const stampOilBonus = state.upgrades?.stampOil ? 1 : 0;
+    const baseReward = state.rules.rewardPerCorrect + aptBonus + stampOilBonus;
     const streakBonus = state.mode === 'endless' ? Math.min(10, Math.floor(state.streak / 3)) : 0;
     const earned = baseReward + bonus + streakBonus;
     state.credits += earned;
@@ -1918,7 +1926,8 @@ function triggerEndOfDay() {
   setOverviewEventZoom(false);
   ui.setShutterOpen(false, true);
   const aptBonus = APARTMENT_CLASSES[state.apartmentClass || 8]?.salaryBonus || 0;
-  const effectiveRate = state.rules.rewardPerCorrect + aptBonus;
+  const stampOilBonus = state.upgrades?.stampOil ? 1 : 0;
+  const effectiveRate = state.rules.rewardPerCorrect + aptBonus + stampOilBonus;
   const salary = state.dayCorrect * effectiveRate;
   const summary = {
     prevSavings: state.prevSavings,
@@ -1939,8 +1948,9 @@ function triggerEndOfDay() {
     );
 
     // Simulate family survival
-    state.family.forEach((m) => {
+    state.family.forEach((m, idx) => {
       if (!m.alive) return;
+      const memberWarm = warmProtected || (idx === 0 && !!state.upgrades?.annaCoat) || (idx === 1 && !!state.upgrades?.lukasToy);
       if (expenses.medicine && m.sick) {
         m.sick = false;
       }
@@ -1950,7 +1960,7 @@ function triggerEndOfDay() {
       } else {
         m.hungry = false;
       }
-      if (!expenses.heat && !warmProtected) {
+      if (!expenses.heat && !memberWarm) {
         if (m.cold) m.sick = true;
         m.cold = true;
       } else {
@@ -1974,45 +1984,53 @@ function triggerEndOfDay() {
       return;
     }
 
-    state.day++;
-    updateRecords({
-      campaignBestDays: state.day,
-      campaignBestProcessed: state.totalProcessed
-    });
-    checkAndUnlockMedals();
+    const proceedToNextMorning = () => {
+      state.day++;
+      updateRecords({
+        campaignBestDays: state.day,
+        campaignBestProcessed: state.totalProcessed
+      });
+      checkAndUnlockMedals();
 
-    // Official Regional/National Transfer Orders on Day 51, 76, 101, 126, 151... infinitely!
-    if (isTransferDay(state.day) && state.story) {
-      const nextPosting = getPostingForDay(state.day);
-      const transferKey = `transfer_day_${state.day}`;
-      if (!state.story.flags[transferKey]) {
-        state.story.flags[transferKey] = true;
-        state.story.log.push({
-          day: state.day,
-          it: `TRASFERIMENTO UFFICIALE: assegnato a ${nextPosting.shortIt}!`,
-          en: `OFFICIAL TRANSFER: reassigned to ${nextPosting.shortEn}!`
-        });
-        const transferOrder = buildTransferOrder(state.day, state.story);
-        const acc = state.totalProcessed > 0
-          ? Math.round((state.totalCorrect / state.totalProcessed) * 100)
-          : 100;
-        const stats = t('summaryStats', {
-          days: state.day - 1,
-          processed: state.totalProcessed,
-          acc
-        });
-        ui.showEndingModal(
-          transferOrder,
-          state.day,
-          stats,
-          () => startDay(),
-          () => returnToMenu()
-        );
-        return;
+      // Official Regional/National Transfer Orders on Day 51, 76, 101, 126, 151... infinitely!
+      if (isTransferDay(state.day) && state.story) {
+        const nextPosting = getPostingForDay(state.day);
+        const transferKey = `transfer_day_${state.day}`;
+        if (!state.story.flags[transferKey]) {
+          state.story.flags[transferKey] = true;
+          state.story.log.push({
+            day: state.day,
+            it: `TRASFERIMENTO UFFICIALE: assegnato a ${nextPosting.shortIt}!`,
+            en: `OFFICIAL TRANSFER: reassigned to ${nextPosting.shortEn}!`
+          });
+          const transferOrder = buildTransferOrder(state.day, state.story);
+          const acc = state.totalProcessed > 0
+            ? Math.round((state.totalCorrect / state.totalProcessed) * 100)
+            : 100;
+          const stats = t('summaryStats', {
+            days: state.day - 1,
+            processed: state.totalProcessed,
+            acc
+          });
+          ui.showEndingModal(
+            transferOrder,
+            state.day,
+            stats,
+            () => startDay(),
+            () => returnToMenu()
+          );
+          return;
+        }
       }
-    }
 
-    startDay();
+      startDay();
+    };
+
+    if (shouldShowHomeScene(state, summary)) {
+      showHomeSceneModal(state, summary, expenses, proceedToNextMorning);
+    } else {
+      proceedToNextMorning();
+    }
   });
 }
 

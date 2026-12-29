@@ -460,10 +460,12 @@ export class CheckpointOverview {
       skin: '#f0c7a2',
       hat: '#1a2330',
       phase: 0,
-      speed: 0.54,
+      speed: 1.18,
       walking: true,
+      openedGate: false,
+      closedGate: false,
       waypoints: [
-        { x: 316, y: 76 },
+        { x: 312, y: 76 },
         { x: 269, y: 76 },
         { x: 269, y: 56 }
       ]
@@ -495,15 +497,30 @@ export class CheckpointOverview {
     });
 
     if (this.inspector) {
-      const wp = this.inspector.waypoints[0];
-      if (wp) {
-        const hit = this._moveTowards(this.inspector, wp.x, wp.y, this.inspector.speed);
-        this.inspector.walking = true;
-        if (hit) this.inspector.waypoints.shift();
+      // Open the sliding steel gate as Jan Novak approaches from the East, wait for it to retract, then close behind him!
+      if (!this.inspector.openedGate && this.inspector.x < 340) {
+        this.inspector.openedGate = true;
+        this.barrierTarget = 1;
+      }
+      const waitingForGate = this.inspector.x <= 313 && this.inspector.x > 292 && this.barrierAngle < 0.78;
+      if (waitingForGate) {
+        this.inspector.walking = false;
+      } else {
+        const wp = this.inspector.waypoints[0];
+        if (wp) {
+          const hit = this._moveTowards(this.inspector, wp.x, wp.y, this.inspector.speed);
+          this.inspector.walking = true;
+          if (hit) this.inspector.waypoints.shift();
+        }
+      }
+      if (!this.inspector.closedGate && this.inspector.x < 276) {
+        this.inspector.closedGate = true;
+        this.barrierTarget = 0;
       }
       if (!this.inspector.waypoints.length) {
         this.inspector = null;
         this.boothLit = true;
+        this.barrierTarget = 0;
         const cb = this.onInspectorArrived;
         this.onInspectorArrived = null;
         if (cb) cb();

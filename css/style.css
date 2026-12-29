@@ -3176,6 +3176,88 @@ body.inspect-mode .inspect-selected {
   overflow-y: auto;
 }
 
+/* ==================== EVENING AT HOME (NOVAK FAMILY CUTSCENE) ==================== */
+.modal-card.home-scene-card {
+  max-width: 680px;
+  background: linear-gradient(180deg, #1d1a16 0%, #141210 100%);
+  border: 3px solid #b58d46;
+  padding: 16px 18px;
+}
+.home-scene-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1.5px solid #4a3f2d;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+.home-scene-title {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1.1px;
+  color: #f5dfb0;
+}
+.home-scene-apt {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  color: #b5a689;
+  background: #29241d;
+  border: 1px solid #5c4e38;
+  padding: 2px 7px;
+}
+.home-scene-stage {
+  border: 2px solid #4a3f2d;
+  background: #141714;
+  overflow: hidden;
+  margin-bottom: 12px;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.65);
+}
+.home-scene-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.home-char {
+  transition: transform 0.18s ease, filter 0.18s ease;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+.home-char.speaking {
+  transform: translateY(-3px) scale(1.04);
+  filter: drop-shadow(0 0 6px rgba(245, 212, 130, 0.72));
+}
+.home-scene-log {
+  min-height: 118px;
+  max-height: 185px;
+  overflow-y: auto;
+  background: #111310;
+  border: 1.5px solid #3c3a30;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.home-dlg-row {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #e6e0d1;
+  animation: prologueFade 0.25s ease-out;
+}
+.home-dlg-who {
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  margin-right: 4px;
+}
+.home-scene-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
 .eod-title {
   margin: 0 0 14px 0;
   font-size: 20px;
