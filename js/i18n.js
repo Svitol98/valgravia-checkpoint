@@ -1020,6 +1020,12 @@ const STRINGS = {
     interrogateMilo_2: 'Beh sì, mio cugino ha i capelli diversi e gli occhiali... ma in famiglia ci confondono sempre! No?',
     interrogateMilo_3: 'E va bene, sono solo... ehm... spezie rare del Valkistan legate alla pancia! Se chiudi un occhio ti do 15 Koroni!',
     interrogateMilo_4: 'Giuro sul grande Valkistan, amico! Stavolta è tutto autentico al cento per cento!',
+    btnNotesPin: 'APPUNTI',
+    notesPinSavedToast: '📌 Biglietto conservato in APPUNTI fino all\'evento!',
+    notesDueToday: '🔴 OGGI! (G. {day})',
+    notesDueTomorrow: '⏳ DOMANI (G. {day})',
+    notesDueInDays: '⏳ TRA {rem} GIORNI (G. {day})',
+    notesDismissTitle: 'Archivia biglietto',
     evtExtortReportBad: 'Le pattuglie sono arrivate tardi: serratura di casa forzata, riparazione (-15 Kr).',
     evtExtortPaid: 'Hai pagato 20 Kr: i ricattatori spariscono e la tua famiglia dorme tranquilla.',
     evtExtortBluff: 'Era solo un bluff! Nessuno si è fatto vivo.',
@@ -2047,7 +2053,13 @@ const STRINGS = {
     interrogateMilo_1: 'Oh man, left the permit on my kitchen table! Come on friend, let me through on good faith!',
     interrogateMilo_2: 'Okay sure, my cousin has different hair and glasses... but everyone in the family mixes us up! No?',
     interrogateMilo_3: 'Alright, alright, it\'s just... uh... rare Valkistan spices taped to my belly! Look away for 15 Koroni?',
-    interrogateMilo_4: 'I swear on Great Valkistan, friend! Everything is one hundred percent legit this time!'
+    interrogateMilo_4: 'I swear on Great Valkistan, friend! Everything is one hundred percent legit this time!',
+    btnNotesPin: 'NOTES',
+    notesPinSavedToast: '📌 Secret note pinned in NOTES until the event occurs!',
+    notesDueToday: '🔴 TODAY! (Day {day})',
+    notesDueTomorrow: '⏳ TOMORROW (Day {day})',
+    notesDueInDays: '⏳ IN {rem} DAYS (Day {day})',
+    notesDismissTitle: 'Dismiss note'
   }
 };
 

@@ -145,6 +145,15 @@ function pickRandom(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+function dismissActiveNote(noteId) {
+  if (!state?.story?.activeNotes) return;
+  state.story.activeNotes = state.story.activeNotes.filter((n) => n.noteId !== noteId);
+  ui.renderNotesPinBar(state, dismissActiveNote);
+  if (state.mode === 'campaign') {
+    saveCampaign({ ...state, rules: null, currentTraveler: null });
+  }
+}
+
 function checkAndUnlockMedals(extraEvent = null) {
   if (!state) return;
   const candidateIds = evaluateMedals(state, loadRecords(), extraEvent);
@@ -305,6 +314,7 @@ function migrateCampaignState(s) {
   };
   if (!s.story) s.story = createInitialStoryState();
   if (!s.story.flags) s.story.flags = {};
+  if (!Array.isArray(s.story.activeNotes)) s.story.activeNotes = [];
 
   // Backfill keepsakes already earned in earlier days (preserves existing saves!)
   const flagToKeepsake = [
@@ -665,13 +675,21 @@ function startDay() {
   renderTutorialBanner();
   if (state.mode === 'campaign') {
     if (!state.story) state.story = createInitialStoryState();
+    if (!Array.isArray(state.story.activeNotes)) state.story.activeNotes = [];
     state.story.spawnedToday = {};
+    // Automatically archive expired secret notes whose target day has already passed
+    state.story.activeNotes = state.story.activeNotes.filter((n) => (n.targetDay || 0) >= state.day);
+    // Auto-open the pinned notes bar on mornings when a saved reminder occurs TODAY!
+    if (state.story.activeNotes.some((n) => n.targetDay === state.day)) {
+      ui.notesPinOpen = true;
+    }
   }
 
   desk.clearDesk();
   desk.clearCitation();
   overview.resetToIdle();
   ui.renderRulebook(state.rules, state.story);
+  ui.renderNotesPinBar(state, dismissActiveNote);
   const activePosting = getPostingForDay(state.day);
   ui.applyPosting(activePosting);
   overview.setPosting(activePosting);
@@ -814,6 +832,36 @@ function callNextTraveler() {
       greetDur = ui.addDialogue(spk, greeting, traveler.voicePitch);
     }
     desk.renderDocuments(traveler);
+    // Automatically pin any secret note delivered at the booth until its target day / traveler occurs!
+    if (state.mode === 'campaign' && state.story && Array.isArray(traveler.documents)) {
+      const notes = traveler.documents.filter((d) => d.type === 'secret_note');
+      if (notes.length > 0) {
+        if (!Array.isArray(state.story.activeNotes)) state.story.activeNotes = [];
+        let added = false;
+        notes.forEach((n) => {
+          const nid = n.noteId || `note_${traveler.storyId || state.day}`;
+          const tDay = n.targetDay ?? state.day;
+          if (tDay >= state.day && !state.story.activeNotes.some((x) => x.noteId === nid)) {
+            state.story.activeNotes.push({
+              noteId: nid,
+              receivedDay: state.day,
+              targetDay: tDay,
+              targetStoryId: n.targetStoryId || null,
+              titleIt: n.titleIt,
+              titleEn: n.titleEn,
+              bodyIt: n.bodyIt,
+              bodyEn: n.bodyEn
+            });
+            added = true;
+          }
+        });
+        if (added) {
+          ui.notesPinOpen = true;
+          ui.renderNotesPinBar(state, dismissActiveNote);
+          ui.showFloatingFeedback(t('notesPinSavedToast'), 'info');
+        }
+      }
+    }
     if (traveler.storySecondLine) {
       const second = traveler.storySecondLine[getLang()] || traveler.storySecondLine.it;
       setTimeout(() => {
@@ -1294,6 +1342,14 @@ function resolveTraveler(decision) {
     }
     if (storyRes.giftedKeepsake) {
       grantKeepsake(storyRes.giftedKeepsake);
+    }
+    // Automatically clear any pinned secret note whose referenced story character was just resolved!
+    if (Array.isArray(state.story.activeNotes) && state.story.activeNotes.length > 0) {
+      const before = state.story.activeNotes.length;
+      state.story.activeNotes = state.story.activeNotes.filter((n) => n.targetStoryId !== tr.storyId);
+      if (state.story.activeNotes.length !== before) {
+        ui.renderNotesPinBar(state, dismissActiveNote);
+      }
     }
     ui.renderRulebook(state.rules, state.story);
   }
@@ -1833,6 +1889,10 @@ function bindEvents() {
   document.getElementById('btn-wanted-pin')?.addEventListener('click', () => {
     audio.buttonClick();
     ui.toggleWantedPin(undefined, state?.rules);
+  });
+  document.getElementById('btn-notes-pin')?.addEventListener('click', () => {
+    audio.paperRustle();
+    ui.toggleNotesPin(undefined, state, dismissActiveNote);
   });
   document.getElementById('btn-rb-close').addEventListener('click', () => ui.toggleRulebook(false));
   document.getElementById('btn-stamps').addEventListener('click', () => desk.toggleStampRack());

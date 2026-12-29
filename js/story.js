@@ -1000,6 +1000,9 @@ function buildStoryTraveler(cfg, rules) {
   if (cfg.secretNote) {
     documents.push({
       type: 'secret_note',
+      noteId: cfg.secretNote.noteId || `note_${cfg.storyId || rules.day}`,
+      targetDay: cfg.secretNote.targetDay ?? rules.day,
+      targetStoryId: cfg.secretNote.targetStoryId || cfg.storyId || null,
       titleIt: cfg.secretNote.titleIt,
       titleEn: cfg.secretNote.titleEn,
       bodyIt: cfg.secretNote.bodyIt,
@@ -1298,6 +1301,7 @@ export function maybeCreateStoryTraveler(day, processedInShift, rules, story) {
         en: '(Whispers) Keep your voice down. Read the note tucked under my passport. Elena Solis crosses today with proof the world must see.'
       },
       secretNote: {
+        noteId: 'note_elena3', targetDay: 3, targetStoryId: 'elena_day3',
         titleIt: 'NOTA SEGRETA — LE LANTERNE 🏮', titleEn: 'SECRET DISPATCH — THE LANTERNS 🏮',
         bodyIt: 'Ispettore, questo muro soffoca Valgravia. Oggi arriverà ELENA SOLIS con un permesso alterato. Lasciala passare se vuoi aiutarci: questo inverno deciderà il destino della nostra terra, e ogni tua scelta lascerà un segno.',
         bodyEn: 'Inspector, this wall strangles Valgravia. Today ELENA SOLIS arrives on an altered permit. Let her pass to aid us: this winter will decide our homeland\'s fate, and every choice you make leaves its mark.'
@@ -1441,9 +1445,10 @@ export function maybeCreateStoryTraveler(day, processedInShift, rules, story) {
         en: 'The blackout was our doing. In two days Tunnel 47 opens: physicist Zeman is wanted, yet he holds terrible regime secrets.'
       },
       secretNote: {
+        noteId: 'note_zeman20', targetDay: 20, targetStoryId: 'zeman_day20',
         titleIt: 'DISPACCIO LANTERNE — GIORNO 20 🏮', titleEn: 'LANTERN DISPATCH — DAY 20 🏮',
-        bodyIt: 'Il Giorno 20 il Dr. Aleksandr Zeman passerà allo Sportello 4. È nella lista RICERCATI. Decidi se salvarlo o consegnarlo a Vekler.',
-        bodyEn: 'On Day 20 Dr. Aleksandr Zeman reaches Booth 4. He is on the WANTED list. Decide whether to save him or hand him to Vekler.'
+        bodyIt: 'Tra 2 giorni (Giorno 20) il Dr. Aleksandr Zeman passerà allo Sportello 4. È nella lista RICERCATI. Decidi se salvarlo o consegnarlo a Vekler.',
+        bodyEn: 'In 2 days (Day 20) Dr. Aleksandr Zeman reaches Booth 4. He is on the WANTED list. Decide whether to save him or hand him to Vekler.'
       }
     }, rules);
   }
@@ -1639,9 +1644,10 @@ export function maybeCreateStoryTraveler(day, processedInShift, rules, story) {
         en: 'Tomorrow all of Krasnograd marches to the gate. My seal belongs to the Lanterns, not the Ministry. Let me through and tomorrow we bring the wall down together!'
       },
       secretNote: {
+        noteId: 'note_day50', targetDay: 50, targetStoryId: 'crowd_day50',
         titleIt: 'APPELLO DELLE LANTERNE 🏮', titleEn: 'CALL OF THE LANTERNS 🏮',
-        bodyIt: 'Questo inverno ci ha messi alla prova allo Sportello 4. Domani il popolo arriverà alla sbarra: scegli da che parte della storia vuoi stare.',
-        bodyEn: 'This winter tested all of us at Booth 4. Tomorrow the people reach the barrier—choose which side of history you stand on.'
+        bodyIt: 'Questo inverno ci ha messi alla prova allo Sportello 4. Domani (Giorno 50) il popolo arriverà alla sbarra: scegli da che parte della storia vuoi stare.',
+        bodyEn: 'This winter tested all of us at Booth 4. Tomorrow (Day 50) the people reach the barrier—choose which side of history you stand on.'
       },
       discrepancies: [{ type: 'forged_seal', reasonKey: 'disc_forged_seal', expectedAction: 'DETAIN_OR_DENY' }]
     }, rules);
@@ -1739,6 +1745,7 @@ export function maybeCreateStoryTraveler(day, processedInShift, rules, story) {
         en: 'Below deck I carry thirty families fleeing labor camps. My port manifest carries an altered seal... look away tonight, inspector!'
       },
       secretNote: {
+        noteId: 'note_dario94', targetDay: 94, targetStoryId: 'lantern_capt_day94',
         titleIt: 'ROTTA MARITTIMA — LE LANTERNE 🏮', titleEn: 'MARITIME ROUTE — THE LANTERNS 🏮',
         bodyIt: 'Anche qui al nord ci ricordiamo di te, ispettore. Fai salpare il Capitano Dario prima dell\'alba e trenta vite saranno salve.',
         bodyEn: 'Even up north we remember you, inspector. Let Captain Dario sail before dawn and thirty lives will be saved.'

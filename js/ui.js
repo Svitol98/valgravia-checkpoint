@@ -223,6 +223,7 @@ export class UIController {
     this.shutterOpen = false;
     this.shutterLocked = false;
     this.wantedPinOpen = false;
+    this.notesPinOpen = false;
   }
 
   setShutterLocked(locked) {
@@ -1142,6 +1143,74 @@ export class UIController {
         meta: { wantedId: w.id }
       });
       cardsWrap.appendChild(chip);
+    });
+  }
+
+  toggleNotesPin(force, state = null, onDismiss = null) {
+    this.notesPinOpen = force !== undefined ? !!force : !this.notesPinOpen;
+    if (state) this.renderNotesPinBar(state, onDismiss);
+    else {
+      const btn = document.getElementById('btn-notes-pin');
+      const bar = document.getElementById('notes-pin-bar');
+      if (btn) btn.classList.toggle('active', this.notesPinOpen);
+      if (bar) bar.style.display = this.notesPinOpen ? 'flex' : 'none';
+    }
+  }
+
+  renderNotesPinBar(state, onDismiss = null) {
+    const btn = document.getElementById('btn-notes-pin');
+    const badge = document.getElementById('notes-pin-badge');
+    const bar = document.getElementById('notes-pin-bar');
+    if (!btn || !bar) return;
+
+    const notes = state?.story?.activeNotes || [];
+    const curDay = state?.day || 1;
+    if (notes.length === 0) {
+      btn.style.display = 'none';
+      bar.style.display = 'none';
+      this.notesPinOpen = false;
+      btn.classList.remove('active', 'due-today');
+      return;
+    }
+
+    const anyDueToday = notes.some((n) => n.targetDay === curDay);
+    btn.style.display = 'inline-flex';
+    if (badge) badge.textContent = String(notes.length);
+    btn.classList.toggle('due-today', anyDueToday);
+    btn.classList.toggle('active', this.notesPinOpen);
+
+    if (!this.notesPinOpen) {
+      bar.style.display = 'none';
+      return;
+    }
+
+    const lang = getLang();
+    bar.style.display = 'flex';
+    bar.innerHTML = notes.map((n) => {
+      const rem = (n.targetDay || curDay) - curDay;
+      const dueBadge = rem <= 0
+        ? t('notesDueToday', { day: n.targetDay || curDay })
+        : rem === 1
+          ? t('notesDueTomorrow', { day: n.targetDay })
+          : t('notesDueInDays', { rem, day: n.targetDay });
+      const dueCls = rem <= 0 ? 'due-now' : 'due-soon';
+      return `
+        <div class="note-pin-card ${dueCls}">
+          <div class="note-pin-head">
+            <span class="note-pin-title">${lang === 'it' ? n.titleIt : n.titleEn}</span>
+            <span class="note-pin-due ${dueCls}">${dueBadge}</span>
+            <button class="note-pin-close" type="button" data-note-id="${n.noteId}" title="${t('notesDismissTitle')}">×</button>
+          </div>
+          <div class="note-pin-body">${lang === 'it' ? n.bodyIt : n.bodyEn}</div>
+        </div>
+      `;
+    }).join('');
+
+    bar.querySelectorAll('.note-pin-close').forEach((closeBtn) => {
+      closeBtn.addEventListener('click', () => {
+        audio.paperRustle();
+        if (onDismiss) onDismiss(closeBtn.dataset.noteId);
+      });
     });
   }
 

@@ -963,7 +963,7 @@ export class DeskController {
         <div class="idcard-page idcard-page-right">
           <div class="idcard-title-strip">
             <div class="idcard-title-main">${t('idCardPersonal')}</div>
-            <div class="idcard-district-val">${doc.district}</div>
+            <div class="idcard-district-val">${t('lblDistrict')}: ${doc.district}</div>
           </div>
           <div class="idcard-fields">
             <div class="idcard-field">
