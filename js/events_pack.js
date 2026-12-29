@@ -244,6 +244,7 @@ export function resolveExtraEvent(type, actionId, ctx) {
 
   switch (type) {
     case 'car_ram':
+      ctx.recordIncident?.('car_ram', actionId);
       audio.blastThud();
       shakeBooth();
       overview.triggerExplosion(288, 76);
@@ -361,6 +362,7 @@ export function resolveExtraEvent(type, actionId, ctx) {
       return true;
 
     case 'poison_gas':
+      ctx.recordIncident?.('poison_gas', actionId);
       if (actionId === 'close_shutter') {
         if (ui.shutterOpen) ui.setShutterOpen(false, true);
         audio.coinChime();
@@ -450,6 +452,7 @@ export function resolveExtraEvent(type, actionId, ctx) {
       return true;
 
     case 'tunnel_collapse':
+      ctx.recordIncident?.('tunnel_collapse', actionId);
       audio.blastThud();
       shakeBooth();
       overview.triggerExplosion(230, 118);
@@ -480,6 +483,7 @@ export function resolveExtraEvent(type, actionId, ctx) {
       return true;
 
     case 'sniper_scare':
+      ctx.recordIncident?.('sniper_scare', actionId);
       if (actionId === 'close_shutter') {
         if (ui.shutterOpen) ui.setShutterOpen(false, true);
         audio.coinChime();
@@ -533,4 +537,203 @@ export function resolveExtraEvent(type, actionId, ctx) {
     default:
       return false;
   }
+}
+
+// ==================== MORNING NEWSPAPER ATTACK CLIPPING ====================
+// Builds a dedicated press clipping box for the morning newspaper after an attack/incident,
+// keeping all regular daily headlines and articles completely intact.
+export function buildAttackClipping(incident, lang = 'it') {
+  if (!incident || !incident.type) return null;
+  const it = lang === 'it';
+  const day = incident.day || 1;
+  const posting = it
+    ? (incident.postingIt || 'Posto di Blocco #4')
+    : (incident.postingEn || 'Checkpoint #4');
+  const out = incident.outcome || 'timeout';
+
+  const badge = it ? '✂ RITAGLIO DI CRONACA • ATTENTATO AL CONFINE' : '✂ PRESS CLIPPING • BORDER ATTACK REPORT';
+  const meta = it ? `GIORNO ${day} • ${posting.toUpperCase()}` : `DAY ${day} • ${posting.toUpperCase()}`;
+
+  const table = {
+    terror_attack: {
+      close_shutter: {
+        headline: it
+          ? 'ATTENTATO ALLO SPORTELLO #4: LA SERRANDA BLINDATA SALVA L\'ISPETTORE'
+          : 'BOMBING AT BOOTH #4: ARMORED SHUTTER SAVES INSPECTOR',
+        body: it
+          ? `Un ordigno ad alto potenziale è esploso ieri davanti a ${posting}, costringendo alla chiusura immediata del valico per l'intera giornata. Grazie alla prontezza dell'ispettore nel sigillare la serranda d'acciaio non si registrano vittime in cabina; i genieri del Ministero hanno lavorato tutta la notte per riaprire il passaggio.`
+          : `A high-explosive device detonated yesterday outside ${posting}, forcing an immediate full-day shutdown of the crossing. Thanks to the inspector's quick reflexes sealing the steel shutter, no casualties occurred inside the booth; Ministry engineers worked overnight to reopen the lane.`
+      },
+      guards: {
+        headline: it
+          ? 'ATTENTATO AL VARCO: UNA GUARDIA CADE PER FERMARE L\'ATTENTATORE'
+          : 'CHECKPOINT BOMBING: SECURITY GUARD FALLS STOPPING ATTACKER',
+        body: it
+          ? `Lutto tra le forze di sicurezza dopo l'attentato di ieri a ${posting}. Un agente si è lanciato contro l'esplosivo per proteggere la cabina #4, perdendo la vita sul posto. Lo sportello è rimasto chiuso fino all'alba; il Ministero ha proclamato onori militari e controlli rafforzati.`
+          : `Mourning grips State Security after yesterday's attack at ${posting}. An officer threw himself at the attacker to shield Booth #4 and died on the scene. The checkpoint remained sealed until dawn; the Ministry announced military honors and tightened security.`
+      },
+      default: {
+        headline: it
+          ? 'ESPLOSIONE DEVASTANTE AL CONFINE: SPORTELLO #4 DANNEGGIATO E CHIUSO'
+          : 'DEVASTATING BLAST AT BORDER: BOOTH #4 DAMAGED AND CLOSED',
+        body: it
+          ? `Una violenta deflagrazione ha colpito ieri ${posting}, ferendo una guardia di servizio e danneggiando la struttura dello Sportello #4. Il traffico di frontiera è stato sospeso d'urgenza fino a questa mattina. Le autorità attribuiscono l'attacco a cellule estremiste oltreconfine.`
+          : `A violent blast struck ${posting} yesterday, wounding a duty guard and damaging Booth #4. Border traffic was suspended under emergency lockdown until this morning. Authorities blame extremist cells operating across the frontier.`
+      }
+    },
+    attack: {
+      close_shutter: {
+        headline: it
+          ? 'LANCIO DI GRANATA CONTRO LO SPORTELLO #4: NESSUNA VITTIMA'
+          : 'GRENADE HURLED AT BOOTH #4: NO CASUALTIES REPORTED',
+        body: it
+          ? `Un ignoto ha scagliato un ordigno verso la cabina di controllo di ${posting} durante il turno di ieri. La chiusura fulminea della serranda blindata ha respinto le schegge, permettendo alle guardie di mettere in sicurezza il piazzale senza interrompere il servizio.`
+          : `An unknown assailant hurled an explosive toward the inspection booth at ${posting} during yesterday's shift. A split-second shutter drop deflected the shrapnel, allowing guards to secure the courtyard without halting operations.`
+      },
+      default: {
+        headline: it
+          ? 'ORDIGNO ESPLODE ALLA CABINA #4: PAURA TRA I VIAGGIATORI'
+          : 'EXPLOSIVE STRIKES BOOTH #4: PANIC AMONG QUEUE TRAVELERS',
+        body: it
+          ? `Un attacco con granata ha seminato il panico ieri a ${posting}, scheggiando il vetro blindato dello Sportello #4. L'ispettore ha riportato lievi escoriazioni ma ha ripreso servizio oggi tra imponenti misure di sicurezza.`
+          : `A grenade attack sparked panic yesterday at ${posting}, cracking the armored glass of Booth #4. The inspector sustained minor scrapes and returned to duty this morning under heavy guard.`
+      }
+    },
+    guard_ambush: {
+      medic: {
+        headline: it
+          ? 'IMBOSCATA ARMATA AL VALICO: GUARDIA FERITA SALVATA IN EXTREMIS'
+          : 'ARMED AMBUSH AT BORDER: WOUNDED GUARD SAVED IN TIME',
+        body: it
+          ? `Colpi d'arma da fuoco hanno squarciato il silenzio ieri a ${posting}, colpendo una guardia di pattuglia. Il tempestivo intervento dei soccorsi chiamati dallo Sportello #4 ha permesso di stabilizzare l'agente, ora ricoverato fuori pericolo.`
+          : `Gunfire shattered the silence yesterday at ${posting}, striking a patrolling officer. Rapid medical dispatch called from Booth #4 stabilized the guard, who is now recovering in stable condition.`
+      },
+      lockdown: {
+        headline: it
+          ? 'AGGUATO MORTALE ALLA SICUREZZA: VALICO SIGILLATO PER LUTTO'
+          : 'DEADLY AMBUSH ON SECURITY: CROSSING SEALED AFTER FATALITY',
+        body: it
+          ? `Un'imboscata improvvisa ha strappato ieri la vita a un agente di guardia presso ${posting}. Lo sportello è stato sigillato per emergenza fino a stamane, mentre reparti speciali setacciano i quartieri limitrofi.`
+          : `A sudden ambush claimed the life of a border guard yesterday at ${posting}. The booth was locked down until this morning while special units sweep surrounding districts.`
+      },
+      default: {
+        headline: it
+          ? 'SPARI CONTRO LE GUARDIE AL CONFINE: CAOS NEL PIAZZALE'
+          : 'GUNFIRE TARGETS BORDER GUARDS: CHAOS IN COURTYARD',
+        body: it
+          ? `Momenti di terrore ieri a ${posting} quando ignoti hanno aperto il fuoco contro la pattuglia di confine. L'attacco ha causato feriti e pesanti ritardi nelle operazioni doganali; da oggi raddoppia la scorta armata.`
+          : `Moments of terror unfolded yesterday at ${posting} when gunmen opened fire on the border patrol. The attack caused injuries and severe delays; armed escorts have been doubled starting today.`
+      }
+    },
+    citizen_revolt: {
+      close_day: {
+        headline: it
+          ? 'RIVOLTA AL CONFINE: LA FOLLA COSTRINGE ALLA CHIUSURA LO SPORTELLO'
+          : 'BORDER UPRISING: CROWD FORCES EARLY CHECKPOINT SHUTDOWN',
+        body: it
+          ? `Centinaia di cittadini esasperati hanno preso d'assalto le transenne di ${posting}, costringendo la direzione a sospendere il turno e chiudere la sbarra fino a questa mattina. Il Ministero parla di "agitatori stranieri".`
+          : `Hundreds of furious citizens surged against the railings at ${posting}, forcing management to suspend the shift and close the gate until this morning. The Ministry blames "foreign agitators."`
+      },
+      force: {
+        headline: it
+          ? 'TUMULTI ALLA BARRIERA: LA SICUREZZA DISPERDE I RIVOLTOSI'
+          : 'CLASHES AT THE BARRIER: SECURITY DISPERSES RIOTERS',
+        body: it
+          ? `Scontri accesi sono esplosi ieri nella coda di ${posting}. Su richiesta dello Sportello #4, le guardie hanno disperso i manifestanti ristabilendo l'ordine con la forza; diversi fermi sono stati convalidati nella notte.`
+          : `Fierce clashes erupted yesterday in the queue at ${posting}. Called in from Booth #4, security squads dispersed the crowd by force; several arrests were confirmed overnight.`
+      },
+      default: {
+        headline: it
+          ? 'TENSIONE ALLE STELLE IN FILA: SFIORATA LA RIVOLTA AL VALICO'
+          : 'SKY-HIGH TENSION IN QUEUE: BORDER RIOT NARROWLY AVERTED',
+        body: it
+          ? `Una protesta spontanea ha bloccato per diversi minuti il cortile di ${posting}. L'intervento al megafono dallo Sportello #4 ha evitato il peggio, ma l'aria al confine resta incandescente.`
+          : `A spontaneous protest halted the courtyard at ${posting} for several tense minutes. Megaphone appeals from Booth #4 prevented bloodshed, though the border atmosphere remains volatile.`
+      }
+    },
+    car_ram: {
+      spikes: {
+        headline: it
+          ? 'ATTENTATO CON CAMION-ARIETE SVENTATO DAI CHIODI STRADALI'
+          : 'TRUCK-RAMMING ATTACK FOILED BY ROAD SPIKES',
+        body: it
+          ? `Un autocarro rubato lanciato a tutta velocità contro la sbarra di ${posting} è stato fermato ieri a un metro dal varco grazie ai chiodi stradali attivati dallo Sportello #4. L'autista è stato tratto in arresto.`
+          : `A stolen truck barreling toward the barrier at ${posting} was halted inches from the gate yesterday by road spikes triggered from Booth #4. The driver is now in custody.`
+      },
+      default: {
+        headline: it
+          ? 'CAMION SFONDA LA SBARRA DEL CONFINE: VARCO CHIUSO PER RIPARAZIONI'
+          : 'TRUCK SMASHES BORDER BARRIER: CROSSING CLOSED FOR REPAIRS',
+        body: it
+          ? `Un violento sfondamento con autocarro ha divelto ieri la sbarra di ${posting}, costringendo alla chiusura immediata del turno. Gli operai hanno ripristinato il meccanismo nella notte tra rigorose misure di controllo.`
+          : `A violent truck ramming tore through the barrier at ${posting} yesterday, forcing an immediate shift shutdown. Crews restored the gate mechanism overnight under tight guard.`
+      }
+    },
+    poison_gas: {
+      close_shutter: {
+        headline: it
+          ? 'ATTACCO CON GAS LACRIMOGENO AL VALICO: CABINA SIGILLATA IN TEMPO'
+          : 'TEAR-GAS ATTACK AT CROSSING: BOOTH SEALED IN TIME',
+        body: it
+          ? `Una densa nube di gas irritante proveniente dagli scontri oltre il muro ha investito ieri ${posting}. L'ispettore ha sigillato la serranda evitando intossicazioni; la coda ha subito brevi rallentamenti.`
+          : `A dense cloud of irritant gas from clashes beyond the wall swept across ${posting} yesterday. The inspector sealed the shutter to avoid exposure; the queue faced brief delays.`
+      },
+      default: {
+        headline: it
+          ? 'NUBE TOSSICA INVADE IL CORTILE DEL CONFINE: DISAGI E SOCCORSI'
+          : 'GAS CLOUD FLOODS BORDER COURTYARD: MEDICS DISPATCHED',
+        body: it
+          ? `Gas lacrimogeni lanciati oltre il muro hanno avvolto ieri il piazzale di ${posting}, causando malori tra i viaggiatori e il personale di cabina. Le autorità indagano sull'origine del lancio.`
+          : `Tear gas lobbed over the wall engulfed the courtyard of ${posting} yesterday, causing breathing distress among travelers and booth staff. Authorities are investigating the source.`
+      }
+    },
+    sniper_scare: {
+      close_shutter: {
+        headline: it
+          ? 'CECCHINO SUI TETTI DEL CONFINE NEUTRALIZZATO DALLE PATTUGLIE'
+          : 'ROOFTOP SNIPER AT BORDER NEUTRALIZED BY PATROLS',
+        body: it
+          ? `Attimi di gelo ieri a ${posting} quando un tiratore appostato oltre il confine ha preso di mira lo Sportello #4. L'abbassamento immediato della serranda ha salvato l'ispettore mentre le pattuglie neutralizzavano la minaccia.`
+          : `Chilling moments struck ${posting} yesterday as a rooftop gunman across the frontier targeted Booth #4. Dropping the steel shutter saved the inspector while patrols neutralized the threat.`
+      },
+      default: {
+        headline: it
+          ? 'COLPO DI CECCHINO SCHEGGIA IL VETRO BLINDATO DELLO SPORTELLO #4'
+          : 'SNIPER ROUND CRACKS ARMORED GLASS AT BOOTH #4',
+        body: it
+          ? `Un proiettile sparato dai tetti opposti ha centrato ieri il vetro blindato di ${posting}, sfiorando l'ispettore di turno. Il vetro è stato sostituito nella notte e i tetti sono ora presidiati dall'esercito.`
+          : `A rifle round fired from opposite rooftops struck the armored glass at ${posting} yesterday, narrowly missing the duty inspector. The pane was replaced overnight and rooftops are now under military watch.`
+      }
+    },
+    tunnel_collapse: {
+      evacuate: {
+        headline: it
+          ? 'CROLLA TUNNEL CLANDESTINO SOTTO IL MURO: EVACUATO IL PIAZZALE'
+          : 'SECRET TUNNEL COLLAPSES UNDER WALL: COURTYARD EVACUATED',
+        body: it
+          ? `Un boato sotterraneo ha aperto profonde crepe ieri nell'asfalto di ${posting}, rivelando un tunnel di contrabbando crollato sotto il confine. Il turno è stato chiuso in anticipo per consentire la messa in sicurezza.`
+          : `An underground rumble opened deep cracks in the tarmac at ${posting} yesterday, exposing a collapsed smuggling tunnel beneath the wall. The shift closed early for structural stabilization.`
+      },
+      default: {
+        headline: it
+          ? 'SCOSSA E CREPE AL CONFINE: SCOPERTO TUNNEL SOTTERRANEO CROLLATO'
+          : 'TREMOR CRACKS COURTYARD: COLLAPSED UNDERGROUND TUNNEL FOUND',
+        body: it
+          ? `Il cedimento di un cunicolo clandestino ha fatto tremare ieri il cortile di ${posting}. Nonostante le crepe, i genieri hanno puntellato la carreggiata permettendo la prosecuzione dei controlli.`
+          : `The collapse of a clandestine tunnel shook the courtyard of ${posting} yesterday. Despite cracks in the concrete, engineers braced the lane so inspections could continue.`
+      }
+    }
+  };
+
+  const entry = table[incident.type];
+  if (!entry) return null;
+  const variant = entry[out] || entry.default;
+  if (!variant) return null;
+
+  return {
+    badge,
+    meta,
+    headline: variant.headline,
+    body: variant.body
+  };
 }

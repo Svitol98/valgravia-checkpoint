@@ -13,6 +13,7 @@ import {
   getFamilyEveningNote
 } from './story.js';
 import { exportFullSaveCode, exportFullSavePayload, importFullSaveCode } from './storage.js';
+import { buildAttackClipping } from './events_pack.js';
 
 // Physical wall mounting coordinates inside #booth-wall-backdrop (clearly visible around & behind citizens!)
 const WALL_SLOTS = {
@@ -2104,6 +2105,21 @@ export class UIController {
       ? `<div class="news-brief-savings">${t('newsBriefSavings', { credits: state.credits })}</div>`
       : '';
 
+    const prevIncident = state?.story?.lastIncident;
+    const attackClip = (prevIncident && prevIncident.day === (paper.day - 1))
+      ? buildAttackClipping(prevIncident, getLang())
+      : null;
+    const attackClipHtml = attackClip ? `
+      <article class="news-attack-clipping">
+        <div class="clipping-head">
+          <span class="clipping-badge">${attackClip.badge}</span>
+          <span class="clipping-meta">${attackClip.meta}</span>
+        </div>
+        <div class="clipping-headline">${attackClip.headline}</div>
+        <p class="clipping-body">${attackClip.body}</p>
+      </article>
+    ` : '';
+
     body.innerHTML = `
       <div class="day-transition-banner">
         <div class="day-transition-top">${t('newsDayAdvance')} • ${paper.postingName || ''}</div>
@@ -2145,6 +2161,8 @@ export class UIController {
             ${savingsHtml}
           </aside>
         </div>
+
+        ${attackClipHtml}
 
         <div class="news-actions">
           <button id="btn-open-booth" class="btn-primary news-start-btn" type="button">${t('btnOpenBoothDay', { day: paper.day })}</button>

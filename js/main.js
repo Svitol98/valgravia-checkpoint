@@ -676,6 +676,19 @@ function resolveActiveEvent(actionId) {
     else if (isFine) state.dayFines += Math.abs(delta);
   };
 
+  const recordBorderIncident = (incType, outcome) => {
+    if (state.mode !== 'campaign') return;
+    if (!state.story) state.story = createInitialStoryState();
+    const posting = getPostingForDay(state.day);
+    state.story.lastIncident = {
+      day: state.day,
+      type: incType,
+      outcome,
+      postingIt: posting.shortIt,
+      postingEn: posting.shortEn
+    };
+  };
+
   if (ev.isExtra) {
     resolveExtraEvent(ev.type, actionId, {
       state,
@@ -687,7 +700,8 @@ function resolveActiveEvent(actionId) {
       ui,
       shakeBooth,
       triggerEmergencyDayShutdown,
-      checkAndUnlockMedals
+      checkAndUnlockMedals,
+      recordIncident: recordBorderIncident
     });
     ui.renderHUD(state);
     if (state.rules) ui.renderRulebook(state.rules, state.story);
@@ -695,6 +709,7 @@ function resolveActiveEvent(actionId) {
   }
 
   if (ev.type === 'terror_attack') {
+    recordBorderIncident('terror_attack', actionId);
     audio.blastThud();
     shakeBooth();
     overview.triggerExplosion(278, 76);
@@ -717,6 +732,7 @@ function resolveActiveEvent(actionId) {
       return;
     }
   } else if (ev.type === 'guard_ambush') {
+    recordBorderIncident('guard_ambush', actionId);
     if (actionId === 'medic') {
       audio.sirenDetain();
       if (state.mode === 'campaign') state.timeLeft = Math.max(5, state.timeLeft - 10);
@@ -733,6 +749,7 @@ function resolveActiveEvent(actionId) {
       ui.showFloatingFeedback('-15 Kr', 'bad');
     }
   } else if (ev.type === 'citizen_revolt') {
+    recordBorderIncident('citizen_revolt', actionId);
     if (actionId === 'talk') {
       audio.megaphoneNext();
       if (state.mode === 'campaign') state.timeLeft = Math.max(5, state.timeLeft - 10);
@@ -753,6 +770,7 @@ function resolveActiveEvent(actionId) {
       desk.showBanner(t('evtRiotTimeout'), 'warn');
     }
   } else if (ev.type === 'attack') {
+    recordBorderIncident('attack', actionId);
     audio.blastThud();
     shakeBooth();
     overview.triggerExplosion(274, 72);
