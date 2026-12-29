@@ -1043,6 +1043,33 @@ const STRINGS = {
     mapStatusVax: 'VACCINO {vax}',
     mapStatusOpen: 'CONFINE APERTO',
     mapStatusFake: 'NON RICONOSCIUTA',
+
+    // v67 Dramatic Random Border Events (Terrorist Attack, Fallen Security, Citizen Revolt)
+    evtShutdownBanner: '⚠ SPORTELLO CHIUSO PER EMERGENZA — FINE TURNO IMMEDIATA',
+    evtTerrorTitle: 'ATTENTATO TERRORISTICO AL VARCO!',
+    evtTerrorDesc: 'Un attentatore con esplosivo sta correndo verso lo Sportello #4! Abbassa la serranda o manda le guardie!',
+    evtTerrorBtnShutter: '🛡 ABBASSA SERRANDA (+25 Kr • CHIUDE GIORNATA)',
+    evtTerrorBtnGuards: '🚨 MANDA LE GUARDIE (+15 Kr)',
+    evtTerrorSavedShutdown: 'ESPLOSIONE SULLA SERRANDA! Ti sei salvato (+25 Kr), ma il Ministero chiude lo Sportello per il resto della giornata!',
+    evtTerrorGuardDiedShutdown: 'ESPLOSIONE AL VARCO! Una guardia di sicurezza è caduta fermando l\'attentatore (+15 Kr). Sportello chiuso per lutto!',
+    evtTerrorHitShutdown: 'ATTENTATO RIUSCITO! Vetro distrutto e guardia ferita (-25 Kr). Sportello chiuso d\'emergenza per oggi!',
+
+    evtAmbushTitle: 'AGGUATO ARMATO ALLA SICUREZZA!',
+    evtAmbushDesc: 'Colpi di pistola dalla fila! Una guardia al cancello è caduta a terra gravemente ferita!',
+    evtAmbushBtnMedic: '🩹 CHIAMA SOCCORSI (-10s, +15 Kr)',
+    evtAmbushBtnLock: '🛡 SIGILLA SPORTELLO (CHIUDE GIORNATA)',
+    evtAmbushSaved: 'L\'ambulanza ha raggiunto il varco in tempo! La guardia è salva (+15 Kr, +2 Umanità).',
+    evtAmbushDiedShutdown: 'La guardia di sicurezza non ce l\'ha fatta... Il Ministero chiude immediatamente lo Sportello per sicurezza.',
+    evtAmbushTimeout: 'Troppo tardi: la guardia è morta in servizio. Indagine disciplinare (-15 Kr).',
+
+    evtRevoltTitle: 'RIBELLIONE E ASSALTO DEI CITTADINI!',
+    evtRevoltDesc: 'La folla esasperata ha sfondato le transenne e sta assediando lo Sportello #4!',
+    evtRevoltBtnTalk: '📢 TRATTA ALL\'ALTOPARLANTE (-10s, +2 Umanità)',
+    evtRevoltBtnForce: '🚨 CARICA SICUREZZA (+15 Kr, +2 Lealtà)',
+    evtRevoltBtnClose: '🚪 CHIUDI SPORTELLO PER OGGI',
+    evtRevoltTalked: 'Hai calmato i manifestanti senza spargimento di sangue (+2 Umanità, -10s).',
+    evtRevoltForced: 'Le guardie hanno respinto la rivolta con la forza (+15 Kr, +2 Lealtà).',
+    evtRevoltClosed: 'Hai abbassato la serranda evitando lo scontro. Turno chiuso in anticipo senza sanzioni!',
     evtExtortReportBad: 'Le pattuglie sono arrivate tardi: serratura di casa forzata, riparazione (-15 Kr).',
     evtExtortPaid: 'Hai pagato 20 Kr: i ricattatori spariscono e la tua famiglia dorme tranquilla.',
     evtExtortBluff: 'Era solo un bluff! Nessuno si è fatto vivo.',
@@ -2093,7 +2120,34 @@ const STRINGS = {
     mapStatusBanned: 'ACTIVE EMBARGO',
     mapStatusVax: 'VACCINE {vax}',
     mapStatusOpen: 'OPEN BORDER',
-    mapStatusFake: 'UNRECOGNIZED'
+    mapStatusFake: 'UNRECOGNIZED',
+
+    // v67 Dramatic Random Border Events (Terrorist Attack, Fallen Security, Citizen Revolt)
+    evtShutdownBanner: '⚠ CHECKPOINT CLOSED DUE TO EMERGENCY — SHIFT ENDED',
+    evtTerrorTitle: 'TERRORIST ATTACK AT THE GATE!',
+    evtTerrorDesc: 'A bomber is sprinting straight for Booth #4! Slam the steel shutter or order the guards to intercept!',
+    evtTerrorBtnShutter: '🛡 DROP SHUTTER (+25 Kr • CLOSES SHIFT)',
+    evtTerrorBtnGuards: '🚨 SEND GUARDS (+15 Kr)',
+    evtTerrorSavedShutdown: 'BLAST ON THE STEEL SHUTTER! You survived (+25 Kr), and the Ministry shuts down Booth #4 for the rest of the day!',
+    evtTerrorGuardDiedShutdown: 'EXPLOSION AT THE GATE! A security guard fell stopping the bomber (+15 Kr). Booth closed in mourning for today!',
+    evtTerrorHitShutdown: 'DIRECT BLAST! Window shattered and guard downed (-25 Kr). Emergency checkpoint shutdown for the day!',
+
+    evtAmbushTitle: 'ARMED AMBUSH ON SECURITY!',
+    evtAmbushDesc: 'Gunshots from the queue! A border guard at the gate has been shot and collapsed on the asphalt!',
+    evtAmbushBtnMedic: '🩹 CALL MEDICS (-10s, +15 Kr)',
+    evtAmbushBtnLock: '🛡 LOCKDOWN BOOTH (CLOSES SHIFT)',
+    evtAmbushSaved: 'Medics reached the gate in time! The wounded guard will survive (+15 Kr, +2 Humanity).',
+    evtAmbushDiedShutdown: 'The wounded guard died on duty... The Ministry orders an immediate checkpoint shutdown for today.',
+    evtAmbushTimeout: 'Too late—the guard died in the courtyard. Internal inquiry fine (-15 Kr).',
+
+    evtRevoltTitle: 'CITIZEN REVOLT AT THE CHECKPOINT!',
+    evtRevoltDesc: 'An enraged crowd has broken past the barricades and is storming Booth #4!',
+    evtRevoltBtnTalk: '📢 NEGOTIATE OVER PA (-10s, +2 Humanity)',
+    evtRevoltBtnForce: '🚨 ORDER GUARD CHARGE (+15 Kr, +2 Loyalty)',
+    evtRevoltBtnClose: '🚪 CLOSE BOOTH FOR TODAY',
+    evtRevoltTalked: 'You talked the rebels down peacefully over the loudspeaker (+2 Humanity, -10s).',
+    evtRevoltForced: 'Security guards violently dispersed the revolt (+15 Kr, +2 Loyalty).',
+    evtRevoltClosed: 'You dropped the shutter to prevent bloodshed. Shift closed early with zero penalties!'
   }
 };
 

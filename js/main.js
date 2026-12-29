@@ -129,7 +129,7 @@ const desk = new DeskController({
 const ui = new UIController(desk, {});
 ui.initStaticInspectables(() => state?.rules || null);
 ui.initShutterControls((opened) => {
-  if (!opened && activeEvent?.type === 'attack') {
+  if (!opened && (activeEvent?.type === 'attack' || activeEvent?.type === 'terror_attack')) {
     resolveActiveEvent('close_shutter');
   }
   if (!state || state.currentTraveler) return;
@@ -444,17 +444,82 @@ function renderActiveEventBanner() {
   });
 }
 
+function triggerEmergencyDayShutdown(bannerMsg) {
+  if (!state || state.gameOver) return;
+  stopShiftTimer();
+  clearActiveEvent();
+  clearBlackout();
+  state.currentTraveler = null;
+  isTransitioning = true;
+  desk.clearDesk();
+  ui.setShutterLocked(true);
+  ui.setShutterOpen(false, true);
+  ui.clearBoothActor();
+  audio.dayEndBell();
+  desk.showBanner(bannerMsg || t('evtShutdownBanner'), 'mismatch');
+  ui.showFloatingFeedback(t('evtShutdownBanner'), 'bad');
+  ui.renderHUD(state);
+
+  if (state.mode === 'campaign') {
+    setTimeout(() => {
+      isTransitioning = false;
+      ui.setShutterLocked(false);
+      if (state && !state.gameOver) {
+        triggerEndOfDay();
+      }
+    }, 3100);
+  } else {
+    // Endless mode: brief emergency lockdown, then resume shift
+    setTimeout(() => {
+      isTransitioning = false;
+      ui.setShutterLocked(false);
+      if (state && !state.gameOver) {
+        ui.renderBooth(null, state, t('boothClosedText'));
+      }
+    }, 2600);
+  }
+}
+
 function triggerRandomEvent(forcedType = null) {
   if (!state || state.gameOver || activeEvent || isPaused) return;
-  const basePool = ui.shutterOpen
-    ? ['attack', 'jumper', 'riot', 'blackout', 'extortion']
-    : ['jumper', 'riot', 'blackout', 'extortion'];
+  const basePool = ['citizen_revolt', 'jumper', 'blackout', 'extortion'];
+  if (state.day >= 3 || state.mode === 'endless') basePool.push('terror_attack');
+  if (state.day >= 4 || state.mode === 'endless') basePool.push('guard_ambush');
+  if (ui.shutterOpen) basePool.push('attack');
   const pool = basePool.filter((x) => x !== lastEventType);
   const type = forcedType || pickRandom(pool);
   lastEventType = type;
   shiftEventTriggered = true;
 
   const configs = {
+    terror_attack: {
+      duration: 13,
+      titleKey: 'evtTerrorTitle',
+      descKey: 'evtTerrorDesc',
+      actions: [
+        { id: 'close_shutter', labelKey: 'evtTerrorBtnShutter', primary: true },
+        { id: 'guards', labelKey: 'evtTerrorBtnGuards', primary: false }
+      ]
+    },
+    guard_ambush: {
+      duration: 15,
+      titleKey: 'evtAmbushTitle',
+      descKey: 'evtAmbushDesc',
+      actions: [
+        { id: 'medic', labelKey: 'evtAmbushBtnMedic', primary: true },
+        { id: 'lockdown', labelKey: 'evtAmbushBtnLock', primary: false }
+      ]
+    },
+    citizen_revolt: {
+      duration: 17,
+      titleKey: 'evtRevoltTitle',
+      descKey: 'evtRevoltDesc',
+      actions: [
+        { id: 'talk', labelKey: 'evtRevoltBtnTalk', primary: false },
+        { id: 'force', labelKey: 'evtRevoltBtnForce', primary: true },
+        { id: 'close_day', labelKey: 'evtRevoltBtnClose', primary: false }
+      ]
+    },
     attack: {
       duration: 16,
       titleKey: 'evtAttackTitle',
@@ -505,7 +570,18 @@ function triggerRandomEvent(forcedType = null) {
 
   activeEvent = { type, ...cfg, timeLeft: cfg.duration };
   audio.alertEvent();
-  if (type === 'attack') {
+  if (type === 'terror_attack') {
+    shakeBooth();
+    audio.sirenDetain();
+  } else if (type === 'guard_ambush') {
+    audio.blastThud();
+    shakeBooth();
+    overview.triggerExplosion(308, 102);
+    overview.setGuardDown(1, true);
+  } else if (type === 'citizen_revolt') {
+    overview.setMood('crowd');
+    shakeBooth();
+  } else if (type === 'attack') {
     shakeBooth();
     if (!ui.shutterOpen) {
       // Shutter was already closed! Still give them a brief dramatic impact & bonus
@@ -550,9 +626,68 @@ function resolveActiveEvent(actionId) {
     else if (isFine) state.dayFines += Math.abs(delta);
   };
 
-  if (ev.type === 'attack') {
+  if (ev.type === 'terror_attack') {
     audio.blastThud();
     shakeBooth();
+    overview.triggerExplosion(278, 76);
+    if (actionId === 'close_shutter') {
+      addCredits(25);
+      audio.coinChime();
+      checkAndUnlockMedals('attack_saved');
+      triggerEmergencyDayShutdown(t('evtTerrorSavedShutdown'));
+      return;
+    } else if (actionId === 'guards') {
+      overview.setGuardDown(0, true);
+      addCredits(15);
+      if (state.story) state.story.loyalty += 2;
+      triggerEmergencyDayShutdown(t('evtTerrorGuardDiedShutdown'));
+      return;
+    } else {
+      overview.setGuardDown(0, true);
+      addCredits(-25, true);
+      triggerEmergencyDayShutdown(t('evtTerrorHitShutdown'));
+      return;
+    }
+  } else if (ev.type === 'guard_ambush') {
+    if (actionId === 'medic') {
+      audio.sirenDetain();
+      if (state.mode === 'campaign') state.timeLeft = Math.max(5, state.timeLeft - 10);
+      addCredits(15);
+      if (state.story) state.story.mercy += 2;
+      desk.showBanner(t('evtAmbushSaved'), 'match');
+      ui.showFloatingFeedback('+15 Kr 🩹', 'good');
+    } else if (actionId === 'lockdown') {
+      triggerEmergencyDayShutdown(t('evtAmbushDiedShutdown'));
+      return;
+    } else {
+      addCredits(-15, true);
+      desk.showBanner(t('evtAmbushTimeout'), 'mismatch');
+      ui.showFloatingFeedback('-15 Kr', 'bad');
+    }
+  } else if (ev.type === 'citizen_revolt') {
+    if (actionId === 'talk') {
+      audio.megaphoneNext();
+      if (state.mode === 'campaign') state.timeLeft = Math.max(5, state.timeLeft - 10);
+      if (state.story) state.story.mercy += 2;
+      desk.showBanner(t('evtRevoltTalked'), 'match');
+      ui.showFloatingFeedback('+2 ♥', 'good');
+    } else if (actionId === 'force') {
+      audio.sirenDetain();
+      addCredits(15);
+      if (state.story) state.story.loyalty += 2;
+      desk.showBanner(t('evtRevoltForced'), 'info');
+      ui.showFloatingFeedback('+15 Kr 🚨', 'good');
+    } else if (actionId === 'close_day') {
+      triggerEmergencyDayShutdown(t('evtRevoltClosed'));
+      return;
+    } else {
+      if (state.mode === 'campaign') state.timeLeft = Math.max(5, state.timeLeft - 12);
+      desk.showBanner(t('evtRiotTimeout'), 'warn');
+    }
+  } else if (ev.type === 'attack') {
+    audio.blastThud();
+    shakeBooth();
+    overview.triggerExplosion(274, 72);
     if (actionId === 'close_shutter') {
       if (ui.shutterOpen) ui.setShutterOpen(false, true);
       addCredits(20);
@@ -2033,7 +2168,7 @@ function bindEvents() {
       }
       const nextOpen = !ui.shutterOpen;
       ui.setShutterOpen(nextOpen, true);
-      if (!nextOpen && activeEvent?.type === 'attack') {
+      if (!nextOpen && (activeEvent?.type === 'attack' || activeEvent?.type === 'terror_attack')) {
         resolveActiveEvent('close_shutter');
       }
       if (!state.currentTraveler) {

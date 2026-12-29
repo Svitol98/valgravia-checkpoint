@@ -81,9 +81,10 @@ export class CheckpointOverview {
 
     // 2 armed border guards stationed by the Valgravia gate
     this.guards = [
-      { x: 308, y: 52, homeX: 308, homeY: 52, state: 'idle' },
-      { x: 308, y: 104, homeX: 308, homeY: 104, state: 'idle' }
+      { x: 308, y: 52, homeX: 308, homeY: 52, state: 'idle', down: false },
+      { x: 308, y: 104, homeX: 308, homeY: 104, state: 'idle', down: false }
     ];
+    this.explosions = [];
 
     // Winter snowflakes across full 480px width
     this.snow = Array.from({ length: 58 }, () => ({
@@ -203,6 +204,7 @@ export class CheckpointOverview {
     this.departing.push(p);
 
     this.guards.forEach((g, idx) => {
+      if (g.down) return;
       g.state = 'approach';
       g.escortTarget = p;
       g.flankSide = idx === 0 ? -1 : 1; // -1 = left shoulder, +1 = right shoulder
@@ -229,6 +231,25 @@ export class CheckpointOverview {
     }
   }
 
+  triggerExplosion(x = 278, y = 76) {
+    this.sirenTimer = 420;
+    this.explosions.push({ x, y, life: 0, maxLife: 160 });
+  }
+
+  setGuardDown(index = 0, down = true) {
+    const g = this.guards[index % this.guards.length];
+    if (!g) return;
+    g.down = !!down;
+    if (g.down) {
+      g.state = 'down';
+      g.escortTarget = null;
+      g.walking = false;
+      this.sirenTimer = Math.max(this.sirenTimer, 360);
+    } else if (g.state === 'down') {
+      g.state = 'return';
+    }
+  }
+
   resetToIdle() {
     this.activePerson = null;
     this.heldPrisoner = null;
@@ -236,6 +257,14 @@ export class CheckpointOverview {
     this.sirenTimer = 0;
     this.inspector = null;
     this.boothLit = false;
+    this.explosions = [];
+    this.guards.forEach((g) => {
+      g.down = false;
+      g.state = 'idle';
+      g.escortTarget = null;
+      g.x = g.homeX;
+      g.y = g.homeY;
+    });
   }
 
   /**
@@ -364,6 +393,10 @@ export class CheckpointOverview {
     }
 
     this.guards.forEach((g) => {
+      if (g.down || g.state === 'down') {
+        g.walking = false;
+        return;
+      }
       if (g.state === 'hold') {
         const prisoner = g.escortTarget;
         if (!prisoner || prisoner.arrivedDetain) {
@@ -415,6 +448,11 @@ export class CheckpointOverview {
       }
     });
 
+    this.explosions = this.explosions.filter((ex) => {
+      ex.life += 1;
+      return ex.life < ex.maxLife;
+    });
+
     const biome = this.posting?.id || 'valgravia_east';
     this.snow.forEach((s) => {
       if (biome === 'tarkistan_fort') {
@@ -443,6 +481,28 @@ export class CheckpointOverview {
   _drawPerson(ctx, p, isGuard = false, isInspector = false) {
     const x = p.x;
     const y = p.y;
+    if (isGuard && p.down) {
+      // Fallen security guard lying horizontally on courtyard concrete
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = 'rgba(128, 22, 18, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 7, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.rotate(Math.PI / 2);
+      ctx.fillStyle = '#1f3a3d';
+      ctx.fillRect(-3.4, -3.5, 6.8, 7.2);
+      ctx.fillStyle = '#d93b30';
+      ctx.fillRect(-3.2, -3.2, 2.0, 1.4);
+      ctx.fillStyle = '#e5b38c';
+      ctx.beginPath();
+      ctx.arc(0, -5.2, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#16292b';
+      ctx.fillRect(-2.8, -8.2, 5.6, 2.0);
+      ctx.restore();
+      return;
+    }
     const bob = p.walking ? Math.sin(this.time * 4 + (p.phase || 0)) * 0.9 : 0;
 
     // Soft elliptical ground shadow
@@ -551,6 +611,11 @@ export class CheckpointOverview {
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
     ctx.imageSmoothingEnabled = true;
+
+    this.explosions = this.explosions.filter((ex) => {
+      ex.life += 1;
+      return ex.life < ex.maxLife;
+    });
 
     const biome = this.posting?.id || 'valgravia_east';
     const biomeGround = {
@@ -815,17 +880,66 @@ export class CheckpointOverview {
 
     allPeople.forEach(({ p, guard, insp }) => this._drawPerson(ctx, p, guard, insp));
 
-    // 5. Red-White Mechanical Barrier Gate across road (x=289, y=60..94)
+    // 5. Sideways-Swinging Mechanical Barrier Gate across road (pivots flat to the RIGHT/EAST along bottom curb!)
+    // Painted yellow ground swing-arc showing horizontal lateral opening on the asphalt
     ctx.save();
-    ctx.translate(289, 60);
-    ctx.rotate(-this.barrierAngle * (Math.PI / 2.2));
+    ctx.strokeStyle = 'rgba(222, 188, 92, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.arc(289, 94, 33, -Math.PI / 2, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Ground shadow + red-white barrier arm pivoting 90 deg SIDEWAYS toward East (+X) along y=94
+    const swingRad = this.barrierAngle * (Math.PI / 2);
+    ctx.save();
+    ctx.translate(289, 94);
+    ctx.rotate(swingRad);
+    // Cast shadow on asphalt
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(0.5, -33.5, 3, 33.5);
+    // Red-and-white barrier pole
     for (let seg = 0; seg < 6; seg++) {
       ctx.fillStyle = seg % 2 === 0 ? '#d9483b' : '#ebe6d8';
-      ctx.fillRect(-1, seg * 5.6, 3, 5.6);
+      ctx.fillRect(-1.5, -(seg + 1) * 5.6, 3.2, 5.6);
     }
     ctx.restore();
-    ctx.fillStyle = '#d4aa57';
-    ctx.fillRect(286, 57, 6, 5);
+    // Barrier pivot housing + amber warning lamp on lower curb post
+    ctx.fillStyle = '#3b4038';
+    ctx.fillRect(285, 91, 8, 7);
+    const gateMoving = Math.abs(this.barrierTarget - this.barrierAngle) > 0.04;
+    ctx.fillStyle = gateMoving && Math.floor(this.time * 8) % 2 === 0 ? '#ffbe3b' : '#d4aa57';
+    ctx.fillRect(287, 93, 4, 3);
+
+    // 5b. Live Courtyard Explosions & Smoke Plumes (from terrorist attacks / ambushes)
+    this.explosions.forEach((ex) => {
+      const tNorm = ex.life / ex.maxLife;
+      // Initial shockwave flash
+      if (ex.life < 26) {
+        const flashR = 8 + ex.life * 1.4;
+        ctx.fillStyle = `rgba(255, 168, 52, ${(1 - ex.life / 26) * 0.72})`;
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y, flashR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(255, 245, 200, ${(1 - ex.life / 26) * 0.9})`;
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y, flashR * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Rising dark smoke clouds
+      const smokeAlpha = Math.max(0, (1 - tNorm) * 0.52);
+      ctx.fillStyle = `rgba(28, 26, 24, ${smokeAlpha})`;
+      for (let i = 0; i < 4; i++) {
+        const sx = ex.x + Math.sin(ex.life * 0.08 + i * 2) * (6 + tNorm * 14);
+        const sy = ex.y - tNorm * 22 - i * 4;
+        const sr = 6 + i * 2.5 + tNorm * 10;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
 
     // 6. Sweeping Guard Tower Searchlight cone across full panoramic courtyard
     const sweepX = 270 + Math.sin(this.time * 0.4) * 210;
