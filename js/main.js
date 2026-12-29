@@ -14,6 +14,7 @@ import { buildDayRules } from './rules.js';
 import { generateTraveler, computeRequiredAction } from './generator.js';
 import { DeskController } from './desk.js';
 import { UIController } from './ui.js';
+import { openContinentMapModal } from './world_map.js';
 import { CheckpointOverview } from './overview.js';
 import {
   APARTMENT_CLASSES,
@@ -221,6 +222,8 @@ function updateToggleButtons() {
   }
   const saveMenuBtn = document.getElementById('menu-save-btn');
   if (saveMenuBtn) saveMenuBtn.textContent = t('btnSaveTransfer');
+  const mapMenuBtn = document.getElementById('menu-map-btn');
+  if (mapMenuBtn) mapMenuBtn.textContent = t('btnMap');
 }
 
 function createInitialCampaign() {
@@ -1840,6 +1843,9 @@ function bindEvents() {
   document.getElementById('btn-mus')?.addEventListener('click', handleMusToggle);
 
   // Menu buttons
+  document.getElementById('menu-map-btn')?.addEventListener('click', () => {
+    openContinentMapModal(null);
+  });
   document.getElementById('menu-medals-btn')?.addEventListener('click', () => {
     audio.buttonClick();
     ui.openMedalsModal(loadMedals());
@@ -1895,6 +1901,9 @@ function bindEvents() {
   document.getElementById('btn-rulebook').addEventListener('click', () => {
     ui.toggleRulebook();
     if (ui.rulebookOpen && tutorialStep === 2) advanceTutorial(3);
+  });
+  document.getElementById('btn-map')?.addEventListener('click', () => {
+    openContinentMapModal(state);
   });
   document.getElementById('btn-wanted-pin')?.addEventListener('click', () => {
     audio.buttonClick();
@@ -1971,6 +1980,14 @@ function bindEvents() {
       }
       return;
     }
+    const mapModal = document.getElementById('map-modal');
+    if (mapModal && mapModal.classList.contains('open')) {
+      if (e.key.toLowerCase() === 'escape' || e.key.toLowerCase() === 'm') {
+        audio.buttonClick();
+        mapModal.classList.remove('open');
+      }
+      return;
+    }
 
     const k = e.key.toLowerCase();
     if (k === 'p') {
@@ -1995,6 +2012,8 @@ function bindEvents() {
     } else if (k === 'r') {
       ui.toggleRulebook();
       if (ui.rulebookOpen && tutorialStep === 2) advanceTutorial(3);
+    } else if (k === 'm') {
+      openContinentMapModal(state);
     } else if (k === 's') {
       desk.toggleStampRack();
     } else if (k === 'a' && state.currentTraveler) {

@@ -1032,6 +1032,17 @@ const STRINGS = {
       'Salve. Sono cittadin{o} di Valgravia, rientro dal viaggio.',
       'Ecco tutto, ispettore. Non vedo l\'ora di tornare a casa.'
     ],
+    btnMap: '🗺 MAPPA',
+    mapTitle: 'ATLANTE DEL CONTINENTE — 1982',
+    mapSubtitle: 'Clicca su una nazione sulla mappa per leggerne la storia, le città e lo stato diplomatico.',
+    mapCapital: 'CAPITALE',
+    mapCheckpoint: 'VALICO DI CONFINE',
+    mapHistoryTitle: 'STORIA & GEOPOLITICA',
+    mapStatusHere: 'SEDE ATTUALE',
+    mapStatusBanned: 'EMBARGO ATTIVO',
+    mapStatusVax: 'VACCINO {vax}',
+    mapStatusOpen: 'CONFINE APERTO',
+    mapStatusFake: 'NON RICONOSCIUTA',
     evtExtortReportBad: 'Le pattuglie sono arrivate tardi: serratura di casa forzata, riparazione (-15 Kr).',
     evtExtortPaid: 'Hai pagato 20 Kr: i ricattatori spariscono e la tua famiglia dorme tranquilla.',
     evtExtortBluff: 'Era solo un bluff! Nessuno si è fatto vivo.',
@@ -2071,7 +2082,18 @@ const STRINGS = {
       'Finally back in Valgravia! Here are my passport and ID card.',
       'Hello. Valgravian citizen returning home from abroad.',
       'Here is everything, inspector. Glad to be heading home.'
-    ]
+    ],
+    btnMap: '🗺 MAP',
+    mapTitle: 'CONTINENT ATLAS — 1982',
+    mapSubtitle: 'Click any nation on the map to read its history, official cities, and live border status.',
+    mapCapital: 'CAPITAL',
+    mapCheckpoint: 'BORDER POST',
+    mapHistoryTitle: 'HISTORY & GEOPOLITICS',
+    mapStatusHere: 'CURRENT POSTING',
+    mapStatusBanned: 'ACTIVE EMBARGO',
+    mapStatusVax: 'VACCINE {vax}',
+    mapStatusOpen: 'OPEN BORDER',
+    mapStatusFake: 'UNRECOGNIZED'
   }
 };
 

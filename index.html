@@ -25,6 +25,7 @@
   <section id="screen-menu" class="screen active">
     <div class="menu-frame">
       <div class="menu-top-controls">
+        <button id="menu-map-btn" class="btn-chip" type="button">🗺 MAPPA</button>
         <button id="menu-medals-btn" class="btn-chip btn-chip-gold" type="button">🏅 MEDAGLIE</button>
         <button id="menu-save-btn" class="btn-chip" type="button">💾 SALVATAGGIO</button>
         <button id="menu-lang-btn" class="btn-chip" type="button">IT / EN</button>
@@ -221,6 +222,7 @@
             </div>
             <button id="btn-inspect" class="btn-tool btn-inspect" type="button" data-i18n="btnInspect">ISPEZIONA</button>
             <button id="btn-rulebook" class="btn-tool" type="button" data-i18n="btnRulebook">REGOLAMENTO</button>
+            <button id="btn-map" class="btn-tool btn-map" type="button" data-i18n="btnMap">🗺 MAPPA</button>
             <button id="btn-wanted-pin" class="btn-tool btn-wanted-pin" type="button" style="display:none;">
               <span>🚨</span>
               <span data-i18n="btnWantedPin">RICERCATI</span>
@@ -385,6 +387,11 @@
         <button id="btn-pause-menu" class="btn-chip" type="button" data-i18n="menuBtn">MENU</button>
       </div>
     </div>
+  </div>
+
+  <!-- ==================== CONTINENT WORLD MAP MODAL ==================== -->
+  <div id="map-modal" class="modal-backdrop">
+    <div id="map-body" class="modal-card map-modal-card"></div>
   </div>
 
   <!-- ==================== CAREER MEDALS MODAL ==================== -->
