@@ -1010,6 +1010,16 @@ const STRINGS = {
       '(Riprende i documenti a testa bassa senza replicare e torna indietro.)',
       '(Stringe il passaporto in silenzio e si allontana dallo sportello.)'
     ],
+    greetMilo_0: 'Ehi amico! Ecco il mio splendido passaporto del grande Valkistan, disegnato a mano stamattina!',
+    greetMilo_1: 'Sono tornato, amico! Stavolta ho preso un passaporto VERO! ...Come sarebbe a dire che serve anche il Permesso d\'Ingresso?!',
+    greetMilo_2: 'Stavolta ho TUTTI i fogli, amico! Solo che la mia foto era mossa, così ho incollato quella di mio cugino... siamo identici, no?',
+    greetMilo_3: 'Amico mio! Ogni singolo timbro è perfetto stavolta! Ehm... non badare alla bilancia, ho mangiato troppi ravioli stamattina!',
+    greetMilo_4: 'CE L\'HO FATTA, AMICO!! Passaporto vero, permesso vero, niente pacchi nascosti! Controlla pure: stavolta sono un cittadino modello!',
+    interrogateMilo_0: 'Come non esiste il Valkistan?! È il paese più bello del mondo! Ok, torno la settimana prossima con un passaporto vero!',
+    interrogateMilo_1: 'Oh no, dimenticato il permesso a casa! Ma dai amico, fammi passare sulla fiducia!',
+    interrogateMilo_2: 'Beh sì, mio cugino ha i capelli diversi e gli occhiali... ma in famiglia ci confondono sempre! No?',
+    interrogateMilo_3: 'E va bene, sono solo... ehm... spezie rare del Valkistan legate alla pancia! Se chiudi un occhio ti do 15 Koroni!',
+    interrogateMilo_4: 'Giuro sul grande Valkistan, amico! Stavolta è tutto autentico al cento per cento!',
     evtExtortReportBad: 'Le pattuglie sono arrivate tardi: serratura di casa forzata, riparazione (-15 Kr).',
     evtExtortPaid: 'Hai pagato 20 Kr: i ricattatori spariscono e la tua famiglia dorme tranquilla.',
     evtExtortBluff: 'Era solo un bluff! Nessuno si è fatto vivo.',
@@ -2027,7 +2037,17 @@ const STRINGS = {
     silentDeny: [
       '(Takes the papers back quietly with eyes down and turns away.)',
       '(Grips the passport in silence and steps back from the booth.)'
-    ]
+    ],
+    greetMilo_0: 'Hey friend! Here is my glorious passport from Great Valkistan—hand-drawn this very morning!',
+    greetMilo_1: 'I\'m back, friend! Got a REAL passport this time! ...Wait, you mean I needed an Entry Permit too?!',
+    greetMilo_2: 'Got EVERY single paper this time, buddy! My photo was blurry so I glued in my cousin\'s—we look identical, right?',
+    greetMilo_3: 'My friend! Every stamp is spotless today! Uh... ignore the scale, I just had way too many dumplings for breakfast!',
+    greetMilo_4: 'I FINALLY DID IT, FRIEND!! Real passport, real permit, zero hidden packets! Check everything—I\'m a model citizen today!',
+    interrogateMilo_0: 'What do you mean Valkistan isn\'t real?! Best country on Earth! Fine, I\'ll come back later with a real passport!',
+    interrogateMilo_1: 'Oh man, left the permit on my kitchen table! Come on friend, let me through on good faith!',
+    interrogateMilo_2: 'Okay sure, my cousin has different hair and glasses... but everyone in the family mixes us up! No?',
+    interrogateMilo_3: 'Alright, alright, it\'s just... uh... rare Valkistan spices taped to my belly! Look away for 15 Koroni?',
+    interrogateMilo_4: 'I swear on Great Valkistan, friend! Everything is one hundred percent legit this time!'
   }
 };
 

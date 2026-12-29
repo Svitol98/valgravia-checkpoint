@@ -52,8 +52,9 @@ function makeDob(todayDate) {
   return `${String(day).padStart(2, '0')}.${String(month).padStart(2, '0')}.${year}`;
 }
 
-function makeMiloTraveler(rules) {
+function makeMiloTraveler(rules, stage = 0) {
   const today = rules.todayDate;
+  const miloStage = ((stage % 5) + 5) % 5;
   const face = {
     sex: 'M',
     skinIdx: 1,
@@ -74,51 +75,179 @@ function makeMiloTraveler(rules) {
     lipstick: false
   };
 
+  // Stage 0: Classic hand-drawn crayon passport from imaginary "Valkistan"!
+  if (miloStage === 0) {
+    return {
+      seqId: travelerSeq++,
+      isMilo: true,
+      miloStage: 0,
+      isWanted: false,
+      wantedRef: null,
+      isPlea: false,
+      hasBribe: false,
+      bribeAmount: 0,
+      bribeOffered: false,
+      bribeAccepted: false,
+      voicePitch: 215,
+      trueSex: 'M',
+      trueFace: face,
+      trueHeight: 168,
+      trueWeight: 82,
+      hasContraband: false,
+      contrabandType: null,
+      benignItem: 'keys',
+      pocketDocs: [],
+      scanned: false,
+      interrogated: false,
+      purpose: 'VISIT',
+      nationId: FAKE_NATION.id,
+      documents: [
+        {
+          type: 'passport',
+          isFakeHandDrawn: true,
+          nationId: FAKE_NATION.id,
+          nationName: FAKE_NATION.name,
+          name: 'Balkanov, Milo',
+          dob: '14.03.1939',
+          sex: 'M',
+          issuingCity: 'Valkigrad',
+          expiryDate: addDays(today, 400),
+          expiryStr: formatDate(addDays(today, 400)),
+          passportNo: 'BEST-0001',
+          photoFace: face,
+          stamp: null
+        }
+      ],
+      discrepancies: [
+        {
+          type: 'fake_nation',
+          reasonKey: 'disc_fake_nation',
+          expectedAction: 'DETAIN_OR_DENY'
+        }
+      ],
+      requiredAction: 'DETAIN_OR_DENY'
+    };
+  }
+
+  // Stages 1..4: Milo gets a REAL foreign passport from a non-banned nation!
+  const allowedForeign = NATIONS.filter(
+    (n) => n.id !== HOME_NATION_ID && !(rules.bannedNations || []).includes(n.id)
+  );
+  const nation = pick(allowedForeign.length > 0 ? allowedForeign : NATIONS.filter((n) => n.id !== HOME_NATION_ID));
+  const passportNo = makePassportNumber(nation.code);
+  const passportExpiry = addDays(today, 320);
+
+  const passport = {
+    type: 'passport',
+    isFakeHandDrawn: false,
+    nationId: nation.id,
+    nationName: nation.name,
+    name: 'Balkanov, Milo',
+    dob: '14.03.1939',
+    sex: 'M',
+    issuingCity: nation.cities[0],
+    expiryDate: passportExpiry,
+    expiryStr: formatDate(passportExpiry),
+    passportNo,
+    photoFace: face,
+    stamp: null
+  };
+
+  const documents = [passport];
+  const discrepancies = [];
+  let hasContraband = false;
+  let contrabandType = null;
+  let displayWeight = 82;
+
+  // Add Entry Permit unless Stage 1 (forgot Entry Permit!)
+  if (rules.requireEntryPermit && miloStage !== 1) {
+    const enterBy = addDays(today, 30);
+    documents.push({
+      type: 'entry_permit',
+      name: 'Balkanov, Milo',
+      passportNo,
+      purpose: 'VISIT',
+      durationIdx: 1,
+      enterByDate: enterBy,
+      enterByStr: formatDate(enterBy),
+      seal: OFFICIAL_SEALS[0]
+    });
+  }
+
+  // Add ID Card when required by day rules OR on Stage 3 (so weight anomaly vs scale is clearly visible!)
+  if (rules.requireIdCardForAll || miloStage === 3) {
+    documents.push({
+      type: 'id_card',
+      name: 'Balkanov, Milo',
+      dob: '14.03.1939',
+      sex: 'M',
+      district: nation.cities[0],
+      height: 168,
+      weight: 82
+    });
+  }
+
+  // Add Vaccine Certificate if Milo's nation is under outbreak today
+  if ((rules.outbreakNations || []).includes(nation.id) && rules.requiredVaccine) {
+    const otherVax = VACCINES.find((v) => v !== rules.requiredVaccine) || 'TYPHUS-9';
+    documents.push({
+      type: 'vaccine_cert',
+      name: 'Balkanov, Milo',
+      passportNo,
+      vaccines: [rules.requiredVaccine, otherVax],
+      seal: OFFICIAL_SEALS[0]
+    });
+  }
+
+  if (miloStage === 1) {
+    if (rules.requireEntryPermit) {
+      discrepancies.push({ type: 'missing_entry_permit', reasonKey: 'disc_missing_entry_permit', expectedAction: 'DENY' });
+    } else {
+      const exp = addDays(today, -120);
+      passport.expiryDate = exp;
+      passport.expiryStr = formatDate(exp);
+      discrepancies.push({ type: 'expired_passport', reasonKey: 'disc_expired_passport', expectedAction: 'DENY' });
+    }
+  } else if (miloStage === 2) {
+    // Glued his cousin's photo into his real passport!
+    passport.photoFace = createImposterFace(face);
+    discrepancies.push({ type: 'photo_mismatch', reasonKey: 'disc_photo_mismatch', expectedAction: 'DETAIN_OR_DENY' });
+  } else if (miloStage === 3) {
+    // Spotless papers... except +14 kg of "Valkistan spices" hidden under his coat!
+    hasContraband = true;
+    contrabandType = 'drugs';
+    displayWeight = 96;
+    discrepancies.push({ type: 'contraband', reasonKey: 'disc_contraband', expectedAction: 'DETAIN_OR_DENY' });
+  }
+  // Stage 4: ZERO discrepancies! Milo finally did everything 100% by the book!
+
   return {
     seqId: travelerSeq++,
     isMilo: true,
+    miloStage,
     isWanted: false,
     wantedRef: null,
     isPlea: false,
-    hasBribe: false,
-    bribeAmount: 0,
+    hasBribe: miloStage === 3,
+    bribeAmount: miloStage === 3 ? 15 : 0,
     bribeOffered: false,
     bribeAccepted: false,
     voicePitch: 215,
     trueSex: 'M',
     trueFace: face,
     trueHeight: 168,
-    trueWeight: 82,
-    hasContraband: false,
+    trueWeight: displayWeight,
+    hasContraband,
+    contrabandType,
+    benignItem: 'watch',
+    pocketDocs: [],
     scanned: false,
     interrogated: false,
     purpose: 'VISIT',
-    nationId: FAKE_NATION.id,
-    documents: [
-      {
-        type: 'passport',
-        isFakeHandDrawn: true,
-        nationId: FAKE_NATION.id,
-        nationName: FAKE_NATION.name,
-        name: 'Balkanov, Milo',
-        dob: '14.03.1939',
-        sex: 'M',
-        issuingCity: 'Valkigrad',
-        expiryDate: addDays(today, 400),
-        expiryStr: formatDate(addDays(today, 400)),
-        passportNo: 'BEST-0001',
-        photoFace: face,
-        stamp: null
-      }
-    ],
-    discrepancies: [
-      {
-        type: 'fake_nation',
-        reasonKey: 'disc_fake_nation',
-        expectedAction: 'DETAIN_OR_DENY'
-      }
-    ],
-    requiredAction: 'DETAIN_OR_DENY'
+    nationId: nation.id,
+    documents,
+    discrepancies,
+    requiredAction: computeRequiredAction(discrepancies)
   };
 }
 
@@ -128,9 +257,9 @@ function makeMiloTraveler(rules) {
 export function generateTraveler(rules, options = {}) {
   const today = rules.todayDate;
 
-  // ~5% chance on day 2+ for recurring funny smuggler Milo from Valkistan!
-  if (rules.day >= 2 && !options.noSpecial && Math.random() < 0.055) {
-    return makeMiloTraveler(rules);
+  // Periodic comedic visits from Milo Balkanov (at most once every 3-4 days, escalating through 5 funny stages!)
+  if (rules.day >= 2 && !options.noSpecial && options.allowMilo && Math.random() < 0.14) {
+    return makeMiloTraveler(rules, options.miloStage || 0);
   }
 
   // Check if an uncaught wanted fugitive should appear (~14% chance when wanted exist)

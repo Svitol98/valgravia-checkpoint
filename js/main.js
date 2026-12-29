@@ -751,7 +751,14 @@ function callNextTraveler() {
     traveler = maybeCreateStoryTraveler(state.day, state.processedInShift, state.rules, state.story);
   }
   if (!traveler) {
-    traveler = generateTraveler(state.rules);
+    const lastMilo = state.story?.lastMiloDay ?? -99;
+    const allowMilo = state.day >= 2 && state.day !== 35 && (state.day - lastMilo >= 3);
+    const miloStage = state.story?.miloStage || 0;
+    traveler = generateTraveler(state.rules, { allowMilo, miloStage });
+  }
+  if (traveler.isMilo && !traveler.storyId && state.story) {
+    state.story.lastMiloDay = state.day;
+    state.story.miloStage = ((state.story.miloStage || 0) + 1) % 5;
   }
   const isSupervisor = !!traveler.storyId?.startsWith('supervisor_');
   if (!isSupervisor) {
@@ -782,7 +789,8 @@ function callNextTraveler() {
   if (traveler.storyGreeting) {
     greeting = traveler.storyGreeting[getLang()] || traveler.storyGreeting.it;
   } else if (traveler.isMilo) {
-    greeting = pickRandom(t('greetMilo'));
+    const mKey = traveler.miloStage !== undefined ? `greetMilo_${traveler.miloStage}` : null;
+    greeting = (mKey && t(mKey) !== mKey) ? t(mKey) : pickRandom(t('greetMilo'));
   } else if (traveler.isPlea) {
     greeting = pickRandom(t('greetPlea'));
   } else {
@@ -891,7 +899,13 @@ function confrontDiscrepancy(tr, discType, isFollowUp = false) {
       ui.setBoothMood(tr, 'angry');
       ui.addDialogue('citizen', applyGender(Math.random() < 0.55 ? pickRandom(t('threatInterrogate')) : t('interrogateWanted'), tr.trueSex), tr.voicePitch);
     } else if (tr.isMilo) {
-      ui.addDialogue('citizen', t('interrogateMilo'), tr.voicePitch);
+      const mKey = tr.miloStage !== undefined ? `interrogateMilo_${tr.miloStage}` : null;
+      const mLine = (mKey && t(mKey) !== mKey) ? t(mKey) : t('interrogateMilo');
+      if (tr.hasBribe && !tr.bribeOffered) {
+        tr.bribeOffered = true;
+        ui.updateBribeBar(tr);
+      }
+      ui.addDialogue('citizen', mLine, tr.voicePitch);
     } else if (tr.hasContraband) {
       ui.setBoothMood(tr, 'angry');
       ui.addDialogue('citizen', applyGender(Math.random() < 0.5 ? pickRandom(t('threatInterrogate')) : t('interrogateContraband'), tr.trueSex), tr.voicePitch);
