@@ -218,12 +218,9 @@ function makeMiloTraveler(rules, stage = 0) {
     };
   }
 
-  // Stages 1..4: Milo gets a REAL foreign passport from a non-banned nation!
-  const allowedForeign = NATIONS.filter(
-    (n) => n.id !== HOME_NATION_ID && !(rules.bannedNations || []).includes(n.id)
-  );
-  const nation = pick(allowedForeign.length > 0 ? allowedForeign : NATIONS.filter((n) => n.id !== HOME_NATION_ID));
-  const passportNo = makePassportNumber(nation.code);
+  // Stages 1..5+: Milo ALWAYS holds a real Ostrava passport (Brno-Nord, fixed number OS8M-1939)!
+  const nation = getNationById('OSTRAVA');
+  const passportNo = 'OS8M-1939';
   const passportExpiry = addDays(today, 320);
 
   const passport = {
@@ -353,9 +350,11 @@ function makeMiloTraveler(rules, stage = 0) {
 export function generateTraveler(rules, options = {}) {
   const today = rules.todayDate;
 
-  // Periodic comedic visits from Milo Balkanov (never during total foreign embargo!)
-  if (rules.day >= 2 && !rules.citizensOnlyToday && !options.noSpecial && options.allowMilo && Math.random() < 0.14) {
-    return makeMiloTraveler(rules, options.miloStage || 0);
+  // Periodic comedic/friendly visits from Milo Balkanov (skip if Ostrava is under embargo or total foreign embargo!)
+  const miloStage = options.miloStage || 0;
+  const ostravaBanned = (rules.bannedNations || []).includes('OSTRAVA');
+  if (rules.day >= 2 && !rules.citizensOnlyToday && !(miloStage >= 1 && ostravaBanned) && !options.noSpecial && options.allowMilo && Math.random() < 0.14) {
+    return makeMiloTraveler(rules, miloStage);
   }
 
   // Check if an uncaught wanted fugitive should appear (~14% chance when wanted exist)

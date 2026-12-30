@@ -1592,12 +1592,12 @@ export function maybeCreateStoryTraveler(day, processedInShift, rules, story) {
   }
   if (day === 35 && processedInShift === 1 && once('milo35')) {
     return buildStoryTraveler({
-      storyId: 'milo_day35', seqOffset: 35, nationId: 'VALGRAVIA', name: 'Balkanov, Milo', face: FACES.milo,
+      storyId: 'milo_day35', seqOffset: 35, nationId: 'OSTRAVA', name: 'Balkanov, Milo', face: FACES.milo,
       isMilo: true,
       tagIt: 'SORPRESA • MILO IN REGOLA!', tagEn: 'SURPRISE • MILO IS LEGIT!',
       greeting: {
-        it: 'Ehi amico ispettore!! Sono Milo! Stavolta niente pastelli, ho fatto davvero la fila per un passaporto vero di Valgravia! Controlla pure, è tutto perfetto!!',
-        en: 'Hey inspector friend!! It is Milo! No crayons this time—I actually waited in line for a real Valgravia passport! Check it, totally legit!!'
+        it: 'Ehi amico ispettore!! Sono Milo! Stavolta niente pastelli, ho fatto davvero la fila per un passaporto vero di Ostrava! Controlla pure, è tutto perfetto!!',
+        en: 'Hey inspector friend!! It is Milo! No crayons this time—I actually waited in line for a real Ostrava passport! Check it, totally legit!!'
       }
     }, rules);
   }

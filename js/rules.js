@@ -96,7 +96,8 @@ export function buildDayRules(day, runSeed = 1982) {
     rules.bannedNations = [];
   } else if (day >= 3) {
     const banCount = day >= 12 && rng() < 0.28 ? 3 : (day >= 7 && rng() < 0.52 ? 2 : 1);
-    rules.bannedNations = pickUnique(foreignNations, banCount, rng).map((n) => n.id);
+    const banPool = day === 35 ? foreignNations.filter((n) => n.id !== 'OSTRAVA') : foreignNations;
+    rules.bannedNations = pickUnique(banPool, banCount, rng).map((n) => n.id);
   }
 
   // Day 5+: Additional purpose restrictions (STOP IMMIGRATION or STOP TRANSIT on rotating days)
