@@ -1090,13 +1090,19 @@ function callNextTraveler() {
   }
   if (!traveler) {
     const lastMilo = state.story?.lastMiloDay ?? -99;
-    const allowMilo = state.day >= 2 && state.day !== 35 && (state.day - lastMilo >= 3);
     const miloStage = state.story?.miloStage || 0;
+    const miloCooldown = miloStage >= 4 ? 5 : 4;
+    const allowMilo = state.day >= 2 && state.day !== 35 && !state.rules?.citizensOnlyToday && (state.day - lastMilo >= miloCooldown);
     traveler = generateTraveler(state.rules, { allowMilo, miloStage });
   }
-  if (traveler.isMilo && !traveler.storyId && state.story) {
+  if ((traveler.isMilo || traveler.storyId === 'milo_day35') && state.story) {
     state.story.lastMiloDay = state.day;
-    state.story.miloStage = ((state.story.miloStage || 0) + 1) % 5;
+    if (traveler.storyId === 'milo_day35' || (state.story.miloStage || 0) >= 4) {
+      // Once Milo shows up with legit papers, he graduates permanently to friendly legit visits!
+      state.story.miloStage = 5;
+    } else {
+      state.story.miloStage = Math.min(4, (state.story.miloStage || 0) + 1);
+    }
   }
   const isSupervisor = !!traveler.storyId?.startsWith('supervisor_');
   if (!isSupervisor) {
@@ -1127,8 +1133,13 @@ function callNextTraveler() {
   if (traveler.storyGreeting) {
     greeting = traveler.storyGreeting[getLang()] || traveler.storyGreeting.it;
   } else if (traveler.isMilo) {
-    const mKey = traveler.miloStage !== undefined ? `greetMilo_${traveler.miloStage}` : null;
-    greeting = (mKey && t(mKey) !== mKey) ? t(mKey) : pickRandom(t('greetMilo'));
+    if (traveler.miloFriendChat) {
+      const chat = traveler.miloFriendChat[getLang()] || traveler.miloFriendChat.it;
+      greeting = chat[0];
+    } else {
+      const mKey = traveler.miloStage !== undefined ? `greetMilo_${traveler.miloStage}` : null;
+      greeting = (mKey && t(mKey) !== mKey) ? t(mKey) : pickRandom(t('greetMilo'));
+    }
   } else if (traveler.isPlea) {
     greeting = pickRandom(t('greetPlea'));
   } else if (traveler.nationId === 'VALGRAVIA') {
@@ -1187,7 +1198,17 @@ function callNextTraveler() {
         }
       }
     }
-    if (traveler.storySecondLine) {
+    if (traveler.miloFriendChat) {
+      const chat = traveler.miloFriendChat[getLang()] || traveler.miloFriendChat.it;
+      if (chat && chat[1]) {
+        setTimeout(() => {
+          if (state?.currentTraveler === traveler) {
+            ui.setBoothMood(traveler, 'happy');
+            ui.addDialogue('inspector', chat[1], 108);
+          }
+        }, Math.max(1150, greetDur + 280));
+      }
+    } else if (traveler.storySecondLine) {
       const second = traveler.storySecondLine[getLang()] || traveler.storySecondLine.it;
       const banter = traveler.supervisorBanter?.[getLang()] || traveler.supervisorBanter?.it || null;
       if (banter && banter.sup && banter.insp) {
@@ -1740,6 +1761,10 @@ function resolveTraveler(decision) {
       const exch = pickSupervisorApproveExchange(getLang());
       inspLine1 = exch?.insp || pickRandom(t('inspApproveSupervisor'));
       citizenReply = exch?.sup || pickRandom(t('supervisorApprovedReplies'));
+    } else if (tr.miloFriendChat) {
+      const chat = tr.miloFriendChat[getLang()] || tr.miloFriendChat.it;
+      inspLine1 = pickRandom(t('inspApproveList'));
+      citizenReply = chat?.[2] || pickRandom(t('reactionApproved'));
     } else if (tr.talkStyle === 'silent') {
       inspLine1 = pickRandom(t('inspApproveList'));
       citizenReply = null;

@@ -52,9 +52,98 @@ function makeDob(todayDate) {
   return `${String(day).padStart(2, '0')}.${String(month).padStart(2, '0')}.${year}`;
 }
 
+const MILO_FRIEND_CHATS = {
+  it: [
+    [
+      'Ehi, amico mio! Tutto in regola stavolta, giuro sul Valkistan! Passavo solo a salutarti e a comprare del pane caldo a Krasnograd.',
+      'Milo! Devo ammettere che vedere un tuo passaporto vero ancora mi stupisce. Come va il tuo pub?',
+      'Alla grande, ispettore! Ti tengo sempre una zuppa calda pagata se mai passi da me. A presto!'
+    ],
+    [
+      'Buongiorno ispettore Novak! Guarda che documenti perfetti: nemmeno un pastello a cera stavolta!',
+      'Bravo Milo, finalmente hai imparato le regole del Ministero. Sei quasi un cittadino modello.',
+      'Non esageriamo, ispettore, o mi toccherà pagare le tasse due volte! Stammi bene!'
+    ],
+    [
+      'Ciao amico! Che freddo fa oggi al cancello, vero? Ho portato un po\' di allegria in mezzo a tutte queste facce lunghe.',
+      'In effetti la fila oggi era piuttosto cupa, Milo. I tuoi fogli sembrano impeccabili.',
+      'Con un maestro severo come te ho imparato in fretta! Un saluto a tua moglie Anna e al piccolo Lukas!'
+    ],
+    [
+      'Rieccomi, ispettore! Niente spezie nascoste, niente foto di cugini: solo il buon vecchio Milo in visita!',
+      'Meno male, Milo, altrimenti le guardie avrebbero dovuto farti un altro giro in cella.',
+      'Ahaha, meglio il caffè del bar che la cella di Valgravia! Ci vediamo tra qualche giorno!'
+    ],
+    [
+      'Gloria a Valgravia... e gloria anche al Valkistan! Ecco i miei documenti veri, freschi di timbro.',
+      'Sei incorreggibile, Milo. Controllo comunque la data, non mi fido mai al cento per cento.',
+      'Fai benissimo, è per questo che sei il miglior ispettore della frontiera! Buona giornata!'
+    ],
+    [
+      'Ehi Novak! Ho fatto il bravo per tutta la settimana: niente contrabbando, solo affari puliti.',
+      'Mi fa piacere sentirlo, Milo. La carta è in ordine e la bilancia non segna sorprese.',
+      'Visto? Sono un uomo nuovo! Tieni duro allo Sportello 4, amico!'
+    ],
+    [
+      'Salve ispettore! Passavo in città a trovare mia sorella e mi sono detto: devo salutare il mio doganiere preferito!',
+      'Sempre bello vederti quando hai i documenti giusti, Milo. Ti risparmio pure lo Scanner X.',
+      'Che onore! Salutami la famiglia, ispettore. A presto!'
+    ],
+    [
+      'Buongiorno, amico mio! Sai che al mio paese ora mi chiamano "Milo il Regolare"? Tutto merito tuo!',
+      'Se continui così il Ministero finirà per darti una medaglia, Milo.',
+      'Preferisco un bel timbro verde e una stretta di mano! Ci rivediamo presto, Novak!'
+    ]
+  ],
+  en: [
+    [
+      'Hey there, my friend! Everything legit this time, I swear on Valkistan! Just stopping by to say hello and grab warm bread in Krasnograd.',
+      'Milo! Still amazes me seeing a real passport in your hand. How\'s your pub doing?',
+      'Thriving, inspector! There\'s always a free bowl of hot soup waiting for you. See you around!'
+    ],
+    [
+      'Good morning, Inspector Novak! Look at these spotless papers—not a single crayon mark!',
+      'Well done, Milo, you finally learned the Ministry\'s rules. Practically a model traveler.',
+      'Let\'s not go crazy, inspector, or they\'ll tax me twice! Take care!'
+    ],
+    [
+      'Hello friend! Freezing out by the gate today, eh? Thought I\'d bring a smile to this gloomy line.',
+      'The queue has been pretty grim today, Milo. Your papers look completely in order.',
+      'With a strict teacher like you, I learned fast! Say hi to Anna and little Lukas for me!'
+    ],
+    [
+      'I\'m back, inspector! No hidden spices, no cousin\'s photo—just good old Milo visiting legally!',
+      'Good thing too, Milo, otherwise the guards would be giving you another tour of the cell.',
+      'Haha, I prefer cafe coffee over Valgravia\'s holding cell! Catch you in a few days!'
+    ],
+    [
+      'Glory to Valgravia... and glory to Valkistan too! Here are my genuine, freshly stamped papers.',
+      'You\'re incorrigible, Milo. I\'m still checking the date—never trust you a hundred percent.',
+      'Spoken like the finest inspector on the border! Have a great shift!'
+    ],
+    [
+      'Hey Novak! Behaved myself all week: zero smuggling, strictly honest business.',
+      'Glad to hear it, Milo. Papers check out and the scale shows no surprises.',
+      'See? A brand-new man! Hang tough in Booth 4, my friend!'
+    ],
+    [
+      'Morning inspector! Visiting my sister in town and figured I\'d say hello to my favorite border officer!',
+      'Always good seeing you when your papers are legit, Milo. I\'ll even spare you the X-Ray.',
+      'What an honor! Best wishes to your family, inspector. See you soon!'
+    ],
+    [
+      'Good morning, my friend! Back home they call me "Lawful Milo" now—all thanks to you!',
+      'Keep this up and the Ministry might pin a medal on you, Milo.',
+      'I\'ll settle for a crisp green stamp and a handshake! See you soon, Novak!'
+    ]
+  ]
+};
+let miloChatCursor = 0;
+
 function makeMiloTraveler(rules, stage = 0) {
   const today = rules.todayDate;
-  const miloStage = ((stage % 5) + 5) % 5;
+  const miloStage = Math.max(0, Math.min(5, stage));
+  const isFriendMode = miloStage >= 5;
   const face = {
     sex: 'M',
     skinIdx: 1,
@@ -167,7 +256,7 @@ function makeMiloTraveler(rules, stage = 0) {
       name: 'Balkanov, Milo',
       passportNo,
       purpose: 'VISIT',
-      durationIdx: 1,
+      durationIdx: 0, // 3 DAYS — always complies with any maxStayIdx cap!
       enterByDate: enterBy,
       enterByStr: formatDate(enterBy),
       seal: OFFICIAL_SEALS[0]
@@ -219,12 +308,19 @@ function makeMiloTraveler(rules, stage = 0) {
     displayWeight = 96;
     discrepancies.push({ type: 'contraband', reasonKey: 'disc_contraband', expectedAction: 'DETAIN_OR_DENY' });
   }
-  // Stage 4: ZERO discrepancies! Milo finally did everything 100% by the book!
+  // Stage 4 & 5+: ZERO discrepancies! Milo finally did everything 100% by the book!
+  const chatIdx = miloChatCursor++;
+  const miloFriendChat = isFriendMode ? {
+    it: MILO_FRIEND_CHATS.it[chatIdx % MILO_FRIEND_CHATS.it.length],
+    en: MILO_FRIEND_CHATS.en[chatIdx % MILO_FRIEND_CHATS.en.length]
+  } : null;
 
   return {
     seqId: travelerSeq++,
     isMilo: true,
     miloStage,
+    miloFriendChat,
+    storyTag: isFriendMode ? 'AMICO • MILO BALKANOV' : null,
     isWanted: false,
     wantedRef: null,
     isPlea: false,
@@ -257,8 +353,8 @@ function makeMiloTraveler(rules, stage = 0) {
 export function generateTraveler(rules, options = {}) {
   const today = rules.todayDate;
 
-  // Periodic comedic visits from Milo Balkanov (at most once every 3-4 days, escalating through 5 funny stages!)
-  if (rules.day >= 2 && !options.noSpecial && options.allowMilo && Math.random() < 0.14) {
+  // Periodic comedic visits from Milo Balkanov (never during total foreign embargo!)
+  if (rules.day >= 2 && !rules.citizensOnlyToday && !options.noSpecial && options.allowMilo && Math.random() < 0.14) {
     return makeMiloTraveler(rules, options.miloStage || 0);
   }
 
@@ -780,7 +876,7 @@ export function evaluateInspectionPair(a, b, traveler, rules) {
   if (kinds === 'passport_city+rule_nation' || kinds === 'passport_city+rule_passport') {
     const bad = traveler.discrepancies.some((d) => d.type === 'invalid_city' || d.type === 'fake_nation');
     return bad
-      ? { status: 'mismatch', reasonKey: traveler.isMilo ? 'disc_fake_nation' : 'disc_invalid_city', type: 'invalid_city' }
+      ? { status: 'mismatch', reasonKey: traveler.nationId === FAKE_NATION.id ? 'disc_fake_nation' : 'disc_invalid_city', type: traveler.nationId === FAKE_NATION.id ? 'fake_nation' : 'invalid_city' }
       : { status: 'match' };
   }
 
@@ -797,7 +893,7 @@ export function evaluateInspectionPair(a, b, traveler, rules) {
       : { status: 'match' };
   }
   if (kinds === 'passport_nation+rule_nation' || kinds === 'passport_nation+rule_passport') {
-    const bad = traveler.isMilo || traveler.nationId === FAKE_NATION.id;
+    const bad = traveler.nationId === FAKE_NATION.id;
     return bad
       ? { status: 'mismatch', reasonKey: 'disc_fake_nation', type: 'fake_nation' }
       : { status: 'match' };
