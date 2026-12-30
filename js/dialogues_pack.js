@@ -419,6 +419,74 @@ const DENY_CONVS = {
         'E non si faccia più vedere da queste parti.'
       ]
     ],
+    stay_exceeded: [
+      [
+        'La durata sul suo Permesso d\'Ingresso supera il limite massimo consentito oggi. Ingresso negato.',
+        'Ma il consolato me l\'ha approvato ieri! Non posso restare meno giorni?',
+        'Deve richiedere un permesso con durata conforme al decreto di oggi. Indietro.'
+      ],
+      [
+        'Oggi il Ministero ha ristretto la durata massima dei soggiorni. Il suo permesso non è valido.',
+        'Ho già prenotato l\'albergo per tutto il periodo! Mi state rovinando il viaggio!',
+        'Le direttive di stamattina sono tassative. Torni al consolato per modificarlo.'
+      ],
+      [
+        'Durata di soggiorno troppo lunga rispetto al tetto odierno. Devo respingerla.',
+        'Ogni giorno cambiate i limiti di permanenza! Come fa la gente a organizzarsi?!',
+        'Non decido io i decreti, li applico. Si allontani dallo sportello.'
+      ],
+      [
+        'Non posso autorizzare un soggiorno così lungo oggi. Passaporto respinto.',
+        '(Sospira) D\'accordo... proverò a farmi fare un visto breve domani.',
+        'Ottima idea. Avanti il prossimo.'
+      ]
+    ],
+    citizens_only: [
+      [
+        'Oggi vige l\'embargo totale sugli stranieri: entrano solo cittadini di Valgravia. Negato.',
+        'Solo cittadini di Valgravia?! Ma i miei documenti sono perfetti!',
+        'È un decreto d\'emergenza valido per tutta la giornata. Deve tornare indietro.'
+      ],
+      [
+        'Frontiera chiusa a tutti gli stranieri oggi, salvo diplomatici. Devo respingerla.',
+        'Ho aspettato ore nella neve per sentirmi dire che oggi non entra nessuno?!',
+        'L\'ordine del Ministero è arrivato all\'alba. Riprovi quando riapriranno i varchi.'
+      ],
+      [
+        'Mi spiace, oggi il valico è riservato esclusivamente ai cittadini di Valgravia.',
+        'Che assurdità... sigillate un intero Paese da un giorno all\'altro!',
+        'Faccio solo il mio dovere. Liberi la corsia.'
+      ]
+    ],
+    purpose_banned: [
+      [
+        'Il motivo del suo viaggio è sospeso per decreto odierno. Ingresso negato.',
+        'Sospeso?! Ho preparato questo spostamento da mesi, non può mandarmi via così!',
+        'Oggi il Ministero ha bloccato questa categoria d\'ingresso. Torni un altro giorno.'
+      ],
+      [
+        'Mi spiace, oggi non possiamo accettare ingressi per questo scopo di viaggio.',
+        'Ma il mio permesso è firmato e timbrato! Cosa cambia da ieri a oggi?!',
+        'Cambia la direttiva del mattino. Deve tornare indietro.'
+      ],
+      [
+        'Motivo di viaggio vietato dalle disposizioni odierne. Passaporto respinto.',
+        '(Scuote la testa) Sempre nuove scuse per tenere chiusa la sbarra...',
+        'Le regole sono nel registro ufficiale. Avanti il prossimo.'
+      ]
+    ],
+    fake_nation: [
+      [
+        'Questa nazione non esiste su nessuna mappa ufficiale. Documento respinto!',
+        'Come non esiste?! È la gloriosa repubblica del mio cuore!',
+        'Porti un passaporto vero la prossima volta. Indietro!'
+      ],
+      [
+        'Non posso accettare un passaporto di uno Stato inesistente. Negato!',
+        'E va bene, ci ho provato! Magari domani passo con qualcosa di meglio!',
+        'Sì, magari stampato da uno Stato vero. Avanti il prossimo.'
+      ]
+    ],
     generic: [
       [
         'I suoi documenti non rispettano le direttive odierne. Ingresso negato.',
@@ -746,6 +814,54 @@ const DENY_CONVS = {
         'Turn around before I change my mind and hit the red button.'
       ]
     ],
+    stay_exceeded: [
+      [
+        'The duration on your Entry Permit exceeds today\'s maximum stay limit. Entry denied.',
+        'The consulate approved it yesterday! Can\'t I just stay fewer days?',
+        'You need a permit matching today\'s stay cap. Step back.'
+      ],
+      [
+        'The Ministry capped stay durations this morning. Your permit exceeds the limit.',
+        'I already paid for my hotel! You\'re ruining my entire trip!',
+        'Today\'s directives are strict. Have the consulate issue a shorter permit.'
+      ],
+      [
+        'Your stay duration is too long under today\'s decree. Denied.',
+        'You change the rules every single morning! How is anyone supposed to travel?!',
+        'I only enforce the orders. Next in line.'
+      ]
+    ],
+    citizens_only: [
+      [
+        'Total foreign embargo today: only Valgravia citizens may enter. Denied.',
+        'Only Valgravia citizens?! My papers are completely in order!',
+        'Emergency decree for the entire shift. You must turn back.'
+      ],
+      [
+        'The border is closed to all foreigners today except diplomats. Denied.',
+        'I stood in the snow for hours just to hear nobody gets in?!',
+        'Orders came down at dawn. Try again when the border reopens.'
+      ]
+    ],
+    purpose_banned: [
+      [
+        'Your travel purpose is suspended under today\'s decree. Entry denied.',
+        'Suspended?! I planned this trip for months—you can\'t turn me away!',
+        'The Ministry froze this entry category today. Come back another day.'
+      ],
+      [
+        'Sorry, entries for this travel purpose are prohibited today.',
+        'My permit is signed and sealed! What changed since yesterday?!',
+        'This morning\'s directive changed. Step back from the window.'
+      ]
+    ],
+    fake_nation: [
+      [
+        'This nation does not exist on any official map. Denied!',
+        'What do you mean?! It\'s the finest country in the world!',
+        'Bring a real passport next time. Move along!'
+      ]
+    ],
     generic: [
       [
         'Your documents do not meet today\'s directives. Entry denied.',
@@ -971,6 +1087,52 @@ const CONFRONT_QUESTIONS = {
     work_banned_today: [
       'Gli ingressi per motivo lavoro sono sospesi oggi.',
       'Oggi vige il blocco sui lavoratori stranieri. Non è stato avvisato?'
+    ],
+    stay_exceeded: [
+      'La durata del soggiorno sul permesso supera il limite massimo imposto oggi. Perché chiede un soggiorno così lungo?',
+      'Oggi il Ministero ha imposto un tetto massimo alla durata del soggiorno. Il suo permesso lo supera!',
+      'Guardi la durata sul suo Permesso d\'Ingresso: oggi non sono ammessi soggiorni così estesi. Si spieghi.',
+      'Il suo permesso supera il limite di permanenza consentito oggi. Non era a conoscenza del decreto?'
+    ],
+    citizens_only: [
+      'Oggi vige l\'embargo totale: possono entrare solo cittadini di Valgravia. Perché è in fila?',
+      'La frontiera oggi è chiusa a tutti gli stranieri senza credenziali diplomatiche. Non ha letto gli avvisi?',
+      'Oggi entrano esclusivamente cittadini di Valgravia. Non può passare con questo passaporto.'
+    ],
+    purpose_banned: [
+      'Il motivo indicato sul suo permesso è vietato dal decreto odierno. Perché tenta comunque di entrare?',
+      'Oggi il Ministero ha sospeso gli ingressi per questo scopo di viaggio. Non è stato informato?',
+      'Questo scopo di viaggio oggi non è consentito allo Sportello #4. Ha una spiegazione?'
+    ],
+    missing_entry_permit: [
+      'Lei è stranier{o} ma non mi ha consegnato alcun Permesso d\'Ingresso. Dov\'è?',
+      'Manca il Permesso d\'Ingresso obbligatorio. Ha dimenticato il modulo?',
+      'Senza Permesso d\'Ingresso non può passare. Ce l\'ha o no?'
+    ],
+    missing_id_card: [
+      'Oggi la Carta d\'Identità è obbligatoria. Perché non me l\'ha presentata?',
+      'Manca la sua Carta d\'Identità personale. Dove l\'ha lasciata?',
+      'Le direttive odierne richiedono la Carta d\'Identità. Non la porta con sé?'
+    ],
+    missing_vaccine: [
+      'Chi arriva dalla sua nazione deve esibire il Certificato Vaccinale. Dov\'è il suo?',
+      'Manca il certificato sanitario richiesto dall\'emergenza odierna. Si spieghi.',
+      'Non vedo alcun Certificato Vaccinale tra i suoi documenti. L\'ha fatto il vaccino?'
+    ],
+    missing_work_pass: [
+      'Dichiara di entrare per lavoro, ma manca il Permesso di Lavoro. Dov\'è?',
+      'Senza il modulo del Ministero del Lavoro non può entrare a lavorare. Ce l\'ha?',
+      'Il suo Permesso d\'Ingresso dice LAVORO, ma non ha il Permesso di Lavoro. Spieghi.'
+    ],
+    fake_nation: [
+      'Che razza di nazione sarebbe questa?! Non esiste su nessun atlante ufficiale!',
+      'Questo passaporto sembra disegnato a mano per uno Stato inventato. Mi sta prendendo in giro?',
+      'Non riconosco questa nazione nel registro del Ministero. Da dove viene davvero?'
+    ],
+    wanted_criminal: [
+      'Il suo volto corrisponde esattamente al bollettino dei ricercati del Ministero!',
+      'Non si muova: lei è sulla lista dei latitanti di oggi! Ha qualcosa da dire prima che chiami le guardie?',
+      'La riconosco dal bollettino di sicurezza! Pensa davvero di farla franca allo Sportello #4?'
     ]
   },
   en: {
@@ -1039,6 +1201,43 @@ const CONFRONT_QUESTIONS = {
     work_banned_today: [
       'Work entries are suspended today by Ministry decree.',
       'Foreign workers are blocked today. Didn\'t your employer tell you?'
+    ],
+    stay_exceeded: [
+      'The stay duration on your Entry Permit exceeds today\'s maximum limit. Explain why.',
+      'The Ministry capped allowed stay durations this morning—yours is too long!',
+      'Look at the duration on your permit: stays that long are prohibited today. Care to explain?'
+    ],
+    citizens_only: [
+      'Total foreign embargo today—only Valgravia citizens may cross. Why are you in line?',
+      'The border is closed to all non-diplomatic foreigners today. Didn\'t you see the notices?'
+    ],
+    purpose_banned: [
+      'The travel purpose on your permit is prohibited by today\'s decree. Why try to enter?',
+      'The Ministry suspended entries for this purpose today. Weren\'t you informed?'
+    ],
+    missing_entry_permit: [
+      'Foreign entrants require an Entry Permit. Where is yours?',
+      'You are missing a mandatory Entry Permit. Do you have it or not?'
+    ],
+    missing_id_card: [
+      'An Identity Card is mandatory today. Why didn\'t you hand it over?',
+      'Where is your personal Identity Card?'
+    ],
+    missing_vaccine: [
+      'Travelers from your nation require a Vaccination Certificate today. Where is it?',
+      'I see no Vaccination Certificate among your papers. Explain.'
+    ],
+    missing_work_pass: [
+      'You are entering for work, yet you have no Work Pass. Where is it?',
+      'Without a valid Ministry Work Pass you cannot work here. Do you have one?'
+    ],
+    fake_nation: [
+      'What kind of nation is this?! It doesn\'t exist on any official map!',
+      'This passport looks drawn by hand for a made-up country. Are you joking?'
+    ],
+    wanted_criminal: [
+      'Your face matches today\'s Ministry wanted bulletin!',
+      'Don\'t move—you\'re on the fugitive list! Anything to say before I call the guards?'
     ]
   }
 };
@@ -1109,6 +1308,55 @@ const CONFRONT_REPLIES = {
     height_mismatch: [
       'Sono gli scarponi invernali con la suola alta, ispettore!',
       'All\'anagrafe mi hanno misurat{o} di fretta senza farmi raddrizzare!'
+    ],
+    stay_exceeded: [
+      'Ma il consolato mi ha rilasciato questo permesso solo due giorni fa! Non sapevo del nuovo limite!',
+      'Posso prometterle che ripartirò prima della scadenza, ispettore! Non mi rimandi indietro!',
+      'Come potevo sapere che stamattina avreste accorciato i soggiorni?! Ho già pagato l\'alloggio!',
+      'Se accorcio il viaggio non riesco nemmeno a sbrigare le mie faccende! La prego!'
+    ],
+    citizens_only: [
+      'Nessuno alla stazione ci ha avvisati che oggi entravano solo i valgraviani!',
+      'Ho fatto sei ore di autobus nel gelo! Almeno faccia un\'eccezione per chi ha i documenti in regola!',
+      'Chiuso a tutti gli stranieri?! Ma cosa sta succedendo in questo Paese?!'
+    ],
+    purpose_banned: [
+      'Non sapevo che oggi avessero bloccato questo tipo di ingressi! Il mio permesso è regolare!',
+      'Ho aspettato settimane per avere questo visto e proprio oggi lo sospendete?!',
+      'Le giuro che non darò alcun fastidio, ispettore! Chiuda un occhio solo per oggi!'
+    ],
+    missing_entry_permit: [
+      'Nessuno mi aveva detto che servisse anche un Permesso d\'Ingresso oltre al passaporto!',
+      'Ho cercato di farlo al consolato ma c\'erano tre giorni di coda... non può lasciarmi passare?',
+      'L\'ho lasciato a casa pensando bastasse il passaporto, che disastro!'
+    ],
+    missing_id_card: [
+      'L\'ho lasciata nell\'altra giacca stamattina! Il passaporto non dimostra già chi sono?!',
+      'Mi è scaduta la carta d\'identità la settimana scorsa e sto aspettando quella nuova!',
+      'Non sapevo che oggi la chiedeste proprio a tutti!'
+    ],
+    missing_vaccine: [
+      'Sto benissimo, non ho neanche un colpo di tosse! Il certificato l\'ho perso durante il viaggio!',
+      'In ambulatorio avevano finito i vaccini! Non può respingermi solo per questo!',
+      'Non sapevo ci fosse un\'emergenza sanitaria nella mia regione!'
+    ],
+    missing_work_pass: [
+      'Il mio datore di lavoro ha detto che me l\'avrebbe consegnato appena arrivato in fabbrica!',
+      'Pensavo bastasse il Permesso d\'Ingresso con scritto LAVORO!',
+      'L\'ufficio del lavoro è lentissimo, sto aspettando quel foglio da un mese!'
+    ],
+    expired_permit: [
+      'Il treno si è fermato per la tormenta di neve! Sono in ritardo solo per colpa del meteo!',
+      'Speravo davvero che per qualche giorno di ritardo potesse chiudere un occhio...',
+      'Ho già richiesto il rinnovo ma non è arrivato in tempo per la partenza!'
+    ],
+    expired_work_pass: [
+      'In fabbrica dicono che il rinnovo è già pronto sulla scrivania del direttore!',
+      'È scaduto appena questa settimana, lavoro qui da anni senza mai un problema!'
+    ],
+    fake_nation: [
+      'È un Paese nuovissimo! Non è ancora stato stampato sulle vostre mappe vecchie!',
+      'E va bene, l\'ho disegnato io... ma ammetta che i colori sono venuti bene!'
     ]
   },
   en: {
@@ -1166,6 +1414,47 @@ const CONFRONT_REPLIES = {
     height_mismatch: [
       'It\'s just these thick winter boots, inspector!',
       'The clerk measured me in a rush years ago!'
+    ],
+    stay_exceeded: [
+      'The consulate issued this permit two days ago! Nobody told me about a new cap!',
+      'I promise I\'ll leave early, inspector! Please don\'t turn me away!',
+      'How could I know you shortened stays this morning?! I already paid for my room!'
+    ],
+    citizens_only: [
+      'Nobody at the station warned us only Valgravians were allowed today!',
+      'I rode a freezing bus for six hours! My papers are spotless—please!'
+    ],
+    purpose_banned: [
+      'I didn\'t know this travel purpose was suspended today! My permit is valid!',
+      'I waited weeks for this visa and you freeze it on the exact day I arrive?!'
+    ],
+    missing_entry_permit: [
+      'Nobody told me I needed an Entry Permit on top of my passport!',
+      'The consulate line was three days long—can\'t you let me pass just once?'
+    ],
+    missing_id_card: [
+      'I left it in my other coat this morning! Doesn\'t my passport prove who I am?!',
+      'I didn\'t know you were requiring Identity Cards from everyone today!'
+    ],
+    missing_vaccine: [
+      'I\'m perfectly healthy! I lost the vaccination slip on the train!',
+      'The clinic ran out of doses—you can\'t turn me back for this!'
+    ],
+    missing_work_pass: [
+      'My foreman promised he\'d hand me the Work Pass at the factory gate!',
+      'I thought an Entry Permit saying WORK was enough!'
+    ],
+    expired_permit: [
+      'The snowstorm delayed my train! It\'s not my fault I missed the date!',
+      'I really hoped you\'d overlook a few days\' delay...'
+    ],
+    expired_work_pass: [
+      'The factory swore my renewal is sitting on the manager\'s desk!',
+      'It only lapsed this week—I\'ve worked here for years!'
+    ],
+    fake_nation: [
+      'It\'s a brand-new country! Your old maps just haven\'t caught up yet!',
+      'Alright, I drew it myself... admit the colors look nice though!'
     ]
   }
 };

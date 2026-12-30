@@ -877,11 +877,11 @@ export function evaluateInspectionPair(a, b, traveler, rules) {
     const bad = traveler.discrepancies.some(
       (d) => d.type === 'missing_work_pass' || d.type === 'work_banned_today'
     );
-    const reason = traveler.discrepancies.find((d) => d.type === 'work_banned_today')
-      ? 'disc_work_banned_today'
-      : 'disc_missing_work_pass';
+    const isBanned = traveler.discrepancies.some((d) => d.type === 'work_banned_today');
+    const reason = isBanned ? 'disc_work_banned_today' : 'disc_missing_work_pass';
+    const dType = isBanned ? 'work_banned_today' : 'missing_work_pass';
     return bad
-      ? { status: 'mismatch', reasonKey: reason, type: 'work_issue' }
+      ? { status: 'mismatch', reasonKey: reason, type: dType }
       : { status: 'match' };
   }
   if (kinds === 'permit_purpose+rule_purpose_ban') {
