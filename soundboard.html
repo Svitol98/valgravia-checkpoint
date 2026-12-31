@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VALGRAVIA: CHECKPOINT — Soundboard Test Audio</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #141713;
+      color: #e6e0cc;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    h1 {
+      margin: 0 0 6px 0;
+      color: #e8c36e;
+      font-size: 22px;
+      letter-spacing: 1.5px;
+    }
+    .sub {
+      color: #a6a08d;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 16px;
+      color: #9ed4a8;
+      text-decoration: none;
+      border: 1px solid #4d6b52;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    .section {
+      margin-bottom: 20px;
+      background: #1c201a;
+      border: 2px solid #3c4236;
+      padding: 14px;
+    }
+    .section h2 {
+      margin: 0 0 10px 0;
+      font-size: 13px;
+      letter-spacing: 1.2px;
+      color: #d4aa57;
+      border-bottom: 1px solid #363c30;
+      padding-bottom: 6px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 9px;
+    }
+    button {
+      background: #282e24;
+      color: #efe9d8;
+      border: 1.5px solid #596350;
+      padding: 10px 12px;
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+    }
+    button:hover {
+      background: #343c2f;
+      border-color: #d4aa57;
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+    button.active {
+      background: #42331b;
+      border-color: #f0c966;
+      color: #fff3cc;
+    }
+    .b-title {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+    .b-desc {
+      display: block;
+      font-size: 10.5px;
+      color: #a6a08d;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back-link" href="./">← TORNA AL GIOCO</a>
+    <h1>🔊 VALGRAVIA — SOUNDBOARD COMPLETA</h1>
+    <div class="sub">Clicca qualsiasi pulsante per ascoltare il suono reale del gioco (v81) e decidere cosa migliorare.</div>
+
+    <div class="section">
+      <h2>🚨 ALLARMI & EMERGENZE</h2>
+      <div class="grid">
+        <button data-sfx="siren"><span class="b-title">🚨 Sirena P-166 (Nuova)</span><span class="b-desc">Arresti & emergenze difesa civile</span></button>
+        <button data-sfx="alert"><span class="b-title">⚠ Allerta Evento Casuale</span><span class="b-desc">Triplo segnale radio d'emergenza</span></button>
+        <button data-sfx="blast"><span class="b-title">💣 Esplosione / Impatto</span><span class="b-desc">Granata, attentato, camion-ariete</span></button>
+        <button data-sfx="bell"><span class="b-title">🔔 Campana Fine Turno</span><span class="b-desc">Chiusura giornata / trasferimento</span></button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>📋 SCRIVANIA & DOCUMENTI</h2>
+      <div class="grid">
+        <button data-sfx="stampOk"><span class="b-title">✅ Timbro APPROVATO</span><span class="b-desc">Colpo secco su passaporto (verde)</span></button>
+        <button data-sfx="stampNo"><span class="b-title">❌ Timbro NEGATO</span><span class="b-desc">Colpo grave su passaporto (rosso)</span></button>
+        <button data-sfx="paper"><span class="b-title">📄 Fruscio Carta</span><span class="b-desc">Spostamento fogli / cambio pagina</span></button>
+        <button data-sfx="citation"><span class="b-title">🧾 Stampante Sanzione</span><span class="b-desc">Stampa multa/avviso del Ministero</span></button>
+        <button data-sfx="click"><span class="b-title">🔘 Click Pulsante</span><span class="b-desc">Interruttore meccanico interfaccia</span></button>
+        <button data-sfx="coin"><span class="b-title">💰 Koroni / Bonus</span><span class="b-desc">Guadagno, medaglia, acquisto</span></button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>🔍 ISPEZIONE & SCANNER X</h2>
+      <div class="grid">
+        <button data-sfx="inspSel"><span class="b-title">🔎 Selezione Campo</span><span class="b-desc">Primo clic in modalità ISPEZIONA</span></button>
+        <button data-sfx="inspOk"><span class="b-title">🟢 Dati Coerenti</span><span class="b-desc">Confronto regolare</span></button>
+        <button data-sfx="inspBad"><span class="b-title">🔴 Discrepanza!</span><span class="b-desc">Errore / falsificazione rilevata</span></button>
+        <button data-sfx="scanNorm"><span class="b-title">☢ Scanner X (Normale)</span><span class="b-desc">Scansione dal basso verso l'alto</span></button>
+        <button data-sfx="scanFast"><span class="b-title">⚡ Scanner X (Rapido)</span><span class="b-desc">Scansione potenziata veloce</span></button>
+        <button data-sfx="scanPrint"><span class="b-title">🖨 Stampa Scansione</span><span class="b-desc">Uscita foglio scansione corporea</span></button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>🎙️ SPORTELLO & VOCI</h2>
+      <div class="grid">
+        <button data-sfx="shutter"><span class="b-title">🚪 Serranda d'Acciaio</span><span class="b-desc">Apertura / chiusura manuale</span></button>
+        <button data-sfx="mega"><span class="b-title">📢 Megafono "AVANTI!"</span><span class="b-desc">Chiamata in lingua valgraviana</span></button>
+        <button data-sfx="vInsp"><span class="b-title">🗣 Voce Ispettore Novak</span><span class="b-desc">Frase media (tono basso)</span></button>
+        <button data-sfx="vSup"><span class="b-title">🎖 Voce Supervisore</span><span class="b-desc">Briefing mattutino</span></button>
+        <button data-sfx="vCitM"><span class="b-title">👨 Voce Cittadino (M)</span><span class="b-desc">Conversazione allo sportello</span></button>
+        <button data-sfx="vCitF"><span class="b-title">👩 Voce Cittadina (F)</span><span class="b-desc">Conversazione allo sportello</span></button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>🎵 SOTTOFONDI CONTINUI (ON / OFF)</h2>
+      <div class="grid">
+        <button id="btn-mus" data-sfx="music"><span class="b-title">♫ Marcia di Regime</span><span class="b-desc">Colonna sonora di Valgravia (OFF)</span></button>
+        <button id="btn-amb" data-sfx="amb"><span class="b-title">🌬 Ambiente Cortile</span><span class="b-desc">Vento invernale & brusio coda (OFF)</span></button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { audio } from './js/audio.js';
+    audio.setMuted(false);
+
+    const actions = {
+      siren:     () => audio.sirenDetain(),
+      alert:     () => audio.alertEvent(),
+      blast:     () => audio.blastThud(),
+      bell:      () => audio.dayEndBell(),
+      stampOk:   () => audio.stamp(true),
+      stampNo:   () => audio.stamp(false),
+      paper:     () => audio.paperRustle(),
+      citation:  () => audio.printerCitation(),
+      click:     () => audio.buttonClick(),
+      coin:      () => audio.coinChime(),
+      inspSel:   () => audio.inspectSelect(),
+      inspOk:    () => audio.inspectMatch(),
+      inspBad:   () => audio.inspectMismatch(),
+      scanNorm:  () => audio.scannerSweep(false),
+      scanFast:  () => audio.scannerSweep(true),
+      scanPrint: () => audio.scanPrinter(),
+      shutter:   () => audio.shutter(),
+      mega:      () => audio.megaphoneNext(),
+      vInsp:     () => audio.voiceBurst(108, 6, 'inspector', 'Buongiorno. Mi consegni i documenti, prego.'),
+      vSup:      () => audio.voiceBurst(140, 8, 'supervisor', 'Gloria a Valgravia, Ispettore Novak. Ecco le direttive di oggi.'),
+      vCitM:     () => audio.voiceBurst(135, 8, 'citizen', 'Salve ispettore, devo attraversare il confine per lavoro.'),
+      vCitF:     () => audio.voiceBurst(230, 8, 'citizen', 'Buongiorno ispettore, ecco il mio passaporto e il permesso.'),
+      music: () => {
+        const next = !audio.isMusicOn();
+        audio.setMusic(next);
+        const btn = document.getElementById('btn-mus');
+        btn.classList.toggle('active', next);
+        btn.querySelector('.b-desc').textContent = `Colonna sonora di Valgravia (${next ? 'ON' : 'OFF'})`;
+      },
+      amb: () => {
+        const next = !audio.isAmbienceOn();
+        audio.setAmbience(next);
+        const btn = document.getElementById('btn-amb');
+        btn.classList.toggle('active', next);
+        btn.querySelector('.b-desc').textContent = `Vento invernale & brusio coda (${next ? 'ON' : 'OFF'})`;
+      }
+    };
+
+    document.querySelectorAll('button[data-sfx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const fn = actions[btn.dataset.sfx];
+        if (fn) fn();
+      });
+    });
+  </script>
+</body>
+</html>
