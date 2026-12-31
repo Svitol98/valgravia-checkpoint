@@ -31,7 +31,8 @@ function generateWantedFugitive(rng, index) {
   const firstPool = sex === 'M' ? nation.firstNamesM : nation.firstNamesF;
   const firstName = pickFrom(firstPool, rng);
   const lastName = pickFrom(nation.lastNames, rng);
-  const face = createRandomFace(sex, rng);
+  const age = 24 + Math.floor(rng() * 38);
+  const face = createRandomFace(sex, rng, { age });
   const crimes = [
     { it: 'Sabotaggio industriale', en: 'Industrial sabotage' },
     { it: 'Spionaggio estero', en: 'Foreign espionage' },
@@ -45,6 +46,7 @@ function generateWantedFugitive(rng, index) {
     firstName,
     lastName,
     sex,
+    age,
     nationId: nation.id,
     face,
     crime: pickFrom(crimes, rng),

@@ -44,12 +44,12 @@ function mutatePassportNumber(num) {
   return num.slice(0, idx) + repl;
 }
 
-function makeDob(todayDate) {
-  const age = randInt(19, 64);
+function makeDob(todayDate, fixedAge = null) {
+  const age = typeof fixedAge === 'number' ? fixedAge : randInt(19, 67);
   const year = todayDate.getUTCFullYear() - age;
   const month = randInt(1, 12);
   const day = randInt(1, 28);
-  return `${String(day).padStart(2, '0')}.${String(month).padStart(2, '0')}.${year}`;
+  return { dob: `${String(day).padStart(2, '0')}.${String(month).padStart(2, '0')}.${year}`, age };
 }
 
 const MILO_FRIEND_CHATS = {
@@ -374,6 +374,7 @@ export function generateTraveler(rules, options = {}) {
   let fullName;
   let trueFace;
   let forceDiplomatForValid = false;
+  let travelerAge = randInt(19, 67);
 
   if (spawnWanted) {
     wantedRef = pick(uncaughtWanted);
@@ -384,6 +385,8 @@ export function generateTraveler(rules, options = {}) {
     lastName = wantedRef.lastName;
     fullName = wantedRef.name;
     trueFace = wantedRef.face;
+    if (typeof wantedRef.age === 'number') travelerAge = wantedRef.age;
+    else if (typeof wantedRef.face?.age === 'number') travelerAge = wantedRef.face.age;
   } else if (wantValid) {
     const allowedForeign = NATIONS.filter(
       (n) => n.id !== HOME_NATION_ID && !(rules.bannedNations || []).includes(n.id)
@@ -403,7 +406,7 @@ export function generateTraveler(rules, options = {}) {
     firstName = pick(sex === 'M' ? nation.firstNamesM : nation.firstNamesF);
     lastName = pick(nation.lastNames);
     fullName = `${lastName}, ${firstName}`;
-    trueFace = createRandomFace(sex);
+    trueFace = createRandomFace(sex, Math.random, { age: travelerAge });
   } else {
     // 26% Valgravia citizen, 74% foreign
     const isCitizen = Math.random() < 0.26;
@@ -417,7 +420,7 @@ export function generateTraveler(rules, options = {}) {
     firstName = pick(sex === 'M' ? nation.firstNamesM : nation.firstNamesF);
     lastName = pick(nation.lastNames);
     fullName = `${lastName}, ${firstName}`;
-    trueFace = createRandomFace(sex);
+    trueFace = createRandomFace(sex, Math.random, { age: travelerAge });
   }
 
   const isForeign = nation.id !== HOME_NATION_ID;
@@ -440,7 +443,7 @@ export function generateTraveler(rules, options = {}) {
     durationIdx = randInt(0, DURATIONS_EN.length - 1);
   }
   const passportNo = makePassportNumber(nation.code);
-  const dob = makeDob(today);
+  const { dob } = makeDob(today, travelerAge);
   const trueHeight = sex === 'M' ? randInt(164, 193) : randInt(154, 181);
   const trueWeight = sex === 'M' ? randInt(62, 98) : randInt(49, 79);
 
@@ -665,8 +668,8 @@ export function generateTraveler(rules, options = {}) {
         break;
       }
       case 'sex_mismatch': {
-        // Make sure face has clear visual sex cues
-        trueFace = createRandomFace(sex, Math.random, { forceDistinctSex: true });
+        // Make sure face has clear visual sex cues while preserving age consistency
+        trueFace = createRandomFace(sex, Math.random, { forceDistinctSex: true, age: travelerAge });
         passport.photoFace = trueFace;
         passport.sex = sex === 'M' ? 'F' : 'M';
         discrepancies.push({ type: chosen, reasonKey: 'disc_sex_mismatch', expectedAction: 'DENY' });

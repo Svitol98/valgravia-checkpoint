@@ -12,10 +12,17 @@ const SKIN_TONES = [
   { base: '#d4b0a2', shadow: '#ad8576', deep: '#735045', highlight: '#e6c7ba', cheek: '#c48382' }
 ];
 
-const HAIR_COLORS = [
+const YOUNG_HAIR_COLORS = [
   '#221b17', '#3b281c', '#5c3b24', '#7d532d', '#9e753e',
-  '#752d1d', '#5c5b56', '#8c8a83', '#292c34'
+  '#752d1d', '#292c34'
 ];
+const MID_HAIR_COLORS = [
+  '#5c5b56', '#73706a', '#8c8a83', '#3b281c', '#292c34'
+];
+const SENIOR_HAIR_COLORS = [
+  '#8c8a83', '#a6a39a', '#b8b5ab', '#75736d', '#9c998f'
+];
+const HAIR_COLORS = [...YOUNG_HAIR_COLORS, '#5c5b56', '#8c8a83'];
 
 const COAT_COLORS = [
   '#384237', '#4d362d', '#2b3947', '#542d38', '#4a4633',
@@ -43,38 +50,66 @@ function shadeHex(hex, delta) {
 
 export function createRandomFace(sex = 'M', rng = Math.random, options = {}) {
   const isMale = sex === 'M';
+  const age = typeof options.age === 'number' ? options.age : (22 + randInt(40, rng));
+  const isYoung = age < 32;
+  const isMid = age >= 48 && age < 58;
+  const isSenior = age >= 58;
+
   const skinIdx = randInt(SKIN_TONES.length, rng);
-  const hairColor = pick(HAIR_COLORS, rng);
+  const hairColor = isSenior
+    ? pick(SENIOR_HAIR_COLORS, rng)
+    : isMid
+      ? (rng() < 0.72 ? pick(SENIOR_HAIR_COLORS.slice(0, 4), rng) : pick(MID_HAIR_COLORS, rng))
+      : isYoung
+        ? pick(YOUNG_HAIR_COLORS, rng)
+        : (rng() < 0.14 ? '#5c5b56' : pick(YOUNG_HAIR_COLORS, rng));
   const coatColor = pick(COAT_COLORS, rng);
   const hatColor = pick(HAT_COLORS, rng);
 
   // Male hair styles: 0=short, 1=parted, 2=slick, 3=spiky, 4=bald, 5=receding, 6=curly
   // Female hair styles: 7=bob, 8=long, 9=bun, 10=wavy, 11=pixie, 12=braids
-  const hairStyle = isMale
-    ? pick([0, 1, 2, 3, 4, 5, 6], rng)
-    : (options.forceDistinctSex ? pick([8, 9, 10, 12], rng) : pick([7, 8, 9, 10, 11, 12], rng));
+  let hairStyle;
+  if (isMale) {
+    if (isYoung) hairStyle = pick([0, 1, 2, 3, 6], rng);
+    else if (isSenior) hairStyle = pick([4, 5, 5, 1, 0], rng);
+    else if (isMid) hairStyle = pick([0, 1, 2, 4, 5, 5], rng);
+    else hairStyle = pick([0, 1, 2, 3, 5, 6], rng);
+  } else {
+    if (options.forceDistinctSex) hairStyle = isSenior ? pick([9, 9, 7, 10], rng) : pick([8, 9, 10, 12], rng);
+    else if (isSenior) hairStyle = pick([9, 9, 7, 11, 10], rng);
+    else if (isYoung) hairStyle = pick([7, 8, 8, 10, 11, 12], rng);
+    else hairStyle = pick([7, 8, 9, 10, 11, 12], rng);
+  }
 
   // Facial hair: 0=none, 1=stubble, 2=mustache, 3=goatee, 4=full beard
   const facialHair = isMale
-    ? (options.forceDistinctSex ? pick([2, 3, 4], rng) : (rng() < 0.55 ? pick([1, 2, 3, 4], rng) : 0))
+    ? (options.forceDistinctSex
+      ? pick([2, 3, 4], rng)
+      : (rng() < (isYoung ? 0.35 : isSenior ? 0.62 : 0.52) ? pick(isYoung ? [1, 2, 3] : [1, 2, 3, 4], rng) : 0))
     : 0;
 
   // Glasses: 0=none, 1=rect, 2=round, 3=thick dark
-  const glasses = rng() < 0.28 ? pick([1, 2, 3], rng) : 0;
+  const glassesProb = isSenior ? 0.54 : isMid ? 0.38 : isYoung ? 0.14 : 0.25;
+  const glasses = rng() < glassesProb ? pick(isSenior ? [1, 2, 2] : [1, 2, 3], rng) : 0;
 
   // Hat: 0=none, 1=ushanka, 2=flatcap, 3=beanie, 4=headscarf (F)
   let hat = 0;
-  if (rng() < 0.26) {
-    hat = isMale ? pick([1, 2, 3], rng) : pick([3, 4], rng);
+  if (rng() < (isSenior ? 0.32 : 0.24)) {
+    hat = isMale ? pick(isSenior ? [1, 2, 2] : [1, 2, 3], rng) : pick(isSenior ? [4, 4, 3] : [3, 4], rng);
   }
+
+  const wrinkles = isSenior ? true : isMid ? (rng() < 0.88) : isYoung ? false : (rng() < 0.28);
+  const eyeStyle = isSenior ? pick([1, 3, 3, 0], rng) : isYoung ? pick([0, 2, 0, 1], rng) : randInt(4, rng);
 
   return {
     sex,
+    age,
+    elderly: isSenior,
     skinIdx,
     faceShape: randInt(4, rng), // 0=oval, 1=square, 2=narrow, 3=wide/heavy
     hairStyle,
     hairColor,
-    eyeStyle: randInt(4, rng), // 0=standard, 1=narrow/heavy, 2=alert, 3=tired bags
+    eyeStyle, // 0=standard, 1=narrow/heavy, 2=alert, 3=tired bags
     browStyle: randInt(4, rng), // 0=normal, 1=thick, 2=angled, 3=arched
     noseStyle: randInt(4, rng), // 0=small, 1=long, 2=wide/bulbous, 3=hooked
     mouthStyle: randInt(4, rng), // 0=neutral, 1=frown, 2=slight smile, 3=stern
@@ -83,9 +118,9 @@ export function createRandomFace(sex = 'M', rng = Math.random, options = {}) {
     hat,
     hatColor,
     coatColor,
-    scar: rng() < 0.14 ? randInt(3, rng) + 1 : 0,
-    wrinkles: rng() < 0.42,
-    lipstick: !isMale && (options.forceDistinctSex || rng() < 0.45)
+    scar: rng() < (isYoung ? 0.08 : 0.15) ? randInt(3, rng) + 1 : 0,
+    wrinkles,
+    lipstick: !isMale && (options.forceDistinctSex || rng() < (isSenior ? 0.25 : 0.48))
   };
 }
 
@@ -337,13 +372,25 @@ export function renderPortrait(canvas, face, opts = {}) {
   px(cx - Math.floor(rx), 33, 2, 12, skin.shadow);
   px(cx + Math.floor(rx) - 2, 33, 2, 12, skin.shadow);
 
-  // Wrinkles / nasolabial lines / scars
-  if (face.wrinkles) {
-    px(cx - 7, 25, 14, 1, skin.shadow);
+  // Wrinkles / nasolabial lines / elderly aging cues / scars
+  if (face.wrinkles || face.elderly) {
+    px(cx - 7, 25, 14, 1, face.elderly ? skin.deep : skin.shadow);
     px(cx - 5, 27, 10, 1, skin.shadow);
     // Nasolabial folds (makes faces look genuinely human & older)
-    pLine(cx - 6, 42, cx - 9, 48, skin.shadow, 1);
-    pLine(cx + 6, 42, cx + 9, 48, skin.shadow, 1);
+    pLine(cx - 6, 42, cx - 9, 48, face.elderly ? skin.deep : skin.shadow, 1);
+    pLine(cx + 6, 42, cx + 9, 48, face.elderly ? skin.deep : skin.shadow, 1);
+  }
+  if (face.elderly) {
+    // Extra forehead crease, crow's feet, cheek hollows & marionette lines for seniors (58+)
+    px(cx - 6, 23, 12, 1, skin.shadow);
+    px(cx - 12, 34, 2, 1, skin.deep);
+    px(cx - 12, 36, 2, 1, skin.shadow);
+    px(cx + 10, 34, 2, 1, skin.deep);
+    px(cx + 10, 36, 2, 1, skin.shadow);
+    // Subtle cheek hollow & lower mouth creases
+    pLine(cx - 8, 49, cx - 7, 53, skin.shadow, 1);
+    pLine(cx + 8, 49, cx + 7, 53, skin.shadow, 1);
+    px(cx - 4, 53, 8, 1, skin.shadow);
   }
   if (face.scar === 1) pLine(cx - 9, 30, cx - 7, 39, '#7a3b36', 1);
   else if (face.scar === 2) pLine(cx + 6, 40, cx + 12, 43, '#7a3b36', 1);
