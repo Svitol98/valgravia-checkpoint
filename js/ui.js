@@ -483,8 +483,11 @@ export class UIController {
     document.getElementById('booth-guard-right')?.classList.remove('active');
     document.getElementById('booth-shutter')?.classList.remove('detain-visor');
 
+    const sightEl = document.getElementById('booth-height-sightline');
+
     if (!traveler) {
       if (wantedLed) wantedLed.style.display = 'none';
+      if (sightEl) sightEl.style.display = 'none';
       canvas.style.display = 'none';
       emptyEl.style.display = 'flex';
       if (dialogueText !== null) {
@@ -509,6 +512,17 @@ export class UIController {
 
     emptyEl.style.display = 'none';
     canvas.style.display = 'block';
+
+    // Physically position citizen against the calibrated stadiometer wall (2.0m = 13%, 0.75% per cm)
+    const hCm = Math.max(145, Math.min(200, Number(traveler.trueHeight) || 175));
+    const crownPct = 13 + (200 - hCm) * 0.75;
+    // Head crown sits at y=16 out of 108px -> 16/108 * 105% = 15.55% from canvas top
+    canvas.style.top = `${(crownPct - 15.55).toFixed(2)}%`;
+    if (sightEl) {
+      sightEl.style.top = `${crownPct.toFixed(2)}%`;
+      sightEl.style.display = 'block';
+    }
+
     const initialMood = traveler.isPlea ? 'pleading' : traveler.isMilo ? 'happy' : 'neutral';
     this.currentMood = initialMood;
     renderPortrait(canvas, traveler.trueFace, { mode: 'booth', mood: initialMood, blink: false });
@@ -589,6 +603,8 @@ export class UIController {
     if (gRight) gRight.classList.remove('active');
     if (actorEl) actorEl.classList.remove('walk-in', 'walk-out-right', 'walk-out-left', 'walk-out-detain');
     if (canvas) canvas.style.display = 'none';
+    const sightEl = document.getElementById('booth-height-sightline');
+    if (sightEl) sightEl.style.display = 'none';
     if (emptyEl) emptyEl.style.display = 'flex';
     if (storyTagEl) storyTagEl.style.display = 'none';
     if (wantedLed) wantedLed.style.display = 'none';

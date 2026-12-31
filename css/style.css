@@ -562,27 +562,61 @@ button:disabled {
   position: absolute;
   inset: 0;
   z-index: 1;
-  padding: 24px 0 4px 4px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
   pointer-events: none;
   background:
     linear-gradient(180deg,
-      #221c18 0%, #221c18 12%,
-      #362c26 12%, #2e2520 88%,
-      #1c1714 88%, #171310 100%);
+      #221c18 0%, #221c18 11%,
+      #3a3029 11%, #312822 89%,
+      #1c1714 89%, #171310 100%);
 }
-.booth-height-chart span {
-  position: relative;
-  display: block;
-  font-size: 9px;
-  font-weight: 700;
+.booth-height-chart span.h-major {
+  position: absolute;
+  left: 0;
+  right: 0;
+  font-size: 9.5px;
+  font-weight: 800;
   line-height: 1;
-  color: rgba(16, 12, 10, 0.72);
-  text-shadow: 0 1px 0 rgba(255, 235, 200, 0.08);
-  border-top: 1px solid rgba(15, 11, 9, 0.48);
-  padding-top: 1px;
+  letter-spacing: 0.3px;
+  color: rgba(232, 218, 186, 0.56);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
+  border-top: 1px solid rgba(226, 208, 172, 0.24);
+  padding: 2px 0 0 4px;
+}
+.booth-height-chart span.h-minor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  border-top: 1px dashed rgba(226, 208, 172, 0.11);
+}
+.booth-height-sightline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  z-index: 4;
+  display: none;
+  pointer-events: none;
+  border-top: 1px dashed rgba(235, 198, 108, 0.42);
+  transition: top 0.18s ease-out;
+}
+.booth-height-sightline::before,
+.booth-height-sightline::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  width: 0;
+  height: 0;
+  border-top: 3.5px solid transparent;
+  border-bottom: 3.5px solid transparent;
+}
+.booth-height-sightline::before {
+  left: 0;
+  border-left: 6px solid rgba(235, 198, 108, 0.85);
+}
+.booth-height-sightline::after {
+  right: 0;
+  border-right: 6px solid rgba(235, 198, 108, 0.85);
 }
 .booth-wall-backdrop::before {
   content: '';
@@ -670,11 +704,14 @@ body.inspect-mode .wall-mounted-item {
 }
 
 #booth-canvas {
-  position: relative;
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
   z-index: 2;
-  height: 86%;
+  height: 105%;
   width: auto;
-  aspect-ratio: 72 / 80;
+  aspect-ratio: 72 / 108;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   display: none;

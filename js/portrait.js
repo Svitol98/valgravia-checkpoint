@@ -153,14 +153,14 @@ export function createImposterFace(originalFace, rng = Math.random) {
  */
 export function renderPortrait(canvas, face, opts = {}) {
   if (!canvas || !face) return;
+  const mode = opts.mode || 'booth';
   const W = 72;
-  const H = 80;
+  const H = mode === 'booth' ? 108 : 80;
   if (canvas.width !== W) canvas.width = W;
   if (canvas.height !== H) canvas.height = H;
 
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
-  const mode = opts.mode || 'booth';
 
   if (mode === 'xray') {
     renderXray(ctx, W, H, !!opts.hasContraband, opts.sex || face.sex, opts.contrabandType);
@@ -270,9 +270,10 @@ export function renderPortrait(canvas, face, opts = {}) {
     }
   }
 
-  // 3. Shoulders, Coat & Scarf/Collar (gritty sloped silhouette)
+  // 3. Shoulders, Coat & Scarf/Collar (gritty sloped silhouette; extends smoothly to H in booth mode for tall citizens!)
   const shHalf = isF ? 25 : 29;
-  for (let row = 0; row < 22; row++) {
+  const coatRows = H - 58;
+  for (let row = 0; row < coatRows; row++) {
     const y = 58 + row;
     const t = Math.min(1, row / 11);
     const half = Math.round(13 + (shHalf - 13) * Math.sqrt(t));
@@ -284,8 +285,8 @@ export function renderPortrait(canvas, face, opts = {}) {
   // Shoulder highlight ridge & fabric folds
   pLine(cx - shHalf + 4, 66, cx - 14, 60, coatLight, 1);
   pLine(cx + 14, 60, cx + shHalf - 4, 66, coatLight, 1);
-  pLine(cx - 18, 66, cx - 22, 79, coatDark, 2);
-  pLine(cx + 17, 66, cx + 21, 79, coatDark, 2);
+  pLine(cx - 18, 66, cx - 22, H - 1, coatDark, 2);
+  pLine(cx + 17, 66, cx + 21, H - 1, coatDark, 2);
 
   // Shirt V & lapels / draped scarf
   if (isF && (face.skinIdx % 2 === 1)) {
@@ -302,8 +303,8 @@ export function renderPortrait(canvas, face, opts = {}) {
     }
     // Dark tie or collar buttons
     if (!isF) {
-      px(cx - 2, 62, 4, 18, '#262320');
-      px(cx - 1, 63, 1, 16, '#3b3530');
+      px(cx - 2, 62, 4, H - 62, '#262320');
+      px(cx - 1, 63, 1, H - 64, '#3b3530');
     }
     // Lapels
     pLine(cx - 9, 59, cx - 14, 68, coatDark, 2);
