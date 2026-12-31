@@ -362,8 +362,8 @@ export function generateTraveler(rules, options = {}) {
   const targetValidRate = Math.max(0.42, 0.58 - (rules.day - 1) * 0.012);
   const wantValid = !!options.forceValid || Math.random() < targetValidRate;
 
-  // Check if an uncaught wanted fugitive should appear (only on invalid rolls)
-  const uncaughtWanted = (rules.wanted || []).filter((w) => !w.caught);
+  // Check if an uncaught wanted fugitive who hasn't appeared yet today should appear (only on invalid rolls)
+  const uncaughtWanted = (rules.wanted || []).filter((w) => !w.caught && !w.appeared && !w.storyOnly);
   const spawnWanted = !wantValid && uncaughtWanted.length > 0 && Math.random() < 0.24;
 
   let wantedRef = null;
@@ -377,6 +377,7 @@ export function generateTraveler(rules, options = {}) {
 
   if (spawnWanted) {
     wantedRef = pick(uncaughtWanted);
+    wantedRef.appeared = true;
     nation = getNationById(wantedRef.nationId);
     sex = wantedRef.sex;
     firstName = wantedRef.firstName;

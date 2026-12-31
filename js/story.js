@@ -1031,7 +1031,7 @@ function buildStoryTraveler(cfg, rules) {
 
   let wantedRef = null;
   if (cfg.wantedObj) {
-    wantedRef = cfg.wantedObj;
+    wantedRef = { ...cfg.wantedObj, storyOnly: true, appeared: true };
     if (!rules.wanted.some((w) => w.id === wantedRef.id)) {
       rules.wanted.unshift(wantedRef);
     }
