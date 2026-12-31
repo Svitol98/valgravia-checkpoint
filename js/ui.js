@@ -17,35 +17,45 @@ import { buildAttackClipping } from './events_pack.js';
 
 // Physical wall mounting coordinates inside #booth-wall-backdrop (clearly visible around & behind citizens!)
 const WALL_SLOTS = {
-  clara_drawing:    { left: 4,  top: 15, w: 28, h: 25, tilt: -3 },
-  plaque_glory:     { left: 32, top: 14, w: 36, h: 16, tilt: 0  },
-  oil_krasnograd:   { left: 68, top: 15, w: 28, h: 24, tilt: 1  },
-  clock_brass:      { left: 73, top: 41, w: 23, h: 21, tilt: 0  },
-  family_photo_frame:  { left: 4,  top: 66, w: 24, h: 20, tilt: -2 },
-  valgravia_map_frame: { left: 68, top: 64, w: 28, h: 21, tilt: 1  },
-  bronze_eagle:        { left: 36, top: 14, w: 28, h: 18, tilt: 0  },
-  lantern_emblem:   { left: 4,  top: 42, w: 22, h: 24, tilt: 2  },
-  milo_pennant:     { left: 67, top: 15, w: 29, h: 21, tilt: -4 },
-  mira_medallion:   { left: 5,  top: 43, w: 22, h: 22, tilt: -2 },
-  sofia_brooch:     { left: 72, top: 42, w: 23, h: 22, tilt: 2  },
-  konrad_patch:     { left: 4,  top: 66, w: 22, h: 18, tilt: -5 },
-  tunnel_sketch:    { left: 70, top: 64, w: 26, h: 20, tilt: 3  },
-  nadia_feather:    { left: 6,  top: 16, w: 23, h: 24, tilt: 4  },
-  jozef_candle:     { left: 74, top: 64, w: 21, h: 21, tilt: 0  },
-  sato_calligraphy: { left: 73, top: 16, w: 23, h: 29, tilt: -1 },
-  daria_cassette:   { left: 4,  top: 66, w: 24, h: 18, tilt: 4  },
-  mercy_postcard:   { left: 4,  top: 43, w: 25, h: 19, tilt: -4 },
-  mercy_painting:   { left: 69, top: 41, w: 27, h: 23, tilt: 2  }
+  // Left flank (inner + outer columns) & Right flank (inner + outer columns) — keeps center citizen & height wall crystal clear!
+  clara_drawing:       { left: 6,  top: 14, w: 15, h: 17, tilt: -3 },
+  plaque_glory:        { left: 22, top: 13, w: 17, h: 11, tilt: 0  },
+  oil_krasnograd:      { left: 80, top: 14, w: 16, h: 17, tilt: 1  },
+  clock_brass:         { left: 64, top: 14, w: 14, h: 16, tilt: 0  },
+  family_photo_frame:  { left: 6,  top: 34, w: 15, h: 16, tilt: -2 },
+  valgravia_map_frame: { left: 80, top: 34, w: 16, h: 16, tilt: 1  },
+  bronze_eagle:        { left: 63, top: 34, w: 15, h: 13, tilt: 0  },
+  lantern_emblem:      { left: 22, top: 34, w: 13, h: 16, tilt: 2  },
+  milo_pennant:        { left: 6,  top: 54, w: 16, h: 15, tilt: -4 },
+  mira_medallion:      { left: 23, top: 54, w: 13, h: 16, tilt: -2 },
+  sofia_brooch:        { left: 64, top: 54, w: 14, h: 16, tilt: 2  },
+  konrad_patch:        { left: 81, top: 54, w: 14, h: 14, tilt: -5 },
+  tunnel_sketch:       { left: 6,  top: 73, w: 16, h: 15, tilt: 3  },
+  nadia_feather:       { left: 23, top: 73, w: 13, h: 16, tilt: 4  },
+  jozef_candle:        { left: 64, top: 73, w: 13, h: 16, tilt: 0  },
+  sato_calligraphy:    { left: 81, top: 71, w: 14, h: 20, tilt: -1 },
+  daria_cassette:      { left: 22, top: 25, w: 14, h: 12, tilt: 4  },
+  mercy_postcard:      { left: 64, top: 26, w: 14, h: 12, tilt: -4 },
+  mercy_painting:      { left: 80, top: 24, w: 15, h: 15, tilt: 2  }
 };
 
 const FALLBACK_WALL_SLOTS = [
-  { left: 4,  top: 16, w: 24, h: 22, tilt: -2 },
-  { left: 72, top: 16, w: 24, h: 22, tilt: 2  },
-  { left: 4,  top: 42, w: 23, h: 21, tilt: 1  },
-  { left: 73, top: 42, w: 23, h: 21, tilt: -2 },
-  { left: 32, top: 14, w: 36, h: 16, tilt: 0  },
-  { left: 5,  top: 65, w: 21, h: 18, tilt: -3 },
-  { left: 73, top: 65, w: 21, h: 18, tilt: 3  }
+  { left: 6,  top: 14, w: 15, h: 16, tilt: -2 },
+  { left: 80, top: 14, w: 15, h: 16, tilt: 2  },
+  { left: 22, top: 14, w: 14, h: 15, tilt: 1  },
+  { left: 64, top: 14, w: 14, h: 15, tilt: -1 },
+  { left: 6,  top: 34, w: 15, h: 16, tilt: 1  },
+  { left: 80, top: 34, w: 15, h: 16, tilt: -2 },
+  { left: 22, top: 34, w: 14, h: 15, tilt: -2 },
+  { left: 64, top: 34, w: 14, h: 15, tilt: 2  },
+  { left: 6,  top: 54, w: 15, h: 16, tilt: -3 },
+  { left: 80, top: 54, w: 15, h: 16, tilt: 3  },
+  { left: 22, top: 54, w: 14, h: 15, tilt: 2  },
+  { left: 64, top: 54, w: 14, h: 15, tilt: -2 },
+  { left: 6,  top: 73, w: 15, h: 15, tilt: -1 },
+  { left: 80, top: 73, w: 15, h: 15, tilt: 1  },
+  { left: 22, top: 73, w: 14, h: 15, tilt: 3  },
+  { left: 64, top: 73, w: 14, h: 15, tilt: -3 }
 ];
 
 function getKeepsakeArtSvg(id) {
@@ -1310,19 +1320,19 @@ export class UIController {
         const hasCustomPos = typeof entry.x === 'number' && typeof entry.y === 'number';
 
         if (!hasCustomPos) {
-          const key = `${Math.round(slot.left / 15)}_${Math.round(slot.top / 15)}`;
+          const key = `${Math.round(slot.left / 10)}_${Math.round(slot.top / 12)}`;
           if (usedCoords.has(key)) {
             // Pick next free fallback slot so nothing covers an existing hung artwork
             for (let tries = 0; tries < FALLBACK_WALL_SLOTS.length; tries++) {
               const cand = FALLBACK_WALL_SLOTS[(fallbackIdx + tries) % FALLBACK_WALL_SLOTS.length];
-              const ck = `${Math.round(cand.left / 15)}_${Math.round(cand.top / 15)}`;
+              const ck = `${Math.round(cand.left / 10)}_${Math.round(cand.top / 12)}`;
               if (!usedCoords.has(ck)) {
                 slot = cand;
                 break;
               }
             }
           }
-          usedCoords.add(`${Math.round(slot.left / 15)}_${Math.round(slot.top / 15)}`);
+          usedCoords.add(`${Math.round(slot.left / 10)}_${Math.round(slot.top / 12)}`);
         }
         fallbackIdx++;
 
