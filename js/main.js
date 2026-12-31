@@ -63,6 +63,7 @@ let eventInterval = null;
 let blackoutTimeout = null;
 let overviewZoomTimer = null;
 let shiftEventTriggered = false;
+let consecutiveInvalidInShift = 0;
 let lastEventType = null;
 let usedEventTypes = new Set();
 let usedLifeStories = new Set();
@@ -967,6 +968,7 @@ function startDay() {
   clearBlackout();
   setOverviewEventZoom(false);
   shiftEventTriggered = false;
+  consecutiveInvalidInShift = 0;
   migrateCampaignState(state);
   pendingEndOfDay = false;
   isScanning = false;
@@ -1093,7 +1095,15 @@ function callNextTraveler() {
     const miloStage = state.story?.miloStage || 0;
     const miloCooldown = miloStage >= 4 ? 5 : 4;
     const allowMilo = state.day >= 2 && state.day !== 35 && !state.rules?.citizensOnlyToday && (state.day - lastMilo >= miloCooldown);
-    traveler = generateTraveler(state.rules, { allowMilo, miloStage });
+    const forceValid = consecutiveInvalidInShift >= 3;
+    traveler = generateTraveler(state.rules, { allowMilo, miloStage, forceValid });
+  }
+  if (!traveler.storyId?.startsWith('supervisor_')) {
+    if (traveler.requiredAction === 'APPROVE') {
+      consecutiveInvalidInShift = 0;
+    } else {
+      consecutiveInvalidInShift++;
+    }
   }
   if ((traveler.isMilo || traveler.storyId === 'milo_day35') && state.story) {
     state.story.lastMiloDay = state.day;

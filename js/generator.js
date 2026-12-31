@@ -357,9 +357,14 @@ export function generateTraveler(rules, options = {}) {
     return makeMiloTraveler(rules, miloStage);
   }
 
-  // Check if an uncaught wanted fugitive should appear (~14% chance when wanted exist)
+  // Balanced Papers, Please pacing: even on Day 42+ with heavy embargoes & stay caps,
+  // guarantee a healthy ~42-48% valid-traveler ratio instead of multiplicative 95% rejections!
+  const targetValidRate = Math.max(0.42, 0.58 - (rules.day - 1) * 0.012);
+  const wantValid = !!options.forceValid || Math.random() < targetValidRate;
+
+  // Check if an uncaught wanted fugitive should appear (only on invalid rolls)
   const uncaughtWanted = (rules.wanted || []).filter((w) => !w.caught);
-  const spawnWanted = uncaughtWanted.length > 0 && Math.random() < 0.16;
+  const spawnWanted = !wantValid && uncaughtWanted.length > 0 && Math.random() < 0.24;
 
   let wantedRef = null;
   let nation;
@@ -368,6 +373,7 @@ export function generateTraveler(rules, options = {}) {
   let lastName;
   let fullName;
   let trueFace;
+  let forceDiplomatForValid = false;
 
   if (spawnWanted) {
     wantedRef = pick(uncaughtWanted);
@@ -377,9 +383,29 @@ export function generateTraveler(rules, options = {}) {
     lastName = wantedRef.lastName;
     fullName = wantedRef.name;
     trueFace = wantedRef.face;
+  } else if (wantValid) {
+    const allowedForeign = NATIONS.filter(
+      (n) => n.id !== HOME_NATION_ID && !(rules.bannedNations || []).includes(n.id)
+    );
+    if (rules.citizensOnlyToday) {
+      if (rules.allowDiplomatic && Math.random() < 0.22 && allowedForeign.length > 0) {
+        nation = pick(allowedForeign);
+        forceDiplomatForValid = true;
+      } else {
+        nation = getNationById(HOME_NATION_ID);
+      }
+    } else {
+      const isCitizen = allowedForeign.length === 0 || Math.random() < 0.38;
+      nation = isCitizen ? getNationById(HOME_NATION_ID) : pick(allowedForeign);
+    }
+    sex = Math.random() < 0.52 ? 'M' : 'F';
+    firstName = pick(sex === 'M' ? nation.firstNamesM : nation.firstNamesF);
+    lastName = pick(nation.lastNames);
+    fullName = `${lastName}, ${firstName}`;
+    trueFace = createRandomFace(sex);
   } else {
-    // 32% Valgravia citizen, 68% foreign
-    const isCitizen = Math.random() < 0.32;
+    // 26% Valgravia citizen, 74% foreign
+    const isCitizen = Math.random() < 0.26;
     if (isCitizen) {
       nation = getNationById(HOME_NATION_ID);
     } else {
@@ -394,8 +420,24 @@ export function generateTraveler(rules, options = {}) {
   }
 
   const isForeign = nation.id !== HOME_NATION_ID;
-  const purpose = isForeign ? pick(PURPOSES) : 'IMMIGRATE';
-  const durationIdx = randInt(0, DURATIONS_EN.length - 1);
+  let purpose;
+  if (!isForeign) {
+    purpose = 'IMMIGRATE';
+  } else if (wantValid) {
+    const disallowed = new Set(rules.bannedPurposes || []);
+    if (rules.banWorkToday) disallowed.add('WORK');
+    const validPurposes = PURPOSES.filter((p) => !disallowed.has(p));
+    purpose = pick(validPurposes.length > 0 ? validPurposes : ['VISIT']);
+  } else {
+    purpose = pick(PURPOSES);
+  }
+
+  let durationIdx;
+  if (wantValid && typeof rules.maxStayIdx === 'number') {
+    durationIdx = randInt(0, Math.max(0, rules.maxStayIdx));
+  } else {
+    durationIdx = randInt(0, DURATIONS_EN.length - 1);
+  }
   const passportNo = makePassportNumber(nation.code);
   const dob = makeDob(today);
   const trueHeight = sex === 'M' ? randInt(164, 193) : randInt(154, 181);
@@ -424,11 +466,12 @@ export function generateTraveler(rules, options = {}) {
   let entryPermit = null;
   let diplomaticPass = null;
   const isDiplomat =
-    isForeign &&
-    !spawnWanted &&
-    rules.allowDiplomatic &&
-    purpose !== 'WORK' &&
-    Math.random() < 0.11;
+    forceDiplomatForValid ||
+    (isForeign &&
+      !spawnWanted &&
+      rules.allowDiplomatic &&
+      purpose !== 'WORK' &&
+      Math.random() < 0.11);
 
   if (isDiplomat) {
     diplomaticPass = {
@@ -569,8 +612,8 @@ export function generateTraveler(rules, options = {}) {
     });
   }
 
-  // If no discrepancy yet, roll whether this traveler should have an injected discrepancy
-  if (discrepancies.length === 0 && Math.random() < rules.discrepancyRate) {
+  // If this traveler was rolled as INVALID and hasn't triggered a rule ban yet, inject one clear discrepancy!
+  if (!wantValid && discrepancies.length === 0) {
     const pool = [
       'expired_passport',
       'invalid_city',
