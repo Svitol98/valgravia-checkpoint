@@ -1112,35 +1112,98 @@ class SoundEngine {
     tear.start(feedStart + 0.16);
   }
 
-  // 11. Cold War Bunker Spinning Rotor Siren (Option B — approved by user!)
+  // 11. Soviet / Russian P-166 Civil Defense Air-Raid Siren ("Внимание всем!" / "Attention to Everyone!")
+  // Heavy slow-rising horn wail -> eerie metallic peak -> long haunting fall with outdoor courtyard echo!
   sirenDetain() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const t = ctx.currentTime;
 
-    [1.0, 2.0].forEach((mult, idx) => {
+    // Prevent overlapping sirens if two alerts trigger back-to-back
+    if (this._activeSirenStop) {
+      try { this._activeSirenStop(); } catch {}
+      this._activeSirenStop = null;
+    }
+
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.001, t);
+    master.gain.linearRampToValueAtTime(0.24, t + 0.35);
+    master.gain.setValueAtTime(0.25, t + 1.95);
+    master.gain.exponentialRampToValueAtTime(0.001, t + 3.65);
+
+    // Outdoor metal horn resonance (peaking nasal formant + warm lowpass + subtle drive)
+    const hornPeak = ctx.createBiquadFilter();
+    hornPeak.type = 'peaking';
+    hornPeak.frequency.value = 920;
+    hornPeak.Q.value = 2.6;
+    hornPeak.gain.value = 6.5;
+
+    const hornLp = ctx.createBiquadFilter();
+    hornLp.type = 'lowpass';
+    hornLp.frequency.setValueAtTime(750, t);
+    hornLp.frequency.linearRampToValueAtTime(1650, t + 1.5);
+    hornLp.frequency.linearRampToValueAtTime(820, t + 3.5);
+
+    const shaper = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i * 2) / 256 - 1;
+      curve[i] = Math.tanh(x * 1.9);
+    }
+    shaper.curve = curve;
+
+    // Subtle courtyard tower slapback echo (155ms + 320ms)
+    const echo1 = ctx.createDelay(0.5);
+    echo1.delayTime.value = 0.155;
+    const echo1G = ctx.createGain();
+    echo1G.gain.value = 0.28;
+
+    const echo2 = ctx.createDelay(0.5);
+    echo2.delayTime.value = 0.32;
+    const echo2G = ctx.createGain();
+    echo2G.gain.value = 0.14;
+
+    const echoLp = ctx.createBiquadFilter();
+    echoLp.type = 'lowpass';
+    echoLp.frequency.value = 950;
+
+    shaper.connect(hornPeak).connect(hornLp).connect(master);
+    hornLp.connect(echo1).connect(echoLp).connect(echo1G).connect(master);
+    hornLp.connect(echo2).connect(echoLp).connect(echo2G).connect(master);
+    this._out(master, 0.9);
+
+    // 3 detuned layers (fundamental sawtooth horn + slightly detuned 2nd harmonic + deep sub weight)
+    const layers = [
+      { type: 'sawtooth', mult: 1.0,    detune: 0,  gain: 0.58 },
+      { type: 'triangle', mult: 1.005,  detune: 6,  gain: 0.34 },
+      { type: 'sine',     mult: 2.003,  detune: -4, gain: 0.18 },
+      { type: 'sine',     mult: 0.5,    detune: 0,  gain: 0.20 }
+    ];
+
+    const oscs = layers.map((l) => {
       const osc = ctx.createOscillator();
-      osc.type = idx === 0 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(160 * mult, t);
-      osc.frequency.exponentialRampToValueAtTime(590 * mult, t + 0.85);
-      osc.frequency.exponentialRampToValueAtTime(240 * mult, t + 1.65);
+      osc.type = l.type;
+      osc.detune.value = l.detune;
+      // Classic P-166 slow dramatic rise (180Hz -> 635Hz), brief peak hold, long eerie descent (-> 195Hz)
+      osc.frequency.setValueAtTime(180 * l.mult, t);
+      osc.frequency.exponentialRampToValueAtTime(635 * l.mult, t + 1.48);
+      osc.frequency.exponentialRampToValueAtTime(645 * l.mult, t + 1.82);
+      osc.frequency.exponentialRampToValueAtTime(195 * l.mult, t + 3.58);
 
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 1100;
-
-      const g = ctx.createGain();
-      const peak = idx === 0 ? 0.22 : 0.07;
-      g.gain.setValueAtTime(0.001, t);
-      g.gain.linearRampToValueAtTime(peak, t + 0.25);
-      g.gain.setValueAtTime(peak, t + 0.95);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 1.72);
-
-      osc.connect(lp).connect(g);
-      this._out(g, 0.85);
+      const lg = ctx.createGain();
+      lg.gain.value = l.gain;
+      osc.connect(lg).connect(shaper);
       osc.start(t);
-      osc.stop(t + 1.75);
+      osc.stop(t + 3.72);
+      return osc;
     });
+
+    this._activeSirenStop = () => {
+      const now = ctx.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setTargetAtTime(0.0001, now, 0.04);
+      oscs.forEach((o) => { try { o.stop(now + 0.15); } catch {} });
+    };
   }
 
   // 12. Iconic Papers, Please-style bottom-to-top backscatter scanner sound
