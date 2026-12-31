@@ -325,112 +325,195 @@ class SoundEngine {
     cl.start(t + 0.13);
   }
 
-  // 4. Authentic Heavy Steel Rolling Garage/Booth Shutter (metallic slat-by-slat rattle in rails + heavy iron slam!)
+  // 4. Authentic Old Electric Steel Rolling Shutter ("vecchia serranda elettrica")
+  // Contactor click + 50Hz AC motor/gearbox drone + rhythmic galvanized slat clatter in steel tracks + limit-switch cutoff & heavy iron settle
   shutter() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const t = ctx.currentTime;
-    const dur = 0.62;
+    const runDur = 1.08;
 
-    // 1. Metallic rail scrape bed (iron sliding inside steel guide channels)
-    const scrape = ctx.createBufferSource();
-    scrape.buffer = this._noise(ctx, dur + 0.06);
-    const sBp1 = ctx.createBiquadFilter();
-    sBp1.type = 'bandpass';
-    sBp1.frequency.setValueAtTime(980, t);
-    sBp1.frequency.linearRampToValueAtTime(1480, t + dur * 0.75);
-    sBp1.Q.value = 3.6;
-    const sHp = ctx.createBiquadFilter();
-    sHp.type = 'highpass';
-    sHp.frequency.value = 420;
-    const sEnv = ctx.createGain();
-    sEnv.gain.setValueAtTime(0.001, t);
-    sEnv.gain.linearRampToValueAtTime(0.18, t + 0.06);
-    sEnv.gain.setValueAtTime(0.19, t + dur - 0.12);
-    sEnv.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    scrape.connect(sHp).connect(sBp1).connect(sEnv);
-    this._out(sEnv, 0.42);
-    scrape.start(t);
+    // 1. Electrical contactor / wall-switch click at start (t = 0.00s)
+    const swClick = ctx.createBufferSource();
+    swClick.buffer = this._noise(ctx, 0.03);
+    const swBp = ctx.createBiquadFilter();
+    swBp.type = 'bandpass';
+    swBp.frequency.value = 2700;
+    swBp.Q.value = 2.2;
+    const swG = ctx.createGain();
+    swG.gain.setValueAtTime(0.24, t);
+    swG.gain.exponentialRampToValueAtTime(0.001, t + 0.026);
+    swClick.connect(swBp).connect(swG);
+    this._out(swG, 0.2);
+    swClick.start(t);
 
-    // 2. 12 distinct steel corrugated slats clattering over the top roller!
-    const slatCount = 12;
-    for (let i = 0; i < slatCount; i++) {
-      const progress = i / slatCount;
-      const st = t + 0.02 + progress * (dur - 0.11);
-      // Resonant tin/steel ping for each slat
-      const ping = ctx.createOscillator();
-      ping.type = 'square';
-      const baseF = 290 + (i % 3) * 42 + progress * 95;
-      ping.frequency.setValueAtTime(baseF, st);
-      ping.frequency.exponentialRampToValueAtTime(baseF * 0.72, st + 0.036);
-      const pBp = ctx.createBiquadFilter();
-      pBp.type = 'bandpass';
-      pBp.frequency.value = 1150 + (i % 4) * 260;
-      pBp.Q.value = 4.2;
-      const pg = ctx.createGain();
-      pg.gain.setValueAtTime(0.16, st);
-      pg.gain.exponentialRampToValueAtTime(0.001, st + 0.042);
-      ping.connect(pBp).connect(pg);
-      this._out(pg, 0.45);
-      ping.start(st);
-      ping.stop(st + 0.046);
+    // 2. Old European 50Hz AC tubular motor hum + mechanical gearbox whine (0.02 -> 1.12s)
+    const motorOut = ctx.createGain();
+    motorOut.gain.setValueAtTime(0.001, t + 0.015);
+    motorOut.gain.linearRampToValueAtTime(0.16, t + 0.07);
+    motorOut.gain.setValueAtTime(0.16, t + runDur - 0.04);
+    motorOut.gain.exponentialRampToValueAtTime(0.001, t + runDur + 0.06);
 
-      // Sharp metal-on-metal click transient
-      const clk = ctx.createBufferSource();
-      clk.buffer = this._noise(ctx, 0.022);
-      const cBp = ctx.createBiquadFilter();
-      cBp.type = 'bandpass';
-      cBp.frequency.value = 2600 + (i % 3) * 450;
-      cBp.Q.value = 3.5;
-      const cg = ctx.createGain();
-      cg.gain.setValueAtTime(0.20, st);
-      cg.gain.exponentialRampToValueAtTime(0.001, st + 0.02);
-      clk.connect(cBp).connect(cg);
-      this._out(cg, 0.36);
-      clk.start(st);
+    const motorLp = ctx.createBiquadFilter();
+    motorLp.type = 'lowpass';
+    motorLp.frequency.setValueAtTime(520, t + 0.02);
+    motorLp.Q.value = 1.8;
+
+    // Subtle mechanical saturation so the motor sounds gritty & aged
+    const shaper = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i * 2) / 256 - 1;
+      curve[i] = Math.tanh(x * 2.4);
     }
+    shaper.curve = curve;
 
-    // 3. Heavy steel bottom-bar SLAM & resonant iron ring at end of travel!
-    const slamT = t + dur - 0.06;
-    const slamSub = ctx.createOscillator();
-    slamSub.type = 'sine';
-    slamSub.frequency.setValueAtTime(128, slamT);
-    slamSub.frequency.exponentialRampToValueAtTime(36, slamT + 0.16);
-    const subG = ctx.createGain();
-    subG.gain.setValueAtTime(0.46, slamT);
-    subG.gain.exponentialRampToValueAtTime(0.001, slamT + 0.20);
-    slamSub.connect(subG);
-    this._out(subG, 0.58);
-    slamSub.start(slamT);
-    slamSub.stop(slamT + 0.22);
+    // Drum rotation LFO (~3.3 Hz cyclic strain of an old winding drum)
+    const drumLfo = ctx.createOscillator();
+    drumLfo.type = 'sine';
+    drumLfo.frequency.value = 3.3;
+    const drumModG = ctx.createGain();
+    drumModG.gain.value = 0.032;
+    drumLfo.connect(drumModG).connect(motorOut.gain);
+    drumLfo.start(t + 0.02);
+    drumLfo.stop(t + runDur + 0.08);
 
-    // Metallic sheet-metal clang harmonics
-    [410, 745, 1380].forEach((freq, idx) => {
-      const m = ctx.createOscillator();
-      m.type = 'triangle';
-      m.frequency.setValueAtTime(freq, slamT);
-      m.frequency.exponentialRampToValueAtTime(freq * 0.94, slamT + 0.22);
-      const mg = ctx.createGain();
-      mg.gain.setValueAtTime(0.14 / (idx + 1), slamT);
-      mg.gain.exponentialRampToValueAtTime(0.001, slamT + 0.22);
-      m.connect(mg);
-      this._out(mg, 0.45);
-      m.start(slamT);
-      m.stop(slamT + 0.24);
+    // AC 50Hz/100Hz/150Hz motor hum + 238Hz reduction gear whine
+    [
+      { f: 50,  type: 'triangle', vol: 0.42 },
+      { f: 100, type: 'sawtooth', vol: 0.34 },
+      { f: 150, type: 'sawtooth', vol: 0.22 },
+      { f: 238, type: 'sawtooth', vol: 0.16 }
+    ].forEach(({ f, type, vol }) => {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(f * 0.92, t + 0.015);
+      o.frequency.linearRampToValueAtTime(f, t + 0.08);
+      o.frequency.setValueAtTime(f, t + runDur - 0.02);
+      // Brief power-off coast-down
+      o.frequency.exponentialRampToValueAtTime(f * 0.72, t + runDur + 0.06);
+      const og = ctx.createGain();
+      og.gain.value = vol;
+      o.connect(og).connect(shaper);
+      o.start(t + 0.015);
+      o.stop(t + runDur + 0.08);
     });
 
-    const slamHit = ctx.createBufferSource();
-    slamHit.buffer = this._noise(ctx, 0.16);
-    const shBp = ctx.createBiquadFilter();
-    shBp.type = 'bandpass';
-    shBp.frequency.value = 1100;
-    shBp.Q.value = 2.0;
-    const shG = ctx.createGain();
-    shG.gain.setValueAtTime(0.32, slamT);
-    shG.gain.exponentialRampToValueAtTime(0.001, slamT + 0.15);
-    slamHit.connect(shBp).connect(shG);
-    this._out(shG, 0.48);
-    slamHit.start(slamT);
+    shaper.connect(motorLp).connect(motorOut);
+    this._out(motorOut, 0.35);
+
+    // 3. Procedural galvanized steel curtain rolling buffer (continuous track friction + rhythmic slat clatter)
+    const sr = ctx.sampleRate;
+    const bufLen = Math.floor(sr * (runDur + 0.04));
+    const curtainBuf = ctx.createBuffer(1, bufLen, sr);
+    const ch = curtainBuf.getChannelData(0);
+    let lpState = 0;
+    for (let i = 0; i < bufLen; i++) {
+      const sec = i / sr;
+      const white = Math.random() * 2 - 1;
+      // Slight pink-ish warmth mixed with gritty white
+      lpState = lpState * 0.78 + white * 0.22;
+      // 19.5 Hz slat-by-slat rolling modulation + 3.3 Hz drum revolution swell
+      const slatPhase = (sec * 19.5) % 1;
+      const slatPulse = 0.42 + 0.58 * Math.exp(-slatPhase * 6.5);
+      const drumSwell = 0.82 + 0.18 * Math.sin(sec * Math.PI * 2 * 3.3);
+      // Startup ramp and sharp motor-stop decay
+      const env = Math.min(1, sec / 0.06) * (sec > runDur - 0.05 ? Math.max(0, (runDur + 0.02 - sec) / 0.07) : 1);
+      ch[i] = (white * 0.55 + lpState * 1.15) * slatPulse * drumSwell * env;
+    }
+
+    // Route steel curtain noise through 4 hollow sheet-metal resonant formants (NO square waves!)
+    const formants = [
+      { f0: 240,  f1: 215,  q: 3.4, vol: 0.30 }, // hollow overhead drum & metal box resonance
+      { f0: 640,  f1: 560,  q: 3.8, vol: 0.28 }, // galvanized steel slats clattering
+      { f0: 1480, f1: 1320, q: 3.0, vol: 0.24 }, // iron guide rail rattle
+      { f0: 3150, f1: 2850, q: 2.6, vol: 0.15 }  // dry metallic scrape & grit
+    ];
+    formants.forEach(({ f0, f1, q, vol }) => {
+      const src = ctx.createBufferSource();
+      src.buffer = curtainBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(f0, t + 0.03);
+      bp.frequency.linearRampToValueAtTime(f1, t + runDur);
+      bp.Q.value = q;
+      const g = ctx.createGain();
+      g.gain.value = vol;
+      src.connect(bp).connect(g);
+      this._out(g, 0.44);
+      src.start(t + 0.03);
+    });
+
+    // 4. Irregular metallic track-knock micro-transients (pure filtered noise bursts for authentic rattling slats)
+    const slatCount = 21;
+    for (let i = 0; i < slatCount; i++) {
+      const jitter = (Math.random() - 0.5) * 0.012;
+      const st = t + 0.045 + (i / slatCount) * (runDur - 0.09) + jitter;
+      const hit = ctx.createBufferSource();
+      hit.buffer = this._noise(ctx, 0.028);
+      const hBp = ctx.createBiquadFilter();
+      hBp.type = 'bandpass';
+      hBp.frequency.value = 1050 + (i % 4) * 340 + Math.random() * 260;
+      hBp.Q.value = 4.6;
+      const hG = ctx.createGain();
+      const peak = 0.13 + (i % 3 === 0 ? 0.07 : 0) + Math.random() * 0.04;
+      hG.gain.setValueAtTime(peak, st);
+      hG.gain.exponentialRampToValueAtTime(0.001, st + 0.025);
+      hit.connect(hBp).connect(hG);
+      this._out(hG, 0.36);
+      hit.start(st);
+    }
+
+    // 5. Subtle aged metallic track squeak (narrow resonant noise, modulated by drum turns)
+    const sq = ctx.createBufferSource();
+    sq.buffer = this._noise(ctx, runDur - 0.15);
+    const sqBp = ctx.createBiquadFilter();
+    sqBp.type = 'bandpass';
+    sqBp.frequency.setValueAtTime(2220, t + 0.12);
+    sqBp.frequency.linearRampToValueAtTime(2040, t + runDur - 0.05);
+    sqBp.Q.value = 16;
+    const sqG = ctx.createGain();
+    sqG.gain.setValueAtTime(0.001, t + 0.12);
+    sqG.gain.linearRampToValueAtTime(0.045, t + 0.24);
+    sqG.gain.setValueAtTime(0.042, t + runDur - 0.14);
+    sqG.gain.exponentialRampToValueAtTime(0.001, t + runDur - 0.03);
+    sq.connect(sqBp).connect(sqG);
+    this._out(sqG, 0.38);
+    sq.start(t + 0.12);
+
+    // 6. Limit-switch stop & heavy steel bottom-bar thud + settling slat rattle (t = 1.09s)
+    const stopT = t + runDur + 0.01;
+    const thud = ctx.createOscillator();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(98, stopT);
+    thud.frequency.exponentialRampToValueAtTime(34, stopT + 0.17);
+    const thudG = ctx.createGain();
+    thudG.gain.setValueAtTime(0.42, stopT);
+    thudG.gain.exponentialRampToValueAtTime(0.001, stopT + 0.20);
+    thud.connect(thudG);
+    this._out(thudG, 0.52);
+    thud.start(stopT);
+    thud.stop(stopT + 0.22);
+
+    // Iron bar clunk + 2 small trailing settling rattles as curtain locks into sill
+    [
+      { dt: 0,     f: 780,  vol: 0.32, dur: 0.13 },
+      { dt: 0.055, f: 1420, vol: 0.14, dur: 0.055 },
+      { dt: 0.105, f: 1180, vol: 0.08, dur: 0.045 }
+    ].forEach(({ dt, f, vol, dur }) => {
+      const cl = ctx.createBufferSource();
+      cl.buffer = this._noise(ctx, dur + 0.01);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = f;
+      bp.Q.value = 3.2;
+      const cg = ctx.createGain();
+      cg.gain.setValueAtTime(vol, stopT + dt);
+      cg.gain.exponentialRampToValueAtTime(0.001, stopT + dt + dur);
+      cl.connect(bp).connect(cg);
+      this._out(cg, 0.45);
+      cl.start(stopT + dt);
+    });
   }
 
   // 5. Realistic 1982 outdoor megaphone / PA loudspeaker voice call ("A-VAN-TI!")
