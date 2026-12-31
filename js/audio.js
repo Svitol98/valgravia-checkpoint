@@ -235,40 +235,50 @@ class SoundEngine {
     osc.stop(t + 0.055);
   }
 
-  // 2. Deliberate cardstock paper slide & rustle
+  // 2. Crisp realistic 1982 heavy paper slide & flick on wooden desk
   paperRustle() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const t = ctx.currentTime;
-    const jitter = 0.92 + Math.random() * 0.16;
+    const j = 0.94 + Math.random() * 0.12;
 
-    const s1 = ctx.createBufferSource();
-    s1.buffer = this._noise(ctx, 0.30, true);
-    const f1 = ctx.createBiquadFilter();
-    f1.type = 'bandpass';
-    f1.frequency.setValueAtTime(1250 * jitter, t);
-    f1.frequency.linearRampToValueAtTime(2050 * jitter, t + 0.24);
-    f1.Q.value = 1.05;
-    const g1 = ctx.createGain();
-    g1.gain.setValueAtTime(0.001, t);
-    g1.gain.linearRampToValueAtTime(0.24, t + 0.065);
-    g1.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-    s1.connect(f1).connect(g1);
-    this._out(g1, 0.15);
-    s1.start(t);
+    // Micro-pick crisp paper edge snap (0 -> 0.055s)
+    const snap = ctx.createBufferSource();
+    snap.buffer = this._noise(ctx, 0.07);
+    const snapHp = ctx.createBiquadFilter();
+    snapHp.type = 'highpass';
+    snapHp.frequency.value = 1800 * j;
+    const snapBp = ctx.createBiquadFilter();
+    snapBp.type = 'bandpass';
+    snapBp.frequency.setValueAtTime(3400 * j, t);
+    snapBp.frequency.linearRampToValueAtTime(2200 * j, t + 0.055);
+    snapBp.Q.value = 1.1;
+    const snapG = ctx.createGain();
+    snapG.gain.setValueAtTime(0.001, t);
+    snapG.gain.linearRampToValueAtTime(0.18, t + 0.012);
+    snapG.gain.exponentialRampToValueAtTime(0.001, t + 0.062);
+    snap.connect(snapHp).connect(snapBp).connect(snapG);
+    this._out(snapG, 0.28);
+    snap.start(t);
 
-    const s2 = ctx.createBufferSource();
-    s2.buffer = this._noise(ctx, 0.11);
-    const f2 = ctx.createBiquadFilter();
-    f2.type = 'highpass';
-    f2.frequency.setValueAtTime(3200 * jitter, t + 0.08);
-    const g2 = ctx.createGain();
-    g2.gain.setValueAtTime(0.001, t + 0.08);
-    g2.gain.linearRampToValueAtTime(0.09, t + 0.11);
-    g2.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-    s2.connect(f2).connect(g2);
-    this._out(g2, 0.1);
-    s2.start(t + 0.08);
+    // Main paper sheet glide across desk (0.025 -> 0.17s) — dry, bright, zero muddiness
+    const glide = ctx.createBufferSource();
+    glide.buffer = this._noise(ctx, 0.16);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 1100;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2300 * j, t + 0.02);
+    bp.frequency.exponentialRampToValueAtTime(4200 * j, t + 0.15);
+    bp.Q.value = 0.85;
+    const gg = ctx.createGain();
+    gg.gain.setValueAtTime(0.001, t + 0.02);
+    gg.gain.linearRampToValueAtTime(0.16, t + 0.058);
+    gg.gain.exponentialRampToValueAtTime(0.001, t + 0.165);
+    glide.connect(hp).connect(bp).connect(gg);
+    this._out(gg, 0.26);
+    glide.start(t + 0.02);
   }
 
   // 3. Heavy cast-iron self-inking stamp on wooden desk
@@ -315,111 +325,112 @@ class SoundEngine {
     cl.start(t + 0.13);
   }
 
-  // 4. Rolling shutter going UP (user's preferred version: rising box resonance + organic slat chatter + stop thud)
+  // 4. Authentic Heavy Steel Rolling Garage/Booth Shutter (metallic slat-by-slat rattle in rails + heavy iron slam!)
   shutter() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const t = ctx.currentTime;
-    const dur = 1.05;
+    const dur = 0.62;
 
-    const lift = ctx.createBufferSource();
-    lift.buffer = this._noise(ctx, 0.055);
-    const lbp = ctx.createBiquadFilter();
-    lbp.type = 'bandpass';
-    lbp.frequency.value = 1350;
-    lbp.Q.value = 4.5;
-    const lg = ctx.createGain();
-    lg.gain.setValueAtTime(0.32, t);
-    lg.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-    lift.connect(lbp).connect(lg);
-    this._out(lg, 0.35);
-    lift.start(t);
+    // 1. Metallic rail scrape bed (iron sliding inside steel guide channels)
+    const scrape = ctx.createBufferSource();
+    scrape.buffer = this._noise(ctx, dur + 0.06);
+    const sBp1 = ctx.createBiquadFilter();
+    sBp1.type = 'bandpass';
+    sBp1.frequency.setValueAtTime(980, t);
+    sBp1.frequency.linearRampToValueAtTime(1480, t + dur * 0.75);
+    sBp1.Q.value = 3.6;
+    const sHp = ctx.createBiquadFilter();
+    sHp.type = 'highpass';
+    sHp.frequency.value = 420;
+    const sEnv = ctx.createGain();
+    sEnv.gain.setValueAtTime(0.001, t);
+    sEnv.gain.linearRampToValueAtTime(0.18, t + 0.06);
+    sEnv.gain.setValueAtTime(0.19, t + dur - 0.12);
+    sEnv.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    scrape.connect(sHp).connect(sBp1).connect(sEnv);
+    this._out(sEnv, 0.42);
+    scrape.start(t);
 
-    const noiseSrc = ctx.createBufferSource();
-    noiseSrc.buffer = this._noise(ctx, dur + 0.1, true);
+    // 2. 12 distinct steel corrugated slats clattering over the top roller!
+    const slatCount = 12;
+    for (let i = 0; i < slatCount; i++) {
+      const progress = i / slatCount;
+      const st = t + 0.02 + progress * (dur - 0.11);
+      // Resonant tin/steel ping for each slat
+      const ping = ctx.createOscillator();
+      ping.type = 'square';
+      const baseF = 290 + (i % 3) * 42 + progress * 95;
+      ping.frequency.setValueAtTime(baseF, st);
+      ping.frequency.exponentialRampToValueAtTime(baseF * 0.72, st + 0.036);
+      const pBp = ctx.createBiquadFilter();
+      pBp.type = 'bandpass';
+      pBp.frequency.value = 1150 + (i % 4) * 260;
+      pBp.Q.value = 4.2;
+      const pg = ctx.createGain();
+      pg.gain.setValueAtTime(0.16, st);
+      pg.gain.exponentialRampToValueAtTime(0.001, st + 0.042);
+      ping.connect(pBp).connect(pg);
+      this._out(pg, 0.45);
+      ping.start(st);
+      ping.stop(st + 0.046);
 
-    const lfo = ctx.createOscillator();
-    lfo.type = 'triangle';
-    lfo.frequency.setValueAtTime(15, t + 0.04);
-    lfo.frequency.linearRampToValueAtTime(26, t + dur - 0.12);
-    const lfoDepth = ctx.createGain();
-    lfoDepth.gain.value = 0.24;
-
-    const flutterGain = ctx.createGain();
-    flutterGain.gain.value = 0.34;
-    lfo.connect(lfoDepth).connect(flutterGain.gain);
-
-    const slideEnv = ctx.createGain();
-    slideEnv.gain.setValueAtTime(0.001, t + 0.03);
-    slideEnv.gain.linearRampToValueAtTime(0.85, t + 0.16);
-    slideEnv.gain.setValueAtTime(0.92, t + dur - 0.18);
-    slideEnv.gain.exponentialRampToValueAtTime(0.001, t + dur);
-
-    const bands = [
-      { f0: 210, f1: 310, q: 4.0, g: 0.48 },
-      { f0: 680, f1: 1120, q: 3.5, g: 0.38 },
-      { f0: 1950, f1: 2950, q: 2.8, g: 0.28 }
-    ];
-    bands.forEach((b) => {
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(b.f0, t + 0.04);
-      bp.frequency.exponentialRampToValueAtTime(b.f1, t + dur - 0.08);
-      bp.Q.value = b.q;
-      const bg = ctx.createGain();
-      bg.gain.value = b.g;
-      noiseSrc.connect(bp).connect(bg).connect(flutterGain);
-    });
-
-    flutterGain.connect(slideEnv);
-    this._out(slideEnv, 0.45);
-    noiseSrc.start(t + 0.03);
-    lfo.start(t + 0.03);
-    lfo.stop(t + dur + 0.05);
-
-    for (let i = 0; i < 11; i++) {
-      const st = t + 0.09 + i * 0.075 + Math.random() * 0.045;
-      if (st > t + dur - 0.12) break;
-      const k = ctx.createBufferSource();
-      k.buffer = this._noise(ctx, 0.03);
-      const kf = ctx.createBiquadFilter();
-      kf.type = 'bandpass';
-      kf.frequency.value = 900 + i * 70 + Math.random() * 250;
-      kf.Q.value = 7.0;
-      const kg = ctx.createGain();
-      kg.gain.setValueAtTime(0.11 + Math.random() * 0.08, st);
-      kg.gain.exponentialRampToValueAtTime(0.001, st + 0.028);
-      k.connect(kf).connect(kg);
-      this._out(kg, 0.35);
-      k.start(st);
+      // Sharp metal-on-metal click transient
+      const clk = ctx.createBufferSource();
+      clk.buffer = this._noise(ctx, 0.022);
+      const cBp = ctx.createBiquadFilter();
+      cBp.type = 'bandpass';
+      cBp.frequency.value = 2600 + (i % 3) * 450;
+      cBp.Q.value = 3.5;
+      const cg = ctx.createGain();
+      cg.gain.setValueAtTime(0.20, st);
+      cg.gain.exponentialRampToValueAtTime(0.001, st + 0.02);
+      clk.connect(cBp).connect(cg);
+      this._out(cg, 0.36);
+      clk.start(st);
     }
 
-    const stopT = t + dur - 0.06;
-    const thud = ctx.createOscillator();
-    thud.type = 'sine';
-    thud.frequency.setValueAtTime(115, stopT);
-    thud.frequency.exponentialRampToValueAtTime(34, stopT + 0.18);
-    const tg = ctx.createGain();
-    tg.gain.setValueAtTime(0.45, stopT);
-    tg.gain.exponentialRampToValueAtTime(0.001, stopT + 0.22);
-    thud.connect(tg);
-    this._out(tg, 0.5);
-    thud.start(stopT);
-    thud.stop(stopT + 0.24);
+    // 3. Heavy steel bottom-bar SLAM & resonant iron ring at end of travel!
+    const slamT = t + dur - 0.06;
+    const slamSub = ctx.createOscillator();
+    slamSub.type = 'sine';
+    slamSub.frequency.setValueAtTime(128, slamT);
+    slamSub.frequency.exponentialRampToValueAtTime(36, slamT + 0.16);
+    const subG = ctx.createGain();
+    subG.gain.setValueAtTime(0.46, slamT);
+    subG.gain.exponentialRampToValueAtTime(0.001, slamT + 0.20);
+    slamSub.connect(subG);
+    this._out(subG, 0.58);
+    slamSub.start(slamT);
+    slamSub.stop(slamT + 0.22);
 
-    const settle = ctx.createBufferSource();
-    settle.buffer = this._noise(ctx, 0.22, true);
-    const sf = ctx.createBiquadFilter();
-    sf.type = 'bandpass';
-    sf.frequency.setValueAtTime(840, stopT);
-    sf.frequency.exponentialRampToValueAtTime(460, stopT + 0.2);
-    sf.Q.value = 4.2;
-    const sg = ctx.createGain();
-    sg.gain.setValueAtTime(0.28, stopT);
-    sg.gain.exponentialRampToValueAtTime(0.001, stopT + 0.21);
-    settle.connect(sf).connect(sg);
-    this._out(sg, 0.45);
-    settle.start(stopT);
+    // Metallic sheet-metal clang harmonics
+    [410, 745, 1380].forEach((freq, idx) => {
+      const m = ctx.createOscillator();
+      m.type = 'triangle';
+      m.frequency.setValueAtTime(freq, slamT);
+      m.frequency.exponentialRampToValueAtTime(freq * 0.94, slamT + 0.22);
+      const mg = ctx.createGain();
+      mg.gain.setValueAtTime(0.14 / (idx + 1), slamT);
+      mg.gain.exponentialRampToValueAtTime(0.001, slamT + 0.22);
+      m.connect(mg);
+      this._out(mg, 0.45);
+      m.start(slamT);
+      m.stop(slamT + 0.24);
+    });
+
+    const slamHit = ctx.createBufferSource();
+    slamHit.buffer = this._noise(ctx, 0.16);
+    const shBp = ctx.createBiquadFilter();
+    shBp.type = 'bandpass';
+    shBp.frequency.value = 1100;
+    shBp.Q.value = 2.0;
+    const shG = ctx.createGain();
+    shG.gain.setValueAtTime(0.32, slamT);
+    shG.gain.exponentialRampToValueAtTime(0.001, slamT + 0.15);
+    slamHit.connect(shBp).connect(shG);
+    this._out(shG, 0.48);
+    slamHit.start(slamT);
   }
 
   // 5. Realistic 1982 outdoor megaphone / PA loudspeaker voice call ("A-VAN-TI!")
@@ -1064,52 +1075,82 @@ class SoundEngine {
     });
   }
 
-  // 10. Mechanical teletype citation printer + paper feed + tear
+  // 10. Iconic 1982 Dot-Matrix Citation Printer (two buzzing printhead passes + carriage click + paper rip!)
   printerCitation() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const t = ctx.currentTime;
 
-    for (let i = 0; i < 12; i++) {
-      const st = t + i * 0.054 + (i % 3 === 0 ? 0.018 : 0);
-      const src = ctx.createBufferSource();
-      src.buffer = this._noise(ctx, 0.025);
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 2350 + (i % 4) * 280;
-      bp.Q.value = 3.2;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.22, st);
-      g.gain.exponentialRampToValueAtTime(0.001, st + 0.024);
-      src.connect(bp).connect(g);
-      this._out(g, 0.18);
-      src.start(st);
-    }
+    // Two crisp dot-matrix print lines (bzz-bzz-bzz-bzz + carriage return clack!)
+    [0, 0.36].forEach((lineOffset) => {
+      for (let i = 0; i < 8; i++) {
+        const st = t + lineOffset + i * 0.032;
+        const pin = ctx.createOscillator();
+        pin.type = 'square';
+        pin.frequency.setValueAtTime(1450 + (i % 3) * 310, st);
+        const pBp = ctx.createBiquadFilter();
+        pBp.type = 'bandpass';
+        pBp.frequency.value = 2300;
+        pBp.Q.value = 2.6;
+        const pg = ctx.createGain();
+        pg.gain.setValueAtTime(0.14, st);
+        pg.gain.exponentialRampToValueAtTime(0.001, st + 0.022);
+        pin.connect(pBp).connect(pg);
+        this._out(pg, 0.30);
+        pin.start(st);
+        pin.stop(st + 0.024);
+      }
+      // Mechanical carriage return / line-feed ratcheting click
+      const retT = t + lineOffset + 0.27;
+      const cl = ctx.createBufferSource();
+      cl.buffer = this._noise(ctx, 0.04);
+      const cBp = ctx.createBiquadFilter();
+      cBp.type = 'bandpass';
+      cBp.frequency.value = 1400;
+      cBp.Q.value = 3.0;
+      const cg = ctx.createGain();
+      cg.gain.setValueAtTime(0.24, retT);
+      cg.gain.exponentialRampToValueAtTime(0.001, retT + 0.036);
+      cl.connect(cBp).connect(cg);
+      this._out(cg, 0.32);
+      cl.start(retT);
+    });
 
-    const feedStart = t + 0.68;
+    // Stepper motor paper feed whir + perforated ticket tear!
+    const feedT = t + 0.72;
     const motor = ctx.createOscillator();
-    motor.type = 'triangle';
-    motor.frequency.setValueAtTime(215, feedStart);
-    motor.frequency.linearRampToValueAtTime(275, feedStart + 0.22);
+    motor.type = 'sawtooth';
+    motor.frequency.setValueAtTime(165, feedT);
+    motor.frequency.linearRampToValueAtTime(210, feedT + 0.16);
+    const mLp = ctx.createBiquadFilter();
+    mLp.type = 'lowpass';
+    mLp.frequency.value = 650;
     const mg = ctx.createGain();
-    mg.gain.setValueAtTime(0.085, feedStart);
-    mg.gain.exponentialRampToValueAtTime(0.001, feedStart + 0.25);
-    motor.connect(mg);
-    this._out(mg, 0.15);
-    motor.start(feedStart);
-    motor.stop(feedStart + 0.27);
+    mg.gain.setValueAtTime(0.11, feedT);
+    mg.gain.exponentialRampToValueAtTime(0.001, feedT + 0.19);
+    motor.connect(mLp).connect(mg);
+    this._out(mg, 0.26);
+    motor.start(feedT);
+    motor.stop(feedT + 0.21);
 
+    const tearT = feedT + 0.14;
     const tear = ctx.createBufferSource();
-    tear.buffer = this._noise(ctx, 0.18, true);
-    const tf = ctx.createBiquadFilter();
-    tf.type = 'bandpass';
-    tf.frequency.value = 2000;
+    tear.buffer = this._noise(ctx, 0.14);
+    const thp = ctx.createBiquadFilter();
+    thp.type = 'highpass';
+    thp.frequency.value = 1800;
+    const tbp = ctx.createBiquadFilter();
+    tbp.type = 'bandpass';
+    tbp.frequency.setValueAtTime(2800, tearT);
+    tbp.frequency.linearRampToValueAtTime(4400, tearT + 0.12);
+    tbp.Q.value = 1.1;
     const tg = ctx.createGain();
-    tg.gain.setValueAtTime(0.16, feedStart + 0.16);
-    tg.gain.exponentialRampToValueAtTime(0.001, feedStart + 0.34);
-    tear.connect(tf).connect(tg);
-    this._out(tg, 0.12);
-    tear.start(feedStart + 0.16);
+    tg.gain.setValueAtTime(0.001, tearT);
+    tg.gain.linearRampToValueAtTime(0.22, tearT + 0.025);
+    tg.gain.exponentialRampToValueAtTime(0.001, tearT + 0.135);
+    tear.connect(thp).connect(tbp).connect(tg);
+    this._out(tg, 0.28);
+    tear.start(tearT);
   }
 
   // 11. Soviet / Russian P-166 Civil Defense Air-Raid Siren ("Внимание всем!" / "Attention to Everyone!")
@@ -1393,29 +1434,45 @@ class SoundEngine {
     });
   }
 
-  // 14. Station brass shift-end bell
+  // 14. Clear, crystalline brass border-station shift-end bell (double bright chime!)
   dayEndBell() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const t = ctx.currentTime;
 
-    [0, 0.68].forEach((offset, strike) => {
+    [0, 0.46].forEach((offset, strike) => {
       const st = t + offset;
-      const fundamental = strike === 0 ? 392 : 349.23;
-      [1.0, 2.0, 2.76, 4.07].forEach((mult, idx) => {
+      // Bright clear E5 (659.25 Hz) -> C#5 (554.37 Hz) brass bell chime
+      const fundamental = strike === 0 ? 659.25 : 554.37;
+      // Crisp metal clapper attack transient
+      const clapper = ctx.createBufferSource();
+      clapper.buffer = this._noise(ctx, 0.018);
+      const cBp = ctx.createBiquadFilter();
+      cBp.type = 'bandpass';
+      cBp.frequency.value = 4200;
+      cBp.Q.value = 2.5;
+      const cg = ctx.createGain();
+      cg.gain.setValueAtTime(0.22, st);
+      cg.gain.exponentialRampToValueAtTime(0.001, st + 0.016);
+      clapper.connect(cBp).connect(cg);
+      this._out(cg, 0.45);
+      clapper.start(st);
+
+      // Authentic clear bronze bell partials (bright shimmer + clean ring)
+      [1.0, 2.0, 2.756, 4.07, 5.404].forEach((mult, idx) => {
         const osc = ctx.createOscillator();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(fundamental * mult, st);
         const g = ctx.createGain();
-        const amp = [0.19, 0.095, 0.06, 0.03][idx];
-        const dec = [1.35, 0.95, 0.65, 0.38][idx];
+        const amp = [0.22, 0.13, 0.075, 0.04, 0.02][idx];
+        const dec = [1.85, 1.35, 0.85, 0.52, 0.30][idx];
         g.gain.setValueAtTime(0.001, st);
-        g.gain.linearRampToValueAtTime(amp, st + 0.008);
+        g.gain.linearRampToValueAtTime(amp, st + 0.004);
         g.gain.exponentialRampToValueAtTime(0.001, st + dec);
         osc.connect(g);
-        this._out(g, 0.8);
+        this._out(g, 0.82);
         osc.start(st);
-        osc.stop(st + dec + 0.08);
+        osc.stop(st + dec + 0.06);
       });
     });
   }
@@ -1694,62 +1751,148 @@ class SoundEngine {
     src.start(t);
   }
 
-  // Urgent radio/bunker emergency event alert (triple metallic tone)
+  // Urgent Civil Defense P-166 Double-Pulse Horn Alert (same sonic family as sirenDetain!)
   alertEvent() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const t = ctx.currentTime;
-    [0, 0.19, 0.38].forEach((offset) => {
+
+    const hornPeak = ctx.createBiquadFilter();
+    hornPeak.type = 'peaking';
+    hornPeak.frequency.value = 920;
+    hornPeak.Q.value = 2.5;
+    hornPeak.gain.value = 6.0;
+
+    const hornLp = ctx.createBiquadFilter();
+    hornLp.type = 'lowpass';
+    hornLp.frequency.value = 1550;
+
+    const shaper = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i * 2) / 256 - 1;
+      curve[i] = Math.tanh(x * 1.85);
+    }
+    shaper.curve = curve;
+
+    const outG = ctx.createGain();
+    outG.gain.value = 0.24;
+
+    const echo = ctx.createDelay(0.4);
+    echo.delayTime.value = 0.16;
+    const echoG = ctx.createGain();
+    echoG.gain.value = 0.28;
+
+    shaper.connect(hornPeak).connect(hornLp).connect(outG);
+    hornLp.connect(echo).connect(echoG).connect(outG);
+    this._out(outG, 0.82);
+
+    // Two urgent rising civil-defense horn blasts (220Hz -> 540Hz)
+    [0, 0.56].forEach((offset) => {
       const st = t + offset;
-      const osc = ctx.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(660, st);
-      osc.frequency.linearRampToValueAtTime(520, st + 0.13);
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 1100;
-      bp.Q.value = 2.4;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.001, st);
-      g.gain.linearRampToValueAtTime(0.22, st + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.001, st + 0.15);
-      osc.connect(bp).connect(g);
-      this._out(g, 0.55);
-      osc.start(st);
-      osc.stop(st + 0.16);
+      [
+        { type: 'sawtooth', mult: 1.0,   gain: 0.58 },
+        { type: 'triangle', mult: 1.006, gain: 0.34 },
+        { type: 'sine',     mult: 0.5,   gain: 0.22 }
+      ].forEach((l) => {
+        const osc = ctx.createOscillator();
+        osc.type = l.type;
+        osc.frequency.setValueAtTime(220 * l.mult, st);
+        osc.frequency.exponentialRampToValueAtTime(540 * l.mult, st + 0.34);
+        osc.frequency.exponentialRampToValueAtTime(420 * l.mult, st + 0.44);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, st);
+        g.gain.linearRampToValueAtTime(l.gain, st + 0.045);
+        g.gain.setValueAtTime(l.gain, st + 0.33);
+        g.gain.exponentialRampToValueAtTime(0.001, st + 0.46);
+
+        osc.connect(g).connect(shaper);
+        osc.start(st);
+        osc.stop(st + 0.48);
+      });
     });
   }
 
-  // Heavy muffled blast / impact thud against steel shutter or booth glass
+  // Cinematic 4-layer Explosive Detonation (supersonic crack + sub shockwave + rolling thunder + debris!)
   blastThud() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const t = ctx.currentTime;
 
+    // Warm saturation for huge punchy detonation
+    const shaper = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) {
+      const x = (i * 2) / 256 - 1;
+      curve[i] = Math.tanh(x * 3.2);
+    }
+    shaper.curve = curve;
+    const master = ctx.createGain();
+    master.gain.value = 0.85;
+    shaper.connect(master);
+    this._out(master, 0.92);
+
+    // 1. Supersonic initial crack transient (0 -> 45ms)
+    const crack = ctx.createBufferSource();
+    crack.buffer = this._noise(ctx, 0.06);
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.95, t);
+    cg.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+    crack.connect(cg).connect(shaper);
+    crack.start(t);
+
+    // 2. Massive sub-bass shockwave punch (145Hz -> 24Hz)
     const sub = ctx.createOscillator();
     sub.type = 'sine';
-    sub.frequency.setValueAtTime(110, t);
-    sub.frequency.exponentialRampToValueAtTime(28, t + 0.42);
+    sub.frequency.setValueAtTime(145, t);
+    sub.frequency.exponentialRampToValueAtTime(42, t + 0.16);
+    sub.frequency.exponentialRampToValueAtTime(22, t + 0.95);
     const sg = ctx.createGain();
-    sg.gain.setValueAtTime(0.55, t);
-    sg.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
-    sub.connect(sg);
-    this._out(sg, 0.72);
+    sg.gain.setValueAtTime(0.85, t);
+    sg.gain.exponentialRampToValueAtTime(0.001, t + 1.05);
+    sub.connect(sg).connect(shaper);
     sub.start(t);
-    sub.stop(t + 0.5);
+    sub.stop(t + 1.1);
 
-    const blast = ctx.createBufferSource();
-    blast.buffer = this._noise(ctx, 0.55, true);
+    // 3. Rolling thunderous blast roar with courtyard slapback echo (0.02 -> 1.75s)
+    const roar = ctx.createBufferSource();
+    roar.buffer = this._noise(ctx, 1.8, true);
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(950, t);
-    lp.frequency.exponentialRampToValueAtTime(180, t + 0.5);
-    const bg = ctx.createGain();
-    bg.gain.setValueAtTime(0.45, t);
-    bg.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
-    blast.connect(lp).connect(bg);
-    this._out(bg, 0.65);
-    blast.start(t);
+    lp.frequency.setValueAtTime(1850, t);
+    lp.frequency.exponentialRampToValueAtTime(420, t + 0.35);
+    lp.frequency.exponentialRampToValueAtTime(110, t + 1.65);
+    const rg = ctx.createGain();
+    rg.gain.setValueAtTime(0.01, t);
+    rg.gain.linearRampToValueAtTime(0.78, t + 0.025);
+    rg.gain.exponentialRampToValueAtTime(0.001, t + 1.75);
+
+    const echo = ctx.createDelay(0.45);
+    echo.delayTime.value = 0.21;
+    const eg = ctx.createGain();
+    eg.gain.value = 0.34;
+
+    roar.connect(lp).connect(rg).connect(shaper);
+    rg.connect(echo).connect(eg).connect(master);
+    roar.start(t);
+
+    // 4. Falling glass & concrete debris crackles (0.18 -> 1.05s)
+    for (let i = 0; i < 6; i++) {
+      const dt = t + 0.18 + i * 0.12 + Math.random() * 0.08;
+      const deb = ctx.createBufferSource();
+      deb.buffer = this._noise(ctx, 0.045);
+      const dbp = ctx.createBiquadFilter();
+      dbp.type = 'bandpass';
+      dbp.frequency.value = 2400 + Math.random() * 2200;
+      dbp.Q.value = 2.8;
+      const dg = ctx.createGain();
+      dg.gain.setValueAtTime(0.14 * (1 - i * 0.12), dt);
+      dg.gain.exponentialRampToValueAtTime(0.001, dt + 0.04);
+      deb.connect(dbp).connect(dg);
+      this._out(dg, 0.42);
+      deb.start(dt);
+    }
   }
 }
 
